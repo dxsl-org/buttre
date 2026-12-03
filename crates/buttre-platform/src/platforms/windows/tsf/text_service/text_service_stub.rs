@@ -12,7 +12,8 @@ use super::display_attribute::{
     GUID_DISPLAY_ATTRIBUTE_INPUT,
 };
 use super::edit_session::{
-    CommitMode, CommitText, EndComposition, QueryTextExt, SetCompositionString, PANEL_GAP,
+    CommitMode, CommitText, EndComposition, QueryTextExt, SetCompositionString, TextBeforeCaret,
+    PANEL_GAP,
 };
 use super::langbar::ModeButton;
 use super::switching::{self, SwitchCommand};
@@ -45,7 +46,11 @@ use windows::Win32::UI::TextServices::{CLSID_TF_CategoryMgr, ITfCategoryMgr};
 pub struct TextService {
     composition: Composition,
     pending_edit: RefCell<Weak<RefCell<PendingComposition>>>,
-    last_text_len: Cell<usize>,
+    /// The text last written for the current word (UTF-16, as TSF counts).
+    /// Its length drives the recovery path for a composition that died
+    /// silently; its content lets `discard_orphaned_word` check that the word
+    /// is still in front of the caret before continuing it.
+    last_text: RefCell<HSTRING>,
     thread_mgr: RefCell<Option<ITfThreadMgr>>,
     client_id: Cell<u32>,
     da_atom_input: Cell<u32>,
@@ -143,7 +148,7 @@ impl TextService {
         Self {
             composition: Composition::new(),
             pending_edit: RefCell::new(Weak::new()),
-            last_text_len: Cell::new(0),
+            last_text: RefCell::new(HSTRING::new()),
             thread_mgr: RefCell::new(None),
             client_id: Cell::new(0),
             da_atom_input: Cell::new(0),
@@ -279,7 +284,7 @@ impl TextService {
     ) -> Result<()> {
         debug!("TextService::write_text: {}", text);
         let cursor = utf16_offset(text, cursor);
-        let text_len = text.encode_utf16().count();
+        let text = HSTRING::from(text);
 
         // Reuse in-flight session if TSF hasn't executed it yet.
         // Only update text/cursor — previous_length was captured at session-create
@@ -288,22 +293,22 @@ impl TextService {
         // mis-count the chars to replace (Chrome-omnibox recovery, see edit_session.rs).
         if let Some(rc) = self.pending_edit.borrow().upgrade() {
             let mut p = rc.borrow_mut();
-            p.text = text.into();
+            p.text = text.clone();
             p.cursor = cursor;
-            self.last_text_len.set(text_len);
+            self.last_text.replace(text);
             return Ok(());
         }
 
-        let previous_length = self.last_text_len.get();
+        let previous_length = self.last_text.borrow().len();
         let pending = Rc::new(RefCell::new(PendingComposition {
-            text: text.into(),
+            text: text.clone(),
             cursor,
             previous_length,
         }));
         *self.pending_edit.borrow_mut() = Rc::downgrade(&pending);
         // UTF-16 units, like every TSF offset: DoEditSession's recovery path
         // shifts the range back by exactly this much.
-        self.last_text_len.set(text_len);
+        self.last_text.replace(text);
         let da = VARIANT::from(self.da_atom_input.get() as i32);
         let session =
             SetCompositionString::new(context.clone(), self.composition.clone(), sink, da, pending);
@@ -344,11 +349,11 @@ impl TextService {
         // composition is open AND no queued write is about to start one: that
         // write carries its own recovery, and its length is not committed text.
         let recover = if captured.is_none() && !write_queued {
-            self.last_text_len.get()
+            self.last_text.borrow().len()
         } else {
             0
         };
-        self.last_text_len.set(0);
+        self.last_text.replace(HSTRING::new());
 
         let session = CommitText::new(
             context.clone(),
@@ -405,10 +410,57 @@ impl TextService {
             // was handed its own reference to the composition when it was
             // built, so it does not read this slot.
             self.composition.clear();
-            self.last_text_len.set(0);
         }
+        // Also when no composition was open: a word typed through the
+        // recovery path has none, and its length must not make the next
+        // word overwrite text before the caret.
+        self.last_text.replace(HSTRING::new());
 
         Ok(())
+    }
+
+    /// Drop the engine's word when the document no longer shows it.
+    ///
+    /// A composition can die without `OnCompositionTerminated` (Chrome's
+    /// omnibox and web forms): `SetCompositionString` then finds it stale, or
+    /// continues the word through its recovery path, which overwrites
+    /// `last_text` in front of the caret with no composition at all. While no
+    /// composition is open, Backspace, clicks and focus changes go straight to
+    /// the application and nothing reports them — so the next key wrote the
+    /// engine's whole word back over whatever now sat before the caret:
+    /// deleted letters reappeared, and text typed earlier was replaced by the
+    /// old word.
+    ///
+    /// Re-derived from the document on every such key instead of tracked: the
+    /// word continues only while a collapsed caret has exactly `last_text` in
+    /// front of it. Anything else — including a host refusing the synchronous
+    /// read — starts a fresh word. No learning is collected: whether the word
+    /// survived is unknown, the same standard as `OnCompositionTerminated`.
+    fn discard_orphaned_word(&self, context: &ITfContext) {
+        if self.composition.is_started() || self.pending_edit.borrow().upgrade().is_some() {
+            return;
+        }
+        let expected = self.last_text.borrow().clone();
+        if expected.is_empty() {
+            return;
+        }
+        if !self.vietnamese_engine.borrow().buffer_content().is_empty() {
+            let matches = Rc::new(Cell::new(false));
+            let session: ITfEditSession =
+                TextBeforeCaret::new(context.clone(), expected, matches.clone()).into();
+            // SAFETY: `context` is the live context of this keystroke and
+            // `client_id` the id TSF gave us at Activate.
+            let granted = unsafe {
+                context.RequestEditSession(self.client_id.get(), &session, TF_ES_SYNC | TF_ES_READ)
+            };
+            if matches!(granted, Ok(hr) if hr.is_ok()) && matches.get() {
+                return;
+            }
+            debug!("The word being typed is no longer before the caret, starting afresh");
+            self.vietnamese_engine.borrow_mut().reset();
+            self.hide_candidates();
+        }
+        self.last_text.replace(HSTRING::new());
     }
 
     /// Screen position just under the composition — or under the caret while
@@ -1164,7 +1216,7 @@ impl ITfCompositionSink_Impl for TextService_Impl {
     ) -> Result<()> {
         debug!("OnCompositionTerminated: resetting engine");
         self.this.composition.clear();
-        self.this.last_text_len.set(0);
+        self.this.last_text.replace(HSTRING::new());
         self.this.vietnamese_engine.borrow_mut().reset();
         // The popup describes a composition the application just tore down.
         self.this.hide_candidates();
@@ -1774,6 +1826,7 @@ impl ITfKeyEventSink_Impl for TextService_Impl {
         }
 
         let context: ITfContext = (*pic).clone().ok_or(E_FAIL)?;
+        self.this.discard_orphaned_word(&context);
 
         // Mark mid-keystroke so OnSetFocus doesn't misfire a spurious
         // doc-switch commit during this key event. Cleared when this call

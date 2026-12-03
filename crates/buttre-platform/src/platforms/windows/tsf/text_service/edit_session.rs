@@ -554,3 +554,69 @@ impl ITfEditSession_Impl for EndComposition_Impl {
         Ok(())
     }
 }
+
+/// Edit Session 4: Does the text just before the caret still read `expected`?
+///
+/// Asked synchronously (`TF_ES_SYNC | TF_ES_READ`) before a keystroke
+/// continues a word whose composition is gone — see
+/// `TextService::discard_orphaned_word`. `matches` is set only when the
+/// selection is a collapsed caret and the `expected.len()` UTF-16 units in
+/// front of it equal `expected` exactly; every other outcome leaves it false.
+#[implement(ITfEditSession)]
+pub struct TextBeforeCaret {
+    context: ITfContext,
+    expected: HSTRING,
+    matches: Rc<Cell<bool>>,
+}
+
+impl TextBeforeCaret {
+    pub fn new(context: ITfContext, expected: HSTRING, matches: Rc<Cell<bool>>) -> Self {
+        Self {
+            context,
+            expected,
+            matches,
+        }
+    }
+}
+
+impl ITfEditSession_Impl for TextBeforeCaret_Impl {
+    fn DoEditSession(&self, ec: u32) -> Result<()> {
+        // SAFETY: `ec` is the read cookie TSF granted for this session and
+        // `context` is the interface handed to the constructor. The selection
+        // range is moved out of its ManuallyDrop wrapper, so it is released
+        // when this scope ends.
+        unsafe {
+            let mut selection = [TF_SELECTION::default(); 1];
+            let mut fetched = 0u32;
+            self.this.context.GetSelection(
+                ec,
+                TF_DEFAULT_SELECTION,
+                &mut selection,
+                &mut fetched,
+            )?;
+            let [TF_SELECTION { range, .. }] = selection;
+            let Some(caret) = ManuallyDrop::into_inner(range).filter(|_| fetched > 0) else {
+                return Ok(());
+            };
+            if !caret.IsEmpty(ec)?.as_bool() {
+                return Ok(());
+            }
+            let expected: &[u16] = &self.this.expected;
+            let Ok(want) = i32::try_from(expected.len()) else {
+                return Ok(());
+            };
+            let mut moved = 0;
+            caret.ShiftStart(ec, -want, &mut moved, ptr::null())?;
+            if moved != -want {
+                return Ok(());
+            }
+            let mut text = vec![0u16; expected.len()];
+            let mut read = 0u32;
+            caret.GetText(ec, 0, &mut text, &mut read)?;
+            self.this
+                .matches
+                .set(read as usize == expected.len() && text == expected);
+        }
+        Ok(())
+    }
+}
