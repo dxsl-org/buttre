@@ -4,6 +4,8 @@ Tất cả thay đổi đáng chú ý của buttre được ghi lại tại đâ
 
 ## [Unreleased]
 
+## [0.9.13-beta] — 2026-12-10
+
 - Khmer: thêm lớp AltGr và Shift+AltGr theo chuẩn NiDA (ឝ ឞ ឯ ឱ ៖ ៈ, chữ số Lek Attak, ký hiệu âm lịch); trên macOS phím Option thay AltGr
 - Chữ Nôm: gõ "của" có thể chèn thêm một ký tự vô hình (BOM) trước 𧵑 và 𧵑 bị xếp hạng thấp — đã sửa từ điển
 - Tây Nguyên: gõ theo bàn phím Dega mà người Êđê, Jrai, Bahnar, Koho, Mnông đang dùng — dấu trăng chuyển sang phím `x` (`ax` ă, `ex` ĕ, `ix` ĭ, `ox` ŏ, `ux` ŭ, `yx` y̆, `aax` â̆, `eex` ê̆, `oox` ô̆, `owx` ơ̆, `uux` ư̆), thêm `uu` ư, `i^` î, `u^` û và dấu huyền bằng phím `` ` `` (`` a` `` à, `` ee` `` ề…). Phím `v` không còn là dấu trăng
