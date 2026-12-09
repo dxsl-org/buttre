@@ -229,6 +229,7 @@
       <ComponentRef Id="Kb_Cham" />
       <ComponentRef Id="Kb_ChamAkharThrah" />
       <ComponentRef Id="Kb_Hmong" />
+      <ComponentRef Id="Kb_HmongViet" />
       <ComponentRef Id="Kb_Khmer" />
       <ComponentRef Id="Kb_MuongTayNung" />
       <ComponentRef Id="Kb_TayNguyen" />
