@@ -168,7 +168,8 @@ def process_csv(csv_path, nom_map, conn, base_freq_single=20000, base_freq_compo
     imported = 0
     skipped = 0
     
-    with open(csv_path, 'r', encoding='utf-8') as f:
+    # utf-8-sig: the upstream CSVs start with a BOM that would otherwise glue U+FEFF onto the first character.
+    with open(csv_path, 'r', encoding='utf-8-sig') as f:
         reader = csv.reader(f)
         for row in reader:
             if len(row) < 3: continue
