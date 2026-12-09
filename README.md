@@ -38,7 +38,8 @@ phím toàn hệ thống và hoạt động như một bàn phím có sẵn củ
 - **Chữ Nôm** — gõ âm Quốc ngữ, chọn chữ Hán Nôm trong cửa sổ ứng viên (Space/Enter chọn chữ
   đang sáng, 1–9 chọn theo số, mũi tên và PgUp/PgDn để chuyển trang).
 - **Bàn phím dân tộc** đi kèm: Chăm (Latinh), Chăm Akhar Thrah, Hmông (RPA), Hmông Việt, Khmer,
-  Mường/Tày/Nùng, Tây Nguyên, Thái (Latinh), Thái Việt (chữ Thái) — xem [Bộ gõ dân tộc](#bộ-gõ-dân-tộc).
+  La Hủ, Mường/Tày/Nùng, Tây Nguyên, Thái (Latinh), Thái Việt (chữ Thái) — xem
+  [Bộ gõ dân tộc](#bộ-gõ-dân-tộc).
 - **Bàn phím tự định nghĩa** bằng file TOML ([`keyboards/`](keyboards/)) — thả file vào thư
   mục bàn phím là có thêm một kiểu gõ.
 
@@ -223,6 +224,17 @@ thứ tự nhìn thấy.
 | `rr` | ꪦ (ro) | `x` `q` `w` `j` `z` | ꪄ ꪖ ꪐ ꪤ ꪮ |
 
 Ví dụ: `Hud` → ꪭꪴꪒ, `ETIG` → ꪹꪕꪸꪉ.
+
+**La Hủ (Lahu)** — theo bàn phím **Lahu** của Keyman (Bob Prouty, soạn cùng người gõ chữ La Hủ).
+Chữ cái Latinh gõ bình thường; dấu thanh là ký tự đứng sau âm tiết, gõ bằng phím dấu câu:
+
+| Gõ | Ra | Gõ | Ra | Gõ | Ra |
+|---|---|---|---|---|---|
+| `;` | ˬ (thấp xuống) | `/` | ˍ (rất thấp) | `[` | ꞈ (thấp tắc) |
+| Shift+; | ˇ (cao xuống) | Shift+/ | ˉ (cao lên) | Shift+[ | ˆ (cao tắc) |
+
+Dấu câu bị chiếm chỗ gõ bằng phím khác: `\` ra `?`, Shift+\ ra `:`; AltGr (Option trên macOS) + `'`
+`;` `/` `\` ra `|` `;` `/` `\`. Ví dụ: `La:hu/` → Laˇhuˍ.
 
 Chữ Chăm và chữ Thái Việt cần font hỗ trợ, ví dụ **Noto Sans Cham** và **Noto Sans Tai Viet**
 (hoặc Tai Heritage Pro của SIL); thiếu font thì chữ hiện thành ô vuông. Có thể sửa hoặc tạo bộ

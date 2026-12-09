@@ -1,0 +1,46 @@
+# Bộ gõ La Hủ (Lahu)
+# Theo bàn phím "Lahu" của Keyman (Bob Prouty, giấy phép MIT,
+# https://keyman.com/keyboards/lahu), soạn cùng người gõ chữ La Hủ.
+#
+# Chữ cái Latinh gõ bình thường; dấu thanh là ký tự đứng sau âm tiết, gõ
+# bằng các phím dấu câu:
+#   ;  ˬ thấp xuống       Shift+;  ˇ cao xuống
+#   /  ˍ rất thấp         Shift+/  ˉ cao lên
+#   [  ꞈ thấp tắc         Shift+[  ˆ cao tắc
+#   (thanh ngang không đánh dấu)
+# Dấu câu bị chiếm chỗ: \ ra ?, Shift+\ ra :; AltGr (Alt phải, Option trên
+# macOS) + ' ; / \ ra | ; / \.
+
+[metadata]
+id = "lahu"
+name = "La Hủ (Lahu)"
+language = "lahu"
+description = "Bộ gõ tiếng La Hủ - chữ Latinh, dấu thanh ˉ ˇ ˬ ˍ ˆ ꞈ theo bàn phím Lahu của Keyman"
+version = "1.0.0"
+
+[transformations]
+";"  = "ˬ"  # U+02EC MODIFIER LETTER VOICING — low falling
+"/"  = "ˍ"  # U+02CD MODIFIER LETTER LOW MACRON — very low
+"["  = "ꞈ"  # U+A788 MODIFIER LETTER LOW CIRCUMFLEX ACCENT — low checked
+"\\" = "?"
+
+[transformations_shift]
+";"  = "ˇ"  # U+02C7 CARON — high falling
+"/"  = "ˉ"  # U+02C9 MODIFIER LETTER MACRON — high rising
+"["  = "ˆ"  # U+02C6 MODIFIER LETTER CIRCUMFLEX ACCENT — high checked
+"\\" = ":"
+
+[transformations_altgr]
+"'"  = "|"
+";"  = ";"
+"/"  = "/"
+"\\" = "\\"
+
+[tones]
+# Dấu thanh là ký tự riêng (bảng trên), không phải dấu kiểu tiếng Việt.
+
+[rules]
+tone_position = "modern"
+validate_syllables = false
+unicode_form = "nfc"
+native_script_mode = true

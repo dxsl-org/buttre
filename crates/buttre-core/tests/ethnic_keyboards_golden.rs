@@ -298,3 +298,29 @@ fn cham_akhar_thrah_chamkey_layout() {
         ],
     );
 }
+
+#[test]
+fn lahu_keyman_tone_keys() {
+    check(
+        "lahu",
+        &[
+            // Shift+; arrives as ':' and Shift+/ as '?' (US layout).
+            ("La:hu/", "Laˇhuˍ"),
+            ("ca;", "caˬ"),
+            ("ve?", "veˉ"),
+            ("ma[", "maꞈ"),
+            ("ma{", "maˆ"),
+            ("cheh", "cheh"),
+            ("A\\", "A?"),
+            ("A|", "A:"),
+        ],
+    );
+    let keyboard = KeyboardBuilder::new()
+        .with_config(load("lahu"))
+        .build()
+        .unwrap();
+    assert_eq!(keyboard.altgr_text('\'', false), Some("|"));
+    assert_eq!(keyboard.altgr_text(';', false), Some(";"));
+    assert_eq!(keyboard.altgr_text('/', false), Some("/"));
+    assert_eq!(keyboard.altgr_text('\\', false), Some("\\"));
+}

@@ -215,6 +215,7 @@ assets = [
     ["../../keyboards/taynguyen.toml",                         "usr/share/buttre/keyboards/",           "644"],
     ["../../keyboards/thai.toml",                              "usr/share/buttre/keyboards/",           "644"],
     ["../../keyboards/tai_viet.toml",                          "usr/share/buttre/keyboards/",           "644"],
+    ["../../keyboards/lahu.toml",                              "usr/share/buttre/keyboards/",           "644"],
     ["../../README.md",                                        "usr/share/doc/buttre/README",           "644"],
     ["../../licenses/nom-na-viet-rime-nom-viet.MIT.txt",       "usr/share/doc/buttre/",                 "644"],
 ]
@@ -247,6 +248,7 @@ assets = [
     { source = "../../keyboards/taynguyen.toml",               dest = "/usr/share/buttre/keyboards/taynguyen.toml",             mode = "644" },
     { source = "../../keyboards/thai.toml",                    dest = "/usr/share/buttre/keyboards/thai.toml",                  mode = "644" },
     { source = "../../keyboards/tai_viet.toml",                dest = "/usr/share/buttre/keyboards/tai_viet.toml",              mode = "644" },
+    { source = "../../keyboards/lahu.toml",                    dest = "/usr/share/buttre/keyboards/lahu.toml",                  mode = "644" },
     { source = "../../README.md",                              dest = "/usr/share/doc/buttre/README.md",                        mode = "644" },
     { source = "../../licenses/nom-na-viet-rime-nom-viet.MIT.txt", dest = "/usr/share/doc/buttre/nom-na-viet-rime-nom-viet.MIT.txt", mode = "644" },
 ]
