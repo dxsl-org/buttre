@@ -238,6 +238,19 @@ pub fn is_showing() -> bool {
     IS_SHOWING.load(Ordering::Acquire)
 }
 
+/// Show next-word suggestions inline right after a committed candidate:
+/// [`show_candidates`] with nothing typed in front of the list, so
+/// [`select_candidate`] deletes only the list itself.
+pub fn show_suggestions(candidates: Vec<Candidate>) -> Option<String> {
+    show_candidates(candidates, String::new())
+}
+
+/// Is the inline list next-word suggestions (no typed reading before it)?
+/// A lookup list always follows the syllable it was looked up for.
+pub fn is_suggesting() -> bool {
+    is_showing() && get_input_text_len() == 0
+}
+
 /// Get length of currently displayed candidates text (for deletion)
 pub fn get_candidates_text_len() -> usize {
     if let Some(text_lock) = CANDIDATES_TEXT.get() {

@@ -537,6 +537,35 @@ pub fn send_unicode_char(ch: char) {
 #[cfg(not(windows))]
 pub fn send_unicode_char(_ch: char) {}
 
+/// Inject one key press (DOWN only — the user's physical release follows) as
+/// an ordinary keystroke, deliberately NOT marked [`BUTTRE_INJECTED`]: the
+/// hook sees it again and handles it from scratch. For a key held back while
+/// buttre deleted text it had typed ahead of the caret; sent after that
+/// deletion, so the application receives the two in order.
+#[cfg(windows)]
+pub fn send_key_down(vk: u16, scan: u16, extended: bool) {
+    let input = INPUT {
+        r#type: INPUT_KEYBOARD,
+        Anonymous: windows_sys::Win32::UI::Input::KeyboardAndMouse::INPUT_0 {
+            ki: KEYBDINPUT {
+                wVk: vk,
+                wScan: scan,
+                dwFlags: if extended { KEYEVENTF_EXTENDEDKEY } else { 0 },
+                time: 0,
+                dwExtraInfo: 0,
+            },
+        },
+    };
+    // SAFETY: one initialized INPUT on the stack, count and size match.
+    let sent = unsafe { SendInput(1, &input, std::mem::size_of::<INPUT>() as i32) };
+    if sent != 1 {
+        tracing::error!("SendInput failed re-sending vk {vk:#x}");
+    }
+}
+
+#[cfg(not(windows))]
+pub fn send_key_down(_vk: u16, _scan: u16, _extended: bool) {}
+
 #[cfg(all(test, windows))]
 mod tests {
     use super::*;

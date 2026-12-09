@@ -238,6 +238,11 @@ impl VietnameseEngine {
     pub fn process_key(&mut self, ch: char) -> Vec<Action> {
         self.sync_strict_spelling();
         self.sync_learning();
+        // The keyboard ends next-word suggestions on any key it processes;
+        // the list must go with them even when the key looks nothing up.
+        if self.suggesting() {
+            self.candidates.clear();
+        }
         let Some(kb) = self.keyboard.as_mut() else {
             return vec![Action::DoNothing];
         };
@@ -322,25 +327,46 @@ impl VietnameseEngine {
     /// so a stray digit does not dismiss the list.
     pub fn select_candidate_at_page(&mut self, page_index: usize, page: usize) -> Option<String> {
         let value = self.candidates.take_at_page(page_index, page)?;
-        self.reset_after_selection();
+        self.accept_selection(&value);
         Some(value)
     }
 
     /// Commit the highlighted candidate (Space/Enter).
     pub fn select_current_candidate(&mut self) -> Option<String> {
         let value = self.candidates.take_current()?;
-        self.reset_after_selection();
+        self.accept_selection(&value);
         Some(value)
     }
 
     /// A chosen candidate REPLACES the word that was being composed, so the
     /// keystrokes behind it must go too — otherwise the next key would compose
-    /// against the old raw buffer and resurrect the discarded reading.
-    fn reset_after_selection(&mut self) {
-        if let Some(kb) = self.keyboard.as_mut() {
-            kb.reset();
-        }
+    /// against the old raw buffer and resurrect the discarded reading. The
+    /// list becomes the next-word suggestions for the committed text (empty
+    /// when there are none); the caller repaints from [`Self::candidates`].
+    fn accept_selection(&mut self, value: &str) {
+        let suggestions = match self.keyboard.as_mut() {
+            Some(kb) => kb.accept_candidate(value),
+            None => Vec::new(),
+        };
         self.buffer.clear();
+        self.candidates
+            .set(CandidateView::from_engine(&suggestions));
+    }
+
+    /// Is the list the next-word suggestions shown after a committed
+    /// candidate (no composition), rather than a lookup for the open word?
+    pub fn suggesting(&self) -> bool {
+        !self.candidates.is_empty() && self.keyboard.as_ref().is_some_and(Keyboard::suggesting)
+    }
+
+    /// End next-word suggestions (Escape, or any key that is not theirs).
+    /// Returns whether any were showing.
+    pub fn dismiss_suggestions(&mut self) -> bool {
+        if !self.suggesting() {
+            return false;
+        }
+        self.reset();
+        true
     }
 
     /// Move the candidate highlight. `page` is the renderer's page size.

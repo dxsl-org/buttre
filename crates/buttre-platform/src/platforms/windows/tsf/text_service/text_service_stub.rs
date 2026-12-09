@@ -588,7 +588,8 @@ impl TextService {
 
     /// Commit `text` as the finished composition — the shape a chosen Nôm
     /// candidate takes: replace the reading with the character, close the
-    /// composition, drop the popup.
+    /// composition, then show the next-word suggestions the engine prepared
+    /// for it (or drop the popup when there are none).
     fn commit_composition_text(
         &self,
         context: &ITfContext,
@@ -596,8 +597,16 @@ impl TextService {
         sink: ITfCompositionSink,
     ) -> Result<()> {
         self.commit_text(context, text, CommitMode::Replace, sink)?;
-        self.hide_candidates();
+        self.refresh_candidates(context);
         Ok(())
+    }
+
+    /// Hide next-word suggestions ahead of a key that is not theirs; the key
+    /// itself is then handled exactly as with no list showing.
+    fn dismiss_suggestions(&self) {
+        if self.vietnamese_engine.borrow_mut().dismiss_suggestions() {
+            self.hide_candidates();
+        }
     }
 
     /// Consume a key on behalf of the open candidate popup.
@@ -616,9 +625,13 @@ impl TextService {
         vkey: u16,
         sink: &ITfCompositionSink,
     ) -> bool {
-        if self.vietnamese_engine.borrow().candidates().is_empty() {
-            return false;
-        }
+        let suggesting = {
+            let engine = self.vietnamese_engine.borrow();
+            if engine.candidates().is_empty() {
+                return false;
+            }
+            engine.suggesting()
+        };
 
         if let Some(motion) = candidate_motion(vkey) {
             self.vietnamese_engine
@@ -629,10 +642,14 @@ impl TextService {
         }
 
         if vkey == VK_ESCAPE {
-            // Dismiss only. The reading stays composed so the user can carry on
-            // typing it, or commit it as Quốc ngữ.
-            self.vietnamese_engine.borrow_mut().dismiss_candidates();
-            self.hide_candidates();
+            if suggesting {
+                self.dismiss_suggestions();
+            } else {
+                // Dismiss only. The reading stays composed so the user can
+                // carry on typing it, or commit it as Quốc ngữ.
+                self.vietnamese_engine.borrow_mut().dismiss_candidates();
+                self.hide_candidates();
+            }
             return true;
         }
 
@@ -641,7 +658,8 @@ impl TextService {
                 .vietnamese_engine
                 .borrow_mut()
                 .select_candidate_at_page((vkey - VK_DIGIT_1) as usize, PAGE_SIZE),
-            VK_SPACE | VK_RETURN => self
+            // Return is not a suggestion key: it reaches the application.
+            VK_SPACE | VK_RETURN if !(suggesting && vkey == VK_RETURN) => self
                 .vietnamese_engine
                 .borrow_mut()
                 .select_current_candidate(),
@@ -649,6 +667,9 @@ impl TextService {
         };
 
         let Some(text) = chosen else {
+            if suggesting {
+                self.dismiss_suggestions();
+            }
             return false;
         };
         debug!("Candidate chosen: {}", text);
@@ -1472,6 +1493,9 @@ impl ITfThreadMgrEventSink_Impl for TextService_Impl {
                 engine.reset();
             }
             self.this.hide_candidates();
+        } else if moved_away {
+            // Suggestions continue text in the document focus just left.
+            self.this.dismiss_suggestions();
         }
         Ok(())
     }
@@ -1744,6 +1768,13 @@ fn is_candidate_key(vkey: u16) -> bool {
     ) || matches!(vkey, VK_DIGIT_1..=VK_DIGIT_9)
 }
 
+/// Does the open popup claim `vkey`? Next-word suggestions (shown after a
+/// committed candidate, with no composition) leave Return to the
+/// application: it ends them and acts as usual.
+fn popup_claims(vkey: u16, candidates_open: bool, suggesting: bool) -> bool {
+    candidates_open && !(suggesting && vkey == VK_RETURN)
+}
+
 /// The `Ctrl+Shift+<digit>` switch command `vkey` forms with the modifiers
 /// held right now, if any.
 fn switch_command_for(vkey: u16) -> Option<SwitchCommand> {
@@ -1907,10 +1938,13 @@ impl ITfKeyEventSink_Impl for TextService_Impl {
         }
         let engine_active = self.this.is_typing_active();
         let composing = self.this.composition.is_started();
-        let candidates_open = !self.this.vietnamese_engine.borrow().candidates().is_empty();
+        let (candidates_open, suggesting) = {
+            let engine = self.this.vietnamese_engine.borrow();
+            (!engine.candidates().is_empty(), engine.suggesting())
+        };
+        let popup = popup_claims(vkey, candidates_open, suggesting);
         // Ctrl/Alt chords belong to the application (except our own hotkeys).
-        let eaten =
-            !should_ignore(vkey) && claims_key(vkey, engine_active, composing, candidates_open);
+        let eaten = !should_ignore(vkey) && claims_key(vkey, engine_active, composing, popup);
 
         debug!(
             "OnTestKeyDown: vkey={:?}, active={}, composing={}, eaten={}",
@@ -1919,9 +1953,13 @@ impl ITfKeyEventSink_Impl for TextService_Impl {
 
         // This is the last moment before the application sees the key —
         // `OnKeyDown` never runs for a key not claimed here.
-        if !eaten && composing && interrupts_composition(vkey) {
-            if let Some(context) = (*pic).clone() {
-                self.finalize_composition(&context, true);
+        if !eaten && interrupts_composition(vkey) {
+            if composing {
+                if let Some(context) = (*pic).clone() {
+                    self.finalize_composition(&context, true);
+                }
+            } else if suggesting {
+                self.dismiss_suggestions();
             }
         }
 
@@ -1973,7 +2011,11 @@ impl ITfKeyEventSink_Impl for TextService_Impl {
         // `should_ignore` still comes first: Ctrl+1 and Alt+Space belong to the
         // application even with a list open, and an IME that ate them would
         // break every shortcut the user has while typing Nôm.
-        let candidates_open = !self.this.vietnamese_engine.borrow().candidates().is_empty();
+        let (candidates_open, suggesting) = {
+            let engine = self.this.vietnamese_engine.borrow();
+            (!engine.candidates().is_empty(), engine.suggesting())
+        };
+        let popup = popup_claims(vkey, candidates_open, suggesting);
         if candidates_open && !should_ignore(vkey) {
             if let Some(context) = (*pic).clone() {
                 let sink: ITfCompositionSink = {
@@ -1996,10 +2038,14 @@ impl ITfKeyEventSink_Impl for TextService_Impl {
         // `OnTestKeyDown`, an unclaimed key never reaches this point.
         let engine_active = self.this.is_typing_active();
         let composing = self.this.composition.is_started();
-        if should_ignore(vkey) || !claims_key(vkey, engine_active, composing, candidates_open) {
-            if composing && interrupts_composition(vkey) {
-                if let Some(context) = (*pic).clone() {
-                    self.finalize_composition(&context, true);
+        if should_ignore(vkey) || !claims_key(vkey, engine_active, composing, popup) {
+            if interrupts_composition(vkey) {
+                if composing {
+                    if let Some(context) = (*pic).clone() {
+                        self.finalize_composition(&context, true);
+                    }
+                } else {
+                    self.dismiss_suggestions();
                 }
             }
             return Ok(BOOL(0));
@@ -2359,12 +2405,29 @@ mod tests {
 
     #[test]
     fn the_popup_claims_its_keys_even_with_no_composition() {
-        // Defensive: candidates should never outlive the composition, but if
-        // they somehow do, the digits must still pick from the list rather than
-        // type themselves into the document.
+        // Next-word suggestions are a list with no composition: the digits
+        // must pick from it rather than type themselves into the document.
         assert!(claims_key(VK_DIGIT_1, true, false, true));
         assert!(claims_key(VK_ESCAPE, true, false, true));
         assert!(!claims_key(VK_ESCAPE, true, false, false));
+    }
+
+    #[test]
+    fn suggestions_leave_return_to_the_application() {
+        assert!(!popup_claims(VK_RETURN, true, true));
+        assert!(!claims_key(
+            VK_RETURN,
+            true,
+            false,
+            popup_claims(VK_RETURN, true, true)
+        ));
+        // Everything else the popup takes, it still takes; a lookup for the
+        // word being typed keeps Return (it selects).
+        for vkey in [VK_SPACE, VK_ESCAPE, VK_DIGIT_1, VK_UP, VK_NEXT] {
+            assert!(popup_claims(vkey, true, true), "vkey {vkey:#x}");
+        }
+        assert!(popup_claims(VK_RETURN, true, false));
+        assert!(!popup_claims(VK_SPACE, false, false));
     }
 
     #[test]

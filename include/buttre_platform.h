@@ -99,6 +99,12 @@ uint32_t buttre_engine_candidate_count(uint64_t engine_id);
 const char *buttre_engine_candidate_at(uint64_t engine_id, uint32_t index);
 ButtreKeyResult buttre_engine_select_candidate(uint64_t engine_id, uint32_t index);
 
+/* True while the candidate list is next-word suggestions (offered with no
+ * marked text right after a candidate was committed): Return then goes to
+ * buttre_engine_process_char — it ends them and reaches the client — instead
+ * of selecting. A selection chains to the suggestions for the longer word. */
+bool buttre_engine_suggesting(uint64_t engine_id);
+
 /* The OS selected input mode `method`: "telex", "vni", "nom" or a bundled
  * keyboard stem (the mode id minus "<bundle id>."). Call on every mode
  * switch and on activation. A change commits the pending word

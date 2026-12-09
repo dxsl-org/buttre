@@ -286,8 +286,8 @@ fn selected_mode_overrides_legacy_english() {
 }
 
 /// Nôm lookups surface through `candidates_changed` + count/at, and a
-/// selection commits the bare character (not the display gloss) and hides
-/// the list.
+/// selection commits the bare character (not the display gloss) and replaces
+/// the lookup with the next-word suggestions for it (hidden when none).
 #[test]
 fn nom_candidates_round_trip() {
     isolated_test("nom_candidates_round_trip", || {
@@ -313,7 +313,11 @@ fn nom_candidates_round_trip() {
         let pick = buttre_engine_select_candidate(id, 0);
         assert!(pick.handled);
         assert!(pick.candidates_changed);
-        assert_eq!(buttre_engine_candidate_count(id), 0, "list hidden");
+        assert_eq!(
+            buttre_engine_suggesting(id),
+            buttre_engine_candidate_count(id) > 0,
+            "whatever list remains is the next-word suggestions"
+        );
         let committed = cstr(pick.commit).expect("selection commits");
         assert!(
             display.starts_with(&committed),

@@ -87,6 +87,13 @@ BtKeyResult bt_engine_cursor_page_up(uint64_t engine_id, uint32_t page);
 BtKeyResult bt_engine_select_current(uint64_t engine_id);
 BtKeyResult bt_engine_select_at_page(uint64_t engine_id, uint32_t index, uint32_t page);
 
+/* True while the list is next-word suggestions — offered with an EMPTY
+ * preedit right after a candidate was committed — rather than a lookup for
+ * the word being typed. They take the same keys except Return, which goes
+ * to bt_engine_process_keysym (it ends them and reaches the client); any
+ * other key fed to bt_engine_process_keysym ends them too. */
+bool bt_engine_suggesting(uint64_t engine_id);
+
 #ifdef __cplusplus
 } /* extern "C" */
 #endif

@@ -20,9 +20,10 @@ use std::sync::{Arc, RwLock};
 
 use crate::compose::{compose_closed, ComposeOpts, LearningSnapshot, Validator};
 use crate::pipeline::context::{CharInfo, CharInfoBufferExt};
+use crate::pipeline::dictionary::DictionaryProvider;
 use crate::pipeline::stages::compose_stage::apply_case_mask;
 use crate::pipeline::stages::*;
-use crate::pipeline::{PipelineConfig, PipelineStage, StageResult, TypingContext};
+use crate::pipeline::{Candidate, PipelineConfig, PipelineStage, StageResult, TypingContext};
 use crate::types::Action;
 use tracing::{debug, instrument, trace, warn};
 
@@ -78,6 +79,10 @@ pub struct PipelineExecutor {
     /// Case-preserved literal form of the same word as `last_confirmed_raw`,
     /// stashed at the same moment. See [`Self::take_confirmed_display`].
     last_confirmed_display: String,
+
+    /// The lookup dictionary (Nôm), kept outside the type-erased lookup stage
+    /// so [`Self::continuations`] can query it between keystrokes.
+    dictionary: Option<Arc<dyn DictionaryProvider>>,
 }
 
 impl PipelineExecutor {
@@ -161,6 +166,7 @@ impl PipelineExecutor {
         };
 
         Self {
+            dictionary: config.dictionary.clone(),
             stages,
             context: TypingContext::new(),
             use_composition,
@@ -440,6 +446,14 @@ impl PipelineExecutor {
         for stage in &mut self.stages {
             stage.reset();
         }
+    }
+
+    /// Dictionary entries extending `prefix` (Nôm next-word suggestions —
+    /// see [`DictionaryProvider::continuations`]); empty without a dictionary.
+    pub fn continuations(&self, prefix: &str) -> Vec<Candidate> {
+        self.dictionary
+            .as_ref()
+            .map_or_else(Vec::new, |dict| dict.continuations(prefix))
     }
 
     /// Current composed syllable (after the latest `process` call).

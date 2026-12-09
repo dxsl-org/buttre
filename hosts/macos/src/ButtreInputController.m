@@ -209,14 +209,21 @@ static NSString *string_or_empty(const char *utf8) {
 
 // Keys that operate the visible candidate list. Returns NO for keys that
 // should keep composing (letters refine the lookup, Backspace shrinks it).
+// Next-word suggestions (shown after a committed candidate, no marked text)
+// leave Return to the engine: it ends them and reaches the client.
 - (BOOL)handleCandidateKey:(NSEvent *)event client:(id)sender {
     switch (event.keyCode) {
         case kVKEscape:
             [self apply:buttre_engine_reset(_engine) toClient:sender];
             return YES;
-        case kVKSpace:
         case kVKReturn:
         case kVKKeypadEnter:
+            if (buttre_engine_suggesting(_engine)) {
+                return NO;
+            }
+            [self selectCandidate:[self highlightedCandidate] client:sender];
+            return YES;
+        case kVKSpace:
             [self selectCandidate:[self highlightedCandidate] client:sender];
             return YES;
         case kVKUpArrow:

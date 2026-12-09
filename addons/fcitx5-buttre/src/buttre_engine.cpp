@@ -168,12 +168,31 @@ public:
         /* Candidate navigation next (mirror of ibus.rs): while the Nôm
          * list is showing, digits/arrows/paging/Return-Space drive the
          * BRIDGE's cursor instead of composing — otherwise digit keys
-         * would type into the word and PgUp/PgDn would flush it. */
+         * would type into the word and PgUp/PgDn would flush it.
+         * Next-word suggestions (shown after a committed candidate, no
+         * preedit) leave Return to process_keysym — it ends them and
+         * reaches the client — and take Escape as "dismiss". */
         if (bt_engine_candidate_count(engine_) > 0) {
+            const bool suggesting = bt_engine_suggesting(engine_);
             bool routed = true;
             BtKeyResult navResult;
             switch (sym) {
+            case 0xFF1B /*Escape*/:
+                if (!suggesting) {
+                    routed = false;
+                    break;
+                }
+                bt_engine_reset(engine_);
+                clearPanel(ic);
+                keyEvent.filterAndAccept();
+                return;
             case 0xFF0D /*Return*/:
+                if (suggesting) {
+                    routed = false;
+                    break;
+                }
+                navResult = bt_engine_select_current(engine_);
+                break;
             case 0x0020 /*space*/:
                 navResult = bt_engine_select_current(engine_);
                 break;

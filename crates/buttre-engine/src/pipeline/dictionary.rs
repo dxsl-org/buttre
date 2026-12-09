@@ -59,6 +59,14 @@ pub trait DictionaryProvider: Send + Sync {
         !self.lookup(keyword).is_empty()
     }
 
+    /// Entries whose text extends `prefix` — the next-word suggestions shown
+    /// after `prefix` was committed. Each candidate's value is the REMAINDER
+    /// (the entry minus `prefix`), most frequent first. Empty when the
+    /// provider has no notion of compounds.
+    fn continuations(&self, _prefix: &str) -> Vec<Candidate> {
+        Vec::new()
+    }
+
     /// Get total number of entries in dictionary
     ///
     /// ## Returns

@@ -81,8 +81,9 @@ use crate::platforms::windows::common::input::{
     send_replacement_under_held_modifiers, send_string_under_held_modifiers, BUTTRE_INJECTED,
 };
 use crate::platforms::windows::common::{
-    hide_candidates, is_buffer_reset_key, is_modifier_key, is_special_key, send_backspaces,
-    send_replacement, send_string, show_candidates, VK_BACK,
+    hide_candidates, is_buffer_reset_key, is_modifier_key, is_special_key, is_suggesting,
+    send_backspaces, send_key_down, send_replacement, send_string, show_candidates,
+    show_suggestions, VK_BACK, VK_ESCAPE,
 };
 
 /// Global state - necessary for hook callback
@@ -346,6 +347,70 @@ fn reset_engine() {
             KEYBOARD_DIRTY.store(false, Ordering::Release);
         }
     }
+}
+
+/// Commit a chosen Nôm candidate: delete `backspace_count` characters (its
+/// reading and the inline list), type it, and type the next-word suggestions
+/// for it inline right after when the dictionary has any.
+#[cfg(windows)]
+fn commit_candidate(selected: &str, backspace_count: usize) {
+    let suggestions = KEYBOARD
+        .get()
+        .map(|keyboard| {
+            let mut kb_opt = match keyboard.write() {
+                Ok(guard) => guard,
+                Err(poisoned) => poisoned.into_inner(),
+            };
+            kb_opt
+                .as_mut()
+                .map_or_else(Vec::new, |kb| kb.accept_candidate(selected))
+        })
+        .unwrap_or_default();
+    // `accept_candidate` reset the composition; a live suggestion list is
+    // still keyboard state a later `reset_engine` must clear.
+    KEYBOARD_DIRTY.store(!suggestions.is_empty(), Ordering::Release);
+    let mut text = selected.to_string();
+    if let Some(list) = show_suggestions(suggestions) {
+        text.push_str(&list);
+    }
+    send_replacement(backspace_count, &text);
+    record_output_hwnd();
+}
+
+/// A key pressed while next-word suggestions sit inline after a committed
+/// candidate. Digits 1–5 pick by number and Space picks the first (chaining
+/// to the suggestions for the longer compound); Escape only removes the
+/// list. Any other key removes the list and is delivered again, so it is
+/// handled exactly as if no list had been shown — the original is always
+/// blocked: passed through, it would reach the application BEFORE the
+/// deletion and be deleted with the list.
+#[cfg(windows)]
+fn handle_suggestion_key(kb: &KBDLLHOOKSTRUCT, mods: ModifierState) -> LRESULT {
+    use crate::platforms::windows::common::{get_candidates_text_len, select_candidate};
+    const LLKHF_EXTENDED: u32 = 0x01;
+
+    let vk = kb.vkCode as u16;
+    let plain = !(mods.ctrl || mods.alt || mods.win);
+    let number = match vk_to_char(vk, mods.shift, mods.caps) {
+        Some(ch @ '1'..='5') if plain => Some(ch as u8 - b'0'),
+        Some(' ') if plain => Some(1),
+        _ => None,
+    };
+    if let Some((selected, backspace_count)) = number.and_then(select_candidate) {
+        commit_candidate(&selected, backspace_count);
+        return 1;
+    }
+
+    let shown = get_candidates_text_len();
+    hide_candidates();
+    KEYBOARD_DIRTY.store(true, Ordering::Release);
+    reset_engine();
+    send_backspaces(shown);
+    record_output_hwnd();
+    if vk != VK_ESCAPE {
+        send_key_down(vk, kb.scanCode as u16, kb.flags & LLKHF_EXTENDED != 0);
+    }
+    1
 }
 
 // Update mouse_proc to use optimized reset_engine
@@ -719,6 +784,13 @@ unsafe extern "system" fn keyboard_proc(code: i32, wparam: WPARAM, lparam: LPARA
 
     let vk = kb.vkCode as u16;
 
+    // NEXT-WORD SUGGESTIONS typed inline after a committed Nôm candidate:
+    // they own every key but bare modifiers (Shift must still reach the
+    // letter it shifts).
+    if is_suggesting() && !is_modifier_key(vk) {
+        return handle_suggestion_key(&kb, mods);
+    }
+
     // 0. ALTGR LAYER (Khmer NiDA levels 3/4): right Alt + a key the active
     // keyboard maps. Ends the word and types the glyph directly — the hook's
     // diff model has no way to compose a multi-char glyph into the word, and
@@ -1018,18 +1090,10 @@ unsafe extern "system" fn keyboard_proc(code: i32, wparam: WPARAM, lparam: LPARA
                 "Candidate selected: {} -> {} (backspace: {})",
                 number, selected, backspace_count
             );
-            // Xóa các ký tự đã gõ trước
-            if backspace_count > 0 {
-                send_backspaces(backspace_count);
-            }
-            // Chèn chữ Nôm đã chọn
-            send_string(&selected);
-            // Mark engine as dirty so reset_engine() will actually reset
-            KEYBOARD_DIRTY.store(true, Ordering::Release);
-            // Reset engine state
-            reset_engine();
-            // Block the number key
-            return 1; // Block key
+            // Replace the reading + list with the character (and its
+            // next-word suggestions), then block the number key.
+            commit_candidate(&selected, backspace_count);
+            return 1;
         }
     }
 

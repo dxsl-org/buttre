@@ -536,6 +536,15 @@ pub extern "C" fn buttre_engine_select_candidate(engine_id: u64, index: u32) -> 
     })
 }
 
+/// True while the candidate list is next-word suggestions (no marked text,
+/// offered right after a candidate was committed): the host then feeds
+/// Return to [`buttre_engine_process_char`] — it ends them and reaches the
+/// client — instead of selecting.
+#[no_mangle]
+pub extern "C" fn buttre_engine_suggesting(engine_id: u64) -> bool {
+    with_engine(engine_id, |state| state.bridge.suggesting()).unwrap_or(false)
+}
+
 /// The OS selected input mode `method` (`"telex"`, `"vni"`, `"nom"` or a
 /// bundled keyboard stem — the host strips the bundle-id prefix from the
 /// mode id). Called on every mode switch AND on activation, so the engine

@@ -190,6 +190,11 @@ pub struct Keyboard {
     /// the word when they follow a word character — see
     /// [`Self::is_window_separator`].
     symbol_triggers: HashSet<char>,
+    /// Nôm next-word suggestions: the text committed so far in the current
+    /// compound while its suggestion list is showing (set by
+    /// [`Self::accept_candidate`]). Any key the keyboard processes, a
+    /// backspace, or a reset ends it.
+    next_word: Option<String>,
 }
 
 /// Bundles the shared personal-learning store with its off-thread save
@@ -246,6 +251,7 @@ impl Keyboard {
             learning: None,
             altgr,
             symbol_triggers,
+            next_word: None,
         })
     }
 
@@ -520,10 +526,44 @@ impl Keyboard {
     /// - Main action (DoNothing/Commit/Replace/UpdateComposition)
     /// - Optional ShowCandidates/HideCandidates for Nôm input
     pub fn process(&mut self, key: char) -> anyhow::Result<Vec<Action>> {
+        self.next_word = None;
         if self.multiword {
             return self.process_multiword(key);
         }
         self.process_legacy(key)
+    }
+
+    /// The host committed candidate `value` (a Nôm character or compound —
+    /// or, while suggestions are showing, the remainder picked from them):
+    /// end the composition and return the next-word suggestions for what is
+    /// now on screen, empty when the dictionary has none.
+    ///
+    /// Picking a suggestion chains: the lookup prefix becomes everything
+    /// committed since the first candidate (`越` then `南` → suggestions for
+    /// `越南`). While the returned list is non-empty [`Self::suggesting`] is
+    /// true; the host shows it with an EMPTY preedit and routes only
+    /// selection, navigation and Escape to it — every other key goes through
+    /// [`Self::process`]/[`Self::backspace`] as usual, which end it.
+    pub fn accept_candidate(&mut self, value: &str) -> Vec<buttre_engine::pipeline::Candidate> {
+        let prefix = match self.next_word.take() {
+            Some(mut prefix) => {
+                prefix.push_str(value);
+                prefix
+            }
+            None => value.to_string(),
+        };
+        self.reset();
+        let suggestions = self.executor.continuations(&prefix);
+        if !suggestions.is_empty() {
+            self.next_word = Some(prefix);
+        }
+        suggestions
+    }
+
+    /// Is the last [`Self::accept_candidate`] list still showing (no key,
+    /// backspace or reset since)?
+    pub fn suggesting(&self) -> bool {
+        self.next_word.is_some()
     }
 
     /// Multi-word rolling-window processing: append the key to the live window,
@@ -670,6 +710,7 @@ impl Keyboard {
     /// reset the engine).  Backspacing past the word start returns `DoNothing`
     /// and lets the host delete the separator / previous word.
     pub fn backspace(&mut self) -> anyhow::Result<Action> {
+        self.next_word = None;
         if self.multiword {
             return match self.backspace_mode {
                 BackspaceMode::Raw => self.backspace_multiword_raw(),
@@ -881,6 +922,7 @@ impl Keyboard {
     /// Called on word-boundary / cursor-relocation keys (Enter, arrows, mouse,
     /// modifiers) so the editable window never spans a cursor jump.
     pub fn reset(&mut self) {
+        self.next_word = None;
         self.executor.reset();
         self.buffer.clear();
         self.raw.clear();

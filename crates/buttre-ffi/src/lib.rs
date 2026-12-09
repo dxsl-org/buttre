@@ -494,6 +494,15 @@ pub extern "C" fn bt_engine_select_candidate(engine_id: u64, index: u32) -> BtKe
     .unwrap_or(BtKeyResult::pass())
 }
 
+/// True while the candidate list is next-word suggestions (empty preedit,
+/// offered right after a candidate was committed). The host then sends
+/// Return to [`bt_engine_process_keysym`] instead of selecting: it ends the
+/// suggestions and reaches the client.
+#[no_mangle]
+pub extern "C" fn bt_engine_suggesting(engine_id: u64) -> bool {
+    with_engine(engine_id, |state| state.bridge.suggesting()).unwrap_or(false)
+}
+
 // ============================================================================
 // Tests — drive the ABI exactly as the C++ addon will
 // ============================================================================
@@ -626,6 +635,36 @@ mod tests {
         assert!(bt_engine_candidate_display(9999, 0).is_null());
         bt_engine_free(0);
         bt_engine_free(9999);
+    }
+
+    #[test]
+    fn nom_selection_offers_next_word_suggestions() {
+        buttre_core::vietnamese::set_resource_dir(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."),
+        );
+        let nom = CString::new("nom").unwrap();
+        // SAFETY: pointer from a live CString local, NUL-terminated.
+        let id = unsafe { bt_engine_new(nom.as_ptr()) };
+        assert_ne!(id, 0);
+        type_str(id, "vieetj");
+        let viet = (0..bt_engine_candidate_count(id))
+            .find(|&i| cstr(bt_engine_candidate_value(id, i)) == "越")
+            .expect("越 is a candidate for việt");
+        let pick = bt_engine_select_candidate(id, viet);
+        assert_eq!(cstr(pick.commit), "越");
+        assert_eq!(cstr(pick.preedit), "");
+        assert!(bt_engine_suggesting(id));
+        let nam = (0..bt_engine_candidate_count(id))
+            .find(|&i| cstr(bt_engine_candidate_value(id, i)) == "南")
+            .expect("越南 continues 越");
+        assert_eq!(cstr(bt_engine_candidate_display(id, nam)), "南 (nam)");
+
+        // Return is the host's to forward: it ends the suggestions and passes.
+        let enter = bt_engine_process_keysym(id, 0xFF0D);
+        assert!(!enter.handled);
+        assert_eq!(bt_engine_candidate_count(id), 0);
+        assert!(!bt_engine_suggesting(id));
+        bt_engine_free(id);
     }
 
     #[test]

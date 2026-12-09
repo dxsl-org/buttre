@@ -17,8 +17,9 @@ pub mod vk_codes;
 
 pub use candidate_window::{
     get_candidates_count, get_candidates_text_len, get_input_text_len, hide_candidates,
-    is_showing as is_candidates_showing, select_candidate, show_candidates,
+    is_showing as is_candidates_showing, is_suggesting, select_candidate, show_candidates,
+    show_suggestions,
 };
-pub use input::{send_backspaces, send_replacement, send_string, send_unicode_char};
+pub use input::{send_backspaces, send_key_down, send_replacement, send_string, send_unicode_char};
 pub use key_utils::{is_buffer_reset_key, is_modifier_key, is_movement_key, is_special_key};
 pub use vk_codes::*;

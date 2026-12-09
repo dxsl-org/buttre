@@ -413,6 +413,26 @@ impl EngineBridge {
         self.candidates.clear().then_some(ImeOp::HideCandidates)
     }
 
+    /// Hide a showing next-word suggestion list before a key that is not
+    /// one of its own is processed. Nothing is composing while suggestions
+    /// show, so resetting the keyboard only ends its suggestion state. `None`
+    /// when no suggestions are up.
+    fn dismiss_suggestions_op(&mut self) -> Option<ImeOp> {
+        if !self.keyboard.suggesting() {
+            return None;
+        }
+        self.keyboard.reset();
+        self.clear_candidates_op()
+    }
+
+    /// Is the candidate list the next-word suggestions offered after a
+    /// committed Nôm candidate (empty preedit), not a lookup for the word
+    /// being typed? Hosts that route candidate keys themselves (macOS, the
+    /// fcitx5 addon) let Return reach the application while this holds.
+    pub fn suggesting(&self) -> bool {
+        self.keyboard.suggesting()
+    }
+
     /// The `Candidates` op for the current list + cursor. Callers only build it
     /// when `candidates` is non-empty (the variant is never emitted empty).
     fn candidates_op(&self) -> ImeOp {
@@ -517,21 +537,26 @@ impl EngineBridge {
             return KeyOutcome::default();
         }
         self.sync_strict_spelling();
+        let dismissed = self.dismiss_suggestions_op();
         let actions = match self.keyboard.process(ch) {
             Ok(actions) => actions,
             Err(e) => {
                 tracing::warn!("Keyboard process error: {}", e);
                 return KeyOutcome {
-                    ops: Vec::new(),
+                    ops: dismissed.into_iter().collect(),
                     handled: false,
                 };
             }
         };
-        if self.composes() {
+        let mut outcome = if self.composes() {
             self.map_composition_actions(ch, actions)
         } else {
             self.map_direct_actions(ch, actions)
+        };
+        if let Some(op) = dismissed {
+            outcome.ops.insert(0, op);
         }
+        outcome
     }
 
     /// AltGr (`shift`: Shift+AltGr) pressed with the physical key whose US
@@ -716,11 +741,16 @@ impl EngineBridge {
             return KeyOutcome::default();
         }
         self.sync_raw_backspace();
-        if self.composes() {
+        let dismissed = self.dismiss_suggestions_op();
+        let mut outcome = if self.composes() {
             self.composition_backspace()
         } else {
             self.direct_backspace()
+        };
+        if let Some(op) = dismissed {
+            outcome.ops.insert(0, op);
         }
+        outcome
     }
 
     fn composition_backspace(&mut self) -> KeyOutcome {
@@ -802,7 +832,11 @@ impl EngineBridge {
             return KeyOutcome::default();
         }
         if self.preedit.is_empty() {
-            // No composition, but a stray candidate list must not linger.
+            // No composition, but a stray candidate list (or next-word
+            // suggestions) must not linger.
+            if self.keyboard.suggesting() {
+                self.keyboard.reset();
+            }
             return match self.clear_candidates_op() {
                 Some(op) => KeyOutcome {
                     ops: vec![op],
@@ -911,24 +945,27 @@ impl EngineBridge {
         self.selection_outcome(taken)
     }
 
-    /// Finish a selection: reset the engine, clear the preedit BEFORE
-    /// committing so the word is never momentarily doubled, then hide the
-    /// now-stale list. `None` means nothing was selected — leave everything
-    /// alone and report unhandled.
+    /// Finish a selection: clear the preedit BEFORE committing so the word is
+    /// never momentarily doubled, then replace the now-stale list with the
+    /// next-word suggestions for what was committed (or hide it when there
+    /// are none). `None` means nothing was selected — leave everything alone
+    /// and report unhandled.
     fn selection_outcome(&mut self, value: Option<String>) -> KeyOutcome {
         let Some(value) = value else {
             return KeyOutcome::default();
         };
-        self.keyboard.reset();
+        let suggestions = self.keyboard.accept_candidate(&value);
         self.preedit.clear();
-        KeyOutcome {
-            ops: vec![
-                ImeOp::Preedit(String::new()),
-                ImeOp::Commit(value),
-                ImeOp::HideCandidates,
-            ],
-            handled: true,
+        let mut ops = vec![ImeOp::Preedit(String::new()), ImeOp::Commit(value)];
+        if suggestions.is_empty() {
+            self.candidates.clear();
+            ops.push(ImeOp::HideCandidates);
+        } else {
+            self.candidates
+                .set(CandidateView::from_engine(&suggestions));
+            ops.push(self.candidates_op());
         }
+        KeyOutcome { ops, handled: true }
     }
 
     /// Route a key to the open Nôm candidate list, if one is showing.
@@ -940,12 +977,17 @@ impl EngineBridge {
     /// composition); `None` = no list, or a key that refines the composition
     /// (more letters, Backspace) — process it normally. `page` is the host
     /// UI's page size; number keys pick a slot on the page holding the cursor.
+    ///
+    /// Next-word suggestions (empty preedit, see [`Self::suggesting`]) take
+    /// the same keys except Return, which goes on to the application; every
+    /// key returned as `None` hides them when the host processes it.
     pub fn candidate_key(&mut self, keysym: u32, page: usize) -> Option<KeyOutcome> {
         if self.candidates.is_empty() {
             return None;
         }
         Some(match keysym {
             KEY_ESCAPE => self.discard(),
+            KEY_RETURN if self.keyboard.suggesting() => return None,
             KEY_RETURN | KEY_SPACE => self.select_current(),
             // Vertical or horizontal panel: next/prev either way.
             KEY_DOWN | KEY_RIGHT => self.cursor_next(),
@@ -1022,5 +1064,130 @@ pub fn keysym_to_char(keysym: u32) -> Option<char> {
         0xFF0D => Some('\n'),   // Return
         0xFF08 => Some('\x08'), // BackSpace
         _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const PAGE: usize = 9;
+
+    /// A Nôm bridge on the shipped dictionary (the ambient path lookup does
+    /// not see the workspace root from a test's cwd).
+    fn nom_bridge() -> EngineBridge {
+        let db = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../buttre_nom.db");
+        assert!(db.exists(), "buttre_nom.db ships at the workspace root");
+        let mut bridge = EngineBridge::new("nom");
+        bridge.install_keyboard(
+            KeyboardBuilder::nom_with_composition(Some(db), true).expect("nom keyboard"),
+        );
+        bridge
+    }
+
+    fn index_of(bridge: &EngineBridge, value: &str) -> Option<usize> {
+        bridge
+            .candidates
+            .items()
+            .iter()
+            .position(|c| c.value == value)
+    }
+
+    /// Type `việt`, pick 越 from its lookup: the suggestions for 越 are up.
+    fn commit_viet(bridge: &mut EngineBridge) -> KeyOutcome {
+        for ch in "vieetj".chars() {
+            bridge.process_char(ch);
+        }
+        let index = index_of(bridge, "越").expect("越 is a candidate for việt");
+        bridge.select_candidate(index)
+    }
+
+    #[test]
+    fn committing_a_candidate_offers_next_word_suggestions() {
+        let mut bridge = nom_bridge();
+        let outcome = commit_viet(&mut bridge);
+        assert!(outcome.handled);
+        assert_eq!(outcome.ops[0], ImeOp::Preedit(String::new()));
+        assert_eq!(outcome.ops[1], ImeOp::Commit("越".into()));
+        match &outcome.ops[2] {
+            ImeOp::Candidates { items, cursor } => {
+                assert_eq!(*cursor, 0);
+                assert!(items.iter().any(|c| c.value == "南"), "越南 continues 越");
+                assert!(items.iter().all(|c| !c.value.starts_with('越')));
+            }
+            other => panic!("expected suggestions, got {other:?}"),
+        }
+        assert_eq!(bridge.preedit(), "");
+        assert!(bridge.suggesting());
+    }
+
+    #[test]
+    fn digit_picks_the_remainder_and_chains_on_the_compound() {
+        let mut bridge = nom_bridge();
+        commit_viet(&mut bridge);
+        let target = index_of(&bridge, "南").unwrap();
+        while target >= bridge.candidates.page_start(PAGE) + PAGE {
+            bridge.candidate_key(KEY_PAGE_DOWN, PAGE).unwrap();
+        }
+        let slot = (target - bridge.candidates.page_start(PAGE)) as u32;
+        let outcome = bridge.candidate_key(KEY_1 + slot, PAGE).unwrap();
+        assert!(outcome.handled);
+        assert!(outcome.ops.contains(&ImeOp::Commit("南".into())));
+        // 越南 has continuations of its own (越南人臣鑑, …): the list chains.
+        assert!(bridge.suggesting());
+        assert!(bridge.candidate_count() > 0);
+    }
+
+    #[test]
+    fn a_letter_dismisses_suggestions_and_composes() {
+        let mut bridge = nom_bridge();
+        commit_viet(&mut bridge);
+        let outcome = bridge.process_char('a');
+        assert_eq!(outcome.ops[0], ImeOp::HideCandidates);
+        assert!(outcome.handled);
+        assert_eq!(bridge.preedit(), "a");
+        assert!(!bridge.suggesting());
+        assert!(
+            !bridge.candidates.items().iter().any(|c| c.value == "南"),
+            "the list now belongs to the new syllable"
+        );
+    }
+
+    #[test]
+    fn return_and_backspace_dismiss_and_reach_the_app() {
+        let mut bridge = nom_bridge();
+        commit_viet(&mut bridge);
+        assert!(bridge.candidate_key(KEY_RETURN, PAGE).is_none());
+        let enter = bridge.process_char('\n');
+        assert_eq!(enter.ops.first(), Some(&ImeOp::HideCandidates));
+        assert!(!enter.handled, "Return reaches the application");
+        assert_eq!(bridge.candidate_count(), 0);
+
+        commit_viet(&mut bridge);
+        let back = bridge.backspace();
+        assert_eq!(back.ops, vec![ImeOp::HideCandidates]);
+        assert!(!back.handled, "Backspace reaches the application");
+        assert!(!bridge.suggesting());
+    }
+
+    #[test]
+    fn escape_dismisses_suggestions() {
+        let mut bridge = nom_bridge();
+        commit_viet(&mut bridge);
+        let outcome = bridge.candidate_key(KEY_ESCAPE, PAGE).unwrap();
+        assert!(outcome.handled);
+        assert!(outcome.ops.contains(&ImeOp::HideCandidates));
+        assert!(!outcome.ops.iter().any(|op| matches!(op, ImeOp::Commit(_))));
+        assert_eq!(bridge.candidate_count(), 0);
+        assert!(!bridge.suggesting());
+    }
+
+    #[test]
+    fn space_picks_the_first_suggestion() {
+        let mut bridge = nom_bridge();
+        commit_viet(&mut bridge);
+        let first = bridge.candidates.items()[0].value.clone();
+        let outcome = bridge.candidate_key(KEY_SPACE, PAGE).unwrap();
+        assert!(outcome.ops.contains(&ImeOp::Commit(first)));
     }
 }

@@ -139,4 +139,118 @@ impl DictionaryProvider for NomDictionary {
         // Optional
         0
     }
+
+    fn continuations(&self, prefix: &str) -> Vec<Candidate> {
+        if prefix.is_empty() {
+            return Vec::new();
+        }
+        let conn = match self.conn.lock() {
+            Ok(c) => c,
+            Err(e) => {
+                error!("Failed to lock dictionary connection: {}", e);
+                return vec![];
+            }
+        };
+        // A range on `char` (idx_char), not LIKE: every string starting with
+        // the prefix sorts strictly between it and prefix + U+10FFFF. Ties in
+        // frequency go to the shorter compound so the cut at the limit is
+        // deterministic.
+        let mut stmt = match conn.prepare_cached(
+            "SELECT char, meaning, freq FROM nom_data
+             WHERE char > ?1 AND char < ?1 || char(1114111)
+             ORDER BY freq DESC, length(char), char
+             LIMIT 20",
+        ) {
+            Ok(s) => s,
+            Err(e) => {
+                warn!("Continuation query prepare failed: {}", e);
+                return vec![];
+            }
+        };
+        let rows = stmt.query_map([prefix], |row| {
+            Ok((
+                row.get::<_, String>(0)?,
+                row.get::<_, String>(1).unwrap_or_default(),
+                row.get::<_, i64>(2).unwrap_or(0),
+            ))
+        });
+        match rows {
+            Ok(rows) => rows
+                .filter_map(Result::ok)
+                .filter_map(|(entry, meaning, freq)| {
+                    continuation_candidate(&entry, prefix, &meaning, freq)
+                })
+                .collect(),
+            Err(e) => {
+                warn!("Continuation query failed: {}", e);
+                vec![]
+            }
+        }
+    }
+}
+
+/// The suggestion for dictionary entry `entry` after `prefix` was committed:
+/// it commits the remainder, shown as `remainder (reading)`. The reading is
+/// the trailing syllables of `meaning` matching the remainder when `meaning`
+/// has one syllable per character, else the whole meaning (it cannot be
+/// split reliably).
+fn continuation_candidate(
+    entry: &str,
+    prefix: &str,
+    meaning: &str,
+    freq: i64,
+) -> Option<Candidate> {
+    let remainder = entry.strip_prefix(prefix).filter(|r| !r.is_empty())?;
+    let syllables: Vec<&str> = meaning.split_whitespace().collect();
+    let reading = if syllables.len() == entry.chars().count() {
+        syllables[syllables.len() - remainder.chars().count()..].join(" ")
+    } else {
+        meaning.trim().to_string()
+    };
+    let (text, value) = if reading.is_empty() {
+        (remainder.to_string(), None)
+    } else {
+        (
+            format!("{} ({})", remainder, reading),
+            Some(remainder.to_string()),
+        )
+    };
+    Some(Candidate {
+        text,
+        value,
+        candidate_type: CandidateType::Nom,
+        score: (freq as f32) / 1000.0,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn continuation_commits_the_remainder_with_its_own_syllables() {
+        let c = continuation_candidate("越南人", "越", "việt nam nhân", 1).unwrap();
+        assert_eq!(c.get_value(), "南人");
+        assert_eq!(c.text, "南人 (nam nhân)");
+    }
+
+    #[test]
+    fn continuation_keeps_a_meaning_that_does_not_split_per_character() {
+        let c = continuation_candidate("越𣞪", "越", "vuot muc 88000", 1).unwrap();
+        assert_eq!(c.get_value(), "𣞪");
+        assert_eq!(c.text, "𣞪 (vuot muc 88000)");
+    }
+
+    #[test]
+    fn continuation_without_meaning_is_the_bare_remainder() {
+        let c = continuation_candidate("越南", "越", "", 1).unwrap();
+        assert_eq!(c.text, "南");
+        assert_eq!(c.value, None);
+    }
+
+    #[test]
+    fn entry_equal_to_or_outside_the_prefix_is_no_continuation() {
+        assert!(continuation_candidate("越", "越", "việt", 1).is_none());
+        assert!(continuation_candidate("南越", "越", "nam việt", 1).is_none());
+    }
 }
