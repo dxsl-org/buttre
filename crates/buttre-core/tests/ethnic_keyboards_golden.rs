@@ -93,6 +93,7 @@ fn taynguyen_composes_non_vietnamese_syllables() {
             ("Eev", "Ê\u{306}"),
             // A mark applies only directly after its target.
             ("ana", "ana"),
+            ("aan", "ân"),
             ("dad", "dad"),
             ("bab", "bab"),
             ("ewe", "ĕe"),

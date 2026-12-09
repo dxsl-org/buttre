@@ -3,7 +3,7 @@
 **Bộ gõ tiếng Việt mã nguồn mở, viết bằng Rust, chạy trên Windows, macOS và Linux.**
 
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-brightgreen.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.9.2--beta-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.9.12--beta-blue.svg)](CHANGELOG.md)
 [![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg)](#nền-tảng-hỗ-trợ)
 
 buttre gõ Telex, VNI, Chữ Nôm và chữ của nhiều dân tộc thiểu số Việt Nam. Bộ gõ tích hợp
@@ -19,6 +19,7 @@ phím toàn hệ thống và hoạt động như một bàn phím có sẵn củ
 - [Nền tảng hỗ trợ](#nền-tảng-hỗ-trợ)
 - [Cài đặt](#cài-đặt)
 - [Sử dụng](#sử-dụng)
+  - [Bộ gõ dân tộc](#bộ-gõ-dân-tộc)
 - [Build từ mã nguồn](#build-từ-mã-nguồn)
 - [Kiến trúc](#kiến-trúc)
 - [Tài liệu](#tài-liệu)
@@ -36,8 +37,8 @@ phím toàn hệ thống và hoạt động như một bàn phím có sẵn củ
   đổi bằng phím tắt chuẩn của OS (Win+Space, Ctrl+Space trên macOS, Super+Space trên GNOME).
 - **Chữ Nôm** — gõ âm Quốc ngữ, chọn chữ Hán Nôm trong cửa sổ ứng viên (Space/Enter chọn chữ
   đang sáng, 1–9 chọn theo số, mũi tên và PgUp/PgDn để chuyển trang).
-- **Bàn phím dân tộc** đi kèm: Chăm, Chăm Akhar Thrah, Hmong, Khmer, Mường/Tày/Nùng,
-  Tây Nguyên, Thái.
+- **Bàn phím dân tộc** đi kèm: Chăm (Latinh), Chăm Akhar Thrah, Hmông, Khmer, Mường/Tày/Nùng,
+  Tây Nguyên, Thái (Latinh), Thái Việt (chữ Thái) — xem [Bộ gõ dân tộc](#bộ-gõ-dân-tộc).
 - **Bàn phím tự định nghĩa** bằng file TOML ([`keyboards/`](keyboards/)) — thả file vào thư
   mục bàn phím là có thêm một kiểu gõ.
 
@@ -127,6 +128,83 @@ Distro khác (Arch, Void, NixOS, Alpine…) và fcitx5 trên Fedora/openSUSE:
 - **Cấu hình:** mở ứng dụng **buttre** từ menu ứng dụng, hoặc menu chuột phải của icon buttre.
 
 Phím tắt chi tiết theo từng hệ điều hành có trong hướng dẫn của nền tảng đó.
+
+### Bộ gõ dân tộc
+
+Mỗi bộ gõ dân tộc là một bàn phím riêng: chọn khi cài (Windows: bước chọn bàn phím; macOS:
+nút **Customize**; Linux: thêm "buttre …" trong danh sách bộ gõ của desktop), rồi chuyển qua
+lại như Telex/VNI. Chữ hoa gõ bằng Shift như bình thường, trừ các bộ gõ chữ bản địa (Khmer,
+Chăm Akhar Thrah, Thái Việt) — ở đó Shift chọn lớp ký tự thứ hai.
+
+Các bộ gõ chữ Latinh không kiểm tra chính tả tiếng Việt, và dấu chỉ ăn khi gõ **liền sau**
+chữ nó sửa: `ana` giữ nguyên, `aan` ra `ân`.
+
+**Tây Nguyên** (Êđê, Bana, Jrai, Koho, Xơ-đăng…) — kiểu Telex, **không có dấu thanh**
+(s/f/r/x/j là chữ cái: `Bahnar` giữ nguyên).
+
+| Gõ | Ra | Gõ | Ra | Gõ | Ra |
+|---|---|---|---|---|---|
+| `aa` `ee` `oo` | â ê ô | `aw` `ow` `uw` | ă ơ ư | `dd` | đ |
+| `bb` | ƀ | `cc` | č | `nn` | ñ |
+| `ev` (hoặc `ew`) | ĕ | `iv` | ĭ | `ov` `uv` | ŏ ŭ |
+| `eev` | ê̆ | `oov` | ô̆ | `owv` `uwv` | ơ̆ ư̆ |
+
+Ví dụ: `Ewdeh` → Ĕdeh, `ddak` → đak, `bbuon` → ƀuon.
+
+**Mường, Tày, Nùng, Dao… (Latinh)** và **Thái (Latinh)** — Telex đầy đủ như tiếng Việt (có dấu
+thanh s/f/r/x/j), chỉ khác là không đẩy âm tiết lạ về phím thô: `ddak` → đak, `tayf` → tày.
+
+**Hmông (RPA)** — chữ Latinh thuần, mọi phím giữ nguyên (thanh điệu viết bằng phụ âm cuối:
+`hmoob`, `nplooj`, `ntxhais`).
+
+**Chăm (Latinh)** — kiểu Telex, không có dấu thanh: `aa` â, `aw` ă, `ow` ơ, `uw` ư, `ny` ñ,
+`ev` ĕ, `iv` ĭ, `ov` ŏ, `uv` ŭ. Ví dụ: `nyu` → ñu.
+
+**Khmer (NiDA)** — bố cục chuẩn NiDA của Campuchia (giống bàn phím Khmer của Linux/Windows).
+Gõ theo thứ tự chính tả: phụ âm → (`j` ្ + phụ âm chân) → nguyên âm → dấu.
+
+| Phím | Thường | Shift | Phím | Thường | Shift |
+|---|---|---|---|---|---|
+| `k` | ក | គ | `a` | ា | ាំ |
+| `t` | ត | ទ | `i` | ិ | ី |
+| `b` | ប | ព | `u` | ុ | ូ |
+| `j` | ្ (chân) | ញ | `e` | េ | ែ |
+| `h` | ហ | ះ | `o` | ោ | ៅ |
+| `m` | ម | ំ | `.` | ។ | ៕ |
+| `/` | ៊ | | `1`…`0` | ១…០ | |
+
+Ví dụ: `kjk` → ក្ក. Phím cách là dấu cách thường (NiDA gốc dùng ZWSP); lớp AltGr chưa hỗ trợ.
+
+**Chăm Akhar Thrah** — theo chuẩn **Chamkey** (Văn Ngọc Sang và cs., ĐH Tây Nguyên). Âm *a*
+đi kèm phụ âm không cần gõ; phím `a` ra nguyên âm độc lập ꨀ (đầu từ).
+
+| Gõ | Ra | Gõ | Ra |
+|---|---|---|---|
+| `k` `K` | ꨆ ꨇ (Shift = bật hơi) | `m` `M` | ꨟ ꨠ (âm mũi ɨ / a; tương tự `n N`, `z Z`, `q Q`) |
+| `kk` `tt` `nn` `pp` `rr` `ll` `yy` `cc` `qq` `xx` | phụ âm cuối ꩀ ꩅ ꩆ ꩇ ꩉ ꩊ ꩈ ꩄ ꩂ ꩋ | `.` / Shift+H | ꩌ / ꩍ (cuối m / h) |
+| Shift+1 Shift+3 Shift+4 | ꨩ ꨪ ꨫ | Shift+U Shift+O Shift+I Shift+E | ꨭ ꨯ ꨰ ꨲ |
+| Shift+Y Shift+R Shift+L Shift+W | phụ âm giữa ꨳ ꨴ ꨵ ꨶ | `,` / Shift+. | ꩝ / ꩞ |
+
+Ví dụ: `aKrr` → ꨀꨇꩉ (akhar), `c.` → ꨌꩌ (cam). Danh sách đầy đủ trong
+[`keyboards/cham_akhar_thrah.toml`](keyboards/cham_akhar_thrah.toml).
+
+**Thái Việt (chữ Thái)** — theo bố cục **Tai Dam (SIL)**: chữ thường là phụ âm thấp, Shift là
+phụ âm cao. Chữ Thái viết nguyên âm trước phụ âm (ꪵ ꪶ ꪹ ꪻ ꪼ) thì **gõ nguyên âm trước**, đúng
+thứ tự nhìn thấy.
+
+| Gõ | Ra | Gõ | Ra |
+|---|---|---|---|
+| `k` `K` | ꪀ ꪁ | `kk` `cc` `pp` `gg` | ꪂ ꪌ ꪞ ꪆ (Shift đôi: phụ âm cao) |
+| `a` `i` `u` `U` | ꪱ ꪲ ꪴ ꪳ | `e` `o` `y` `E` `Y` | ꪵ ꪶ ꪼ ꪹ ꪻ (đứng trước) |
+| Shift+A Shift+I Shift+O | ꪰ ꪸ ꪺ | `[` `]` Shift+[ | ꪷ ꪽ ꪾ |
+| `r` Shift+R | mai ek ꪿, mai tho ꫁ | Shift+1 Shift+2 | mai nueng ꫀ, mai song ꫂ |
+| `rr` | ꪦ (ro) | `x` `q` `w` `j` `z` | ꪄ ꪖ ꪐ ꪤ ꪮ |
+
+Ví dụ: `Hud` → ꪭꪴꪒ, `ETIG` → ꪹꪕꪸꪉ.
+
+Chữ Chăm và chữ Thái Việt cần font hỗ trợ, ví dụ **Noto Sans Cham** và **Noto Sans Tai Viet**
+(hoặc Tai Heritage Pro của SIL); thiếu font thì chữ hiện thành ô vuông. Có thể sửa hoặc tạo bộ
+gõ mới bằng file TOML trong [`keyboards/`](keyboards/).
 
 ---
 
