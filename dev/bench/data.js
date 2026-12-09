@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796827435542,
+  "lastUpdate": 1796851001721,
   "repoUrl": "https://github.com/dxsl-org/buttre",
   "entries": {
     "buttre Benchmarks": [
@@ -16085,6 +16085,310 @@ window.BENCHMARK_DATA = {
           {
             "name": "lookup_method/Match/uw",
             "value": 1.4829742941253112,
+            "unit": "ns"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "tpquoc@gmail.com",
+            "name": "lungmat8",
+            "username": "lungmat8"
+          },
+          "committer": {
+            "email": "tpquoc@gmail.com",
+            "name": "lungmat8",
+            "username": "lungmat8"
+          },
+          "distinct": true,
+          "id": "36ecd5f159c8b3de0efb54ce1d7f5e5e76bb51cb",
+          "message": "docs(readme): hướng dẫn sử dụng các bộ gõ dân tộc\n\n- Thêm mục Bộ gõ dân tộc: cách bật, bảng phím và ví dụ cho từng bộ gõ, ghi chú font Chăm/Thái Việt\n- Cập nhật danh sách bàn phím (thêm Thái Việt) và huy hiệu version 0.9.12-beta\n- Thêm ví dụ aan → ân vào test gõ từ mẫu Tây Nguyên",
+          "timestamp": "2026-12-10T04:03:04+07:00",
+          "tree_id": "a597fffce6046590607f0c3825bb37f425385665",
+          "url": "https://github.com/dxsl-org/buttre/commit/36ecd5f159c8b3de0efb54ce1d7f5e5e76bb51cb"
+        },
+        "date": 1796851001031,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "compose_telex/nguwowif",
+            "value": 1125.5397924321237,
+            "unit": "ns"
+          },
+          {
+            "name": "compose_telex/tuongwf",
+            "value": 944.0858310204965,
+            "unit": "ns"
+          },
+          {
+            "name": "compose_telex/dduwowcj",
+            "value": 1222.2052683999373,
+            "unit": "ns"
+          },
+          {
+            "name": "compose_telex/thuongwf",
+            "value": 1013.1113990715593,
+            "unit": "ns"
+          },
+          {
+            "name": "compose_telex/aa",
+            "value": 532.1211261301002,
+            "unit": "ns"
+          },
+          {
+            "name": "compose_telex/awf",
+            "value": 704.3113030780372,
+            "unit": "ns"
+          },
+          {
+            "name": "compose_telex/a",
+            "value": 58.0206996816189,
+            "unit": "ns"
+          },
+          {
+            "name": "compose_vni/ngu7o72i",
+            "value": 1019.0860624946579,
+            "unit": "ns"
+          },
+          {
+            "name": "compose_vni/tuo7ng1",
+            "value": 688.208417463863,
+            "unit": "ns"
+          },
+          {
+            "name": "compose_vni/ddu7o7c5",
+            "value": 1107.330049570876,
+            "unit": "ns"
+          },
+          {
+            "name": "compose_vni/thu7o7ng1",
+            "value": 1114.715613225249,
+            "unit": "ns"
+          },
+          {
+            "name": "compose_vni/a6",
+            "value": 473.95062758256654,
+            "unit": "ns"
+          },
+          {
+            "name": "compose_vni/a8f",
+            "value": 1450.5743968823147,
+            "unit": "ns"
+          },
+          {
+            "name": "compose_vni/a",
+            "value": 56.32331912369118,
+            "unit": "ns"
+          },
+          {
+            "name": "executor_telex_word/nguwowif",
+            "value": 10814.163180869844,
+            "unit": "ns"
+          },
+          {
+            "name": "executor_telex_word/tuongwf",
+            "value": 8866.016156098505,
+            "unit": "ns"
+          },
+          {
+            "name": "executor_telex_word/thuowngf",
+            "value": 9255.730178418575,
+            "unit": "ns"
+          },
+          {
+            "name": "executor_keystroke_latency/plain_letter",
+            "value": 736.09592613545,
+            "unit": "ns"
+          },
+          {
+            "name": "executor_keystroke_latency/transform_trigger",
+            "value": 735.2336351833478,
+            "unit": "ns"
+          },
+          {
+            "name": "executor_keystroke_latency/tone_trigger",
+            "value": 513.6349183424861,
+            "unit": "ns"
+          },
+          {
+            "name": "executor_keystroke_latency/space_passthrough",
+            "value": 169.51148456407563,
+            "unit": "ns"
+          },
+          {
+            "name": "vni_real_words/viet",
+            "value": 7430.667973693586,
+            "unit": "ns"
+          },
+          {
+            "name": "vni_real_words/nguoi",
+            "value": 9593.12526031793,
+            "unit": "ns"
+          },
+          {
+            "name": "vni_real_words/thuong",
+            "value": 8955.351540788202,
+            "unit": "ns"
+          },
+          {
+            "name": "vni_real_words/truong",
+            "value": 10837.991209109356,
+            "unit": "ns"
+          },
+          {
+            "name": "vni_real_words/ban",
+            "value": 5425.528354337867,
+            "unit": "ns"
+          },
+          {
+            "name": "vni_real_words/toi",
+            "value": 5894.102395386558,
+            "unit": "ns"
+          },
+          {
+            "name": "vni_real_words/co",
+            "value": 5058.1526442196455,
+            "unit": "ns"
+          },
+          {
+            "name": "vni_real_words/la",
+            "value": 5349.555489908621,
+            "unit": "ns"
+          },
+          {
+            "name": "vni_real_words/mot",
+            "value": 6597.501037966443,
+            "unit": "ns"
+          },
+          {
+            "name": "vni_real_words/khong",
+            "value": 6665.565159588197,
+            "unit": "ns"
+          },
+          {
+            "name": "vni_keystroke_latency/letter_a",
+            "value": 123.68068168559968,
+            "unit": "ns"
+          },
+          {
+            "name": "vni_keystroke_latency/transform_6",
+            "value": 45.71365239696951,
+            "unit": "ns"
+          },
+          {
+            "name": "vni_keystroke_latency/tone_1",
+            "value": 45.64363666766281,
+            "unit": "ns"
+          },
+          {
+            "name": "vni_keystroke_latency/already_transformed",
+            "value": 168.00726215087073,
+            "unit": "ns"
+          },
+          {
+            "name": "vni_keystroke_latency/space",
+            "value": 53.128504346252555,
+            "unit": "ns"
+          },
+          {
+            "name": "vni_sentence/simple_sentence",
+            "value": 17568.09740286278,
+            "unit": "ns"
+          },
+          {
+            "name": "vni_sentence/learning_sentence",
+            "value": 16915.118093689965,
+            "unit": "ns"
+          },
+          {
+            "name": "vni_worst_case/complex_word",
+            "value": 7760.332956159407,
+            "unit": "ns"
+          },
+          {
+            "name": "vni_worst_case/windows_10",
+            "value": 6993.680827272947,
+            "unit": "ns"
+          },
+          {
+            "name": "vni_allocations/new_executor",
+            "value": 4275.391113130644,
+            "unit": "ns"
+          },
+          {
+            "name": "vni_allocations/reset_executor",
+            "value": 15.202480222801736,
+            "unit": "ns"
+          },
+          {
+            "name": "lookup_method/HashMap/aa",
+            "value": 176.86199483475326,
+            "unit": "ns"
+          },
+          {
+            "name": "lookup_method/Match/aa",
+            "value": 1.103404762902862,
+            "unit": "ns"
+          },
+          {
+            "name": "lookup_method/HashMap/aw",
+            "value": 173.89586116896336,
+            "unit": "ns"
+          },
+          {
+            "name": "lookup_method/Match/aw",
+            "value": 1.109047099975852,
+            "unit": "ns"
+          },
+          {
+            "name": "lookup_method/HashMap/dd",
+            "value": 172.68841557416047,
+            "unit": "ns"
+          },
+          {
+            "name": "lookup_method/Match/dd",
+            "value": 1.1644346130380956,
+            "unit": "ns"
+          },
+          {
+            "name": "lookup_method/HashMap/ee",
+            "value": 169.7949140337864,
+            "unit": "ns"
+          },
+          {
+            "name": "lookup_method/Match/ee",
+            "value": 0.9931009683868158,
+            "unit": "ns"
+          },
+          {
+            "name": "lookup_method/HashMap/oo",
+            "value": 168.33336717661803,
+            "unit": "ns"
+          },
+          {
+            "name": "lookup_method/Match/oo",
+            "value": 1.058862723540951,
+            "unit": "ns"
+          },
+          {
+            "name": "lookup_method/HashMap/ow",
+            "value": 174.90021791626862,
+            "unit": "ns"
+          },
+          {
+            "name": "lookup_method/Match/ow",
+            "value": 1.046100756600583,
+            "unit": "ns"
+          },
+          {
+            "name": "lookup_method/HashMap/uw",
+            "value": 174.3257720067239,
+            "unit": "ns"
+          },
+          {
+            "name": "lookup_method/Match/uw",
+            "value": 0.9631747165726775,
             "unit": "ns"
           }
         ]
