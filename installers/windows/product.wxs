@@ -68,6 +68,8 @@
                  Description="buttre Chăm (Akhar Thrah)"><ComponentRef Id="Pick_cham_akhar_thrah" /></Feature>
         <Feature Id="Kb_hmong" Title="Hmong (Mông RPA)" Level="1000" AllowAdvertise="no"
                  Description="buttre Hmong (Mông RPA)"><ComponentRef Id="Pick_hmong" /></Feature>
+        <Feature Id="Kb_hmong_viet" Title="Hmông Việt (chữ 1961)" Level="1000" AllowAdvertise="no"
+                 Description="buttre Hmông Việt (chữ 1961)"><ComponentRef Id="Pick_hmong_viet" /></Feature>
         <Feature Id="Kb_khmer" Title="Khmer (NiDA)" Level="1000" AllowAdvertise="no"
                  Description="buttre Khmer (NiDA)"><ComponentRef Id="Pick_khmer" /></Feature>
         <Feature Id="Kb_muong_tay_nung" Title="Mường, Tày, Nùng (Latinh)" Level="1000" AllowAdvertise="no"
@@ -177,6 +179,9 @@
             <Component Id="Kb_Hmong" Guid="*">
               <File Source="$(var.CargoTargetBinDir)\keyboards\hmong.toml" KeyPath="yes" />
             </Component>
+            <Component Id="Kb_HmongViet" Guid="*">
+              <File Source="$(var.CargoTargetBinDir)\keyboards\hmong_viet.toml" KeyPath="yes" />
+            </Component>
             <Component Id="Kb_Khmer" Guid="*">
               <File Source="$(var.CargoTargetBinDir)\keyboards\khmer.toml" KeyPath="yes" />
             </Component>
@@ -209,6 +214,7 @@
           <Component Id="Pick_cham" Guid="*"><RegistryValue Root="HKLM" Key="Software\buttre\Picked" Name="cham" Type="integer" Value="1" KeyPath="yes" /></Component>
           <Component Id="Pick_cham_akhar_thrah" Guid="*"><RegistryValue Root="HKLM" Key="Software\buttre\Picked" Name="cham_akhar_thrah" Type="integer" Value="1" KeyPath="yes" /></Component>
           <Component Id="Pick_hmong" Guid="*"><RegistryValue Root="HKLM" Key="Software\buttre\Picked" Name="hmong" Type="integer" Value="1" KeyPath="yes" /></Component>
+          <Component Id="Pick_hmong_viet" Guid="*"><RegistryValue Root="HKLM" Key="Software\buttre\Picked" Name="hmong_viet" Type="integer" Value="1" KeyPath="yes" /></Component>
           <Component Id="Pick_khmer" Guid="*"><RegistryValue Root="HKLM" Key="Software\buttre\Picked" Name="khmer" Type="integer" Value="1" KeyPath="yes" /></Component>
           <Component Id="Pick_muong_tay_nung" Guid="*"><RegistryValue Root="HKLM" Key="Software\buttre\Picked" Name="muong_tay_nung" Type="integer" Value="1" KeyPath="yes" /></Component>
           <Component Id="Pick_taynguyen" Guid="*"><RegistryValue Root="HKLM" Key="Software\buttre\Picked" Name="taynguyen" Type="integer" Value="1" KeyPath="yes" /></Component>
@@ -274,6 +280,7 @@
     <CustomAction Id="Add_cham" FileKey="ButtreExe" ExeCommand="--add-keyboard cham" Execute="deferred" Impersonate="yes" Return="ignore" />
     <CustomAction Id="Add_cham_akhar_thrah" FileKey="ButtreExe" ExeCommand="--add-keyboard cham_akhar_thrah" Execute="deferred" Impersonate="yes" Return="ignore" />
     <CustomAction Id="Add_hmong" FileKey="ButtreExe" ExeCommand="--add-keyboard hmong" Execute="deferred" Impersonate="yes" Return="ignore" />
+    <CustomAction Id="Add_hmong_viet" FileKey="ButtreExe" ExeCommand="--add-keyboard hmong_viet" Execute="deferred" Impersonate="yes" Return="ignore" />
     <CustomAction Id="Add_khmer" FileKey="ButtreExe" ExeCommand="--add-keyboard khmer" Execute="deferred" Impersonate="yes" Return="ignore" />
     <CustomAction Id="Add_muong_tay_nung" FileKey="ButtreExe" ExeCommand="--add-keyboard muong_tay_nung" Execute="deferred" Impersonate="yes" Return="ignore" />
     <CustomAction Id="Add_taynguyen" FileKey="ButtreExe" ExeCommand="--add-keyboard taynguyen" Execute="deferred" Impersonate="yes" Return="ignore" />
@@ -291,7 +298,8 @@
       <Custom Action="Add_cham" After="Add_nom">NOT REMOVE AND &amp;Kb_cham=3</Custom>
       <Custom Action="Add_cham_akhar_thrah" After="Add_cham">NOT REMOVE AND &amp;Kb_cham_akhar_thrah=3</Custom>
       <Custom Action="Add_hmong" After="Add_cham_akhar_thrah">NOT REMOVE AND &amp;Kb_hmong=3</Custom>
-      <Custom Action="Add_khmer" After="Add_hmong">NOT REMOVE AND &amp;Kb_khmer=3</Custom>
+      <Custom Action="Add_hmong_viet" After="Add_hmong">NOT REMOVE AND &amp;Kb_hmong_viet=3</Custom>
+      <Custom Action="Add_khmer" After="Add_hmong_viet">NOT REMOVE AND &amp;Kb_khmer=3</Custom>
       <Custom Action="Add_muong_tay_nung" After="Add_khmer">NOT REMOVE AND &amp;Kb_muong_tay_nung=3</Custom>
       <Custom Action="Add_taynguyen" After="Add_muong_tay_nung">NOT REMOVE AND &amp;Kb_taynguyen=3</Custom>
       <Custom Action="Add_thai" After="Add_taynguyen">NOT REMOVE AND &amp;Kb_thai=3</Custom>

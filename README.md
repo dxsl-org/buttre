@@ -37,8 +37,8 @@ phím toàn hệ thống và hoạt động như một bàn phím có sẵn củ
   đổi bằng phím tắt chuẩn của OS (Win+Space, Ctrl+Space trên macOS, Super+Space trên GNOME).
 - **Chữ Nôm** — gõ âm Quốc ngữ, chọn chữ Hán Nôm trong cửa sổ ứng viên (Space/Enter chọn chữ
   đang sáng, 1–9 chọn theo số, mũi tên và PgUp/PgDn để chuyển trang).
-- **Bàn phím dân tộc** đi kèm: Chăm (Latinh), Chăm Akhar Thrah, Hmông, Khmer, Mường/Tày/Nùng,
-  Tây Nguyên, Thái (Latinh), Thái Việt (chữ Thái) — xem [Bộ gõ dân tộc](#bộ-gõ-dân-tộc).
+- **Bàn phím dân tộc** đi kèm: Chăm (Latinh), Chăm Akhar Thrah, Hmông (RPA), Hmông Việt, Khmer,
+  Mường/Tày/Nùng, Tây Nguyên, Thái (Latinh), Thái Việt (chữ Thái) — xem [Bộ gõ dân tộc](#bộ-gõ-dân-tộc).
 - **Bàn phím tự định nghĩa** bằng file TOML ([`keyboards/`](keyboards/)) — thả file vào thư
   mục bàn phím là có thêm một kiểu gõ.
 
@@ -161,6 +161,11 @@ thanh s/f/r/x/j), chỉ khác là không đẩy âm tiết lạ về phím thô:
 
 **Hmông (RPA)** — chữ Latinh thuần, mọi phím giữ nguyên (thanh điệu viết bằng phụ âm cuối:
 `hmoob`, `nplooj`, `ntxhais`).
+
+**Hmông Việt (chữ 1961)** — bộ chữ Hmông theo Nghị định 206-CP, đang dạy trong môn Tiếng Mông
+ở trường phổ thông. Chữ cái như Quốc ngữ, gõ kiểu Telex: `aa` â, `ee` ê, `oo` ô, `ow` ơ, `uw` ư,
+`dd` đ; không có dấu thanh — 8 thanh viết bằng chữ cuối k/l/s/r/v/x/z nên các phím này luôn là
+chữ cái. Ví dụ: `Ntowuwr Hmoongz Vieex Nangz` → Ntơưr Hmôngz Viêx Nangz.
 
 **Chăm (Latinh)** — kiểu Telex, không có dấu thanh: `aa` â, `aw` ă, `ow` ơ, `uw` ư, `ny` ñ,
 `ev` ĕ, `iv` ĭ, `ov` ŏ, `uv` ŭ. Ví dụ: `nyu` → ñu.

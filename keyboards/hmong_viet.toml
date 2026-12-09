@@ -1,0 +1,35 @@
+# Bộ gõ chữ Hmông Việt (Ntơưr Hmôngz Viêx Nangz)
+# Bộ chữ Hmông theo Nghị định 206-CP (1961), dạy trong trường phổ thông theo
+# chương trình môn Tiếng Mông (Bộ GD&ĐT, 2020).
+#
+# Chữ cái giống chữ Quốc ngữ (â ê ô ơ ư đ) nhưng KHÔNG có dấu thanh: 8 thanh
+# điệu viết bằng chữ cái cuối âm tiết k, l, s, r, v, x, z (và thanh không),
+# nên các phím này luôn là chữ cái thường.
+#
+# Cách gõ (kiểu Telex):
+#   aa â   ee ê   oo ô   ow ơ   uw ư   dd đ
+# Ví dụ: Hmoongz → Hmôngz, Ntowuwr → Ntơưr, Vieex → Viêx, pleeuz → plêuz.
+# Dấu biến đổi chỉ ăn khi gõ liền sau chữ nó sửa; gõ lặp phím để bỏ (oww → ow).
+
+[metadata]
+id = "hmong_viet"
+name = "Hmông Việt (chữ 1961)"
+language = "hmong"
+description = "Bộ gõ chữ Hmông Việt (Nghị định 206-CP) - chữ cái như Quốc ngữ, thanh điệu bằng chữ cái cuối"
+version = "1.0.0"
+
+[transformations]
+"aa" = "â"
+"ee" = "ê"
+"oo" = "ô"
+"ow" = "ơ"
+"uw" = "ư"
+"dd" = "đ"
+
+[tones]
+# Không có dấu thanh: k/l/s/r/v/x/z là chữ cái ghi thanh điệu.
+
+[rules]
+tone_position = "modern"
+validate_syllables = false  # Âm tiết Hmông kết thúc bằng chữ ghi thanh
+unicode_form = "nfc"

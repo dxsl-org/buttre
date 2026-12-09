@@ -237,6 +237,7 @@ language = \"cja\"
             "cham",
             "cham_akhar_thrah",
             "hmong",
+            "hmong_viet",
             "khmer",
             "muong_tay_nung",
             "taynguyen",

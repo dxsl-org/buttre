@@ -66,6 +66,30 @@ fn hmong_rpa_keeps_every_letter() {
 }
 
 #[test]
+fn hmong_viet_letters_without_tone_marks() {
+    check(
+        "hmong_viet",
+        &[
+            // Tones are final letters k/l/s/r/v/x/z: never swallowed.
+            ("Hmoongz", "Hmôngz"),
+            ("Ntowuwr", "Ntơưr"),
+            ("Vieex", "Viêx"),
+            ("Nangz", "Nangz"),
+            ("pleeuz", "plêuz"),
+            ("Caauv", "Câuv"),
+            ("ziv", "ziv"),
+            ("txir", "txir"),
+            ("pus", "pus"),
+            ("ddangs", "đangs"),
+            ("Chuoos", "Chuôs"),
+            // A mark applies only directly after its target; doubling undoes.
+            ("nav", "nav"),
+            ("oww", "ow"),
+        ],
+    );
+}
+
+#[test]
 fn taynguyen_follows_dega() {
     check(
         "taynguyen",
