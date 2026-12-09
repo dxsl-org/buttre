@@ -1,6 +1,7 @@
 import csv
 import sqlite3
 import re
+import nom_rime_import
 import os
 
 # Reference data lives in the .reference/ directory adjacent to the repo root.
@@ -8,6 +9,7 @@ import os
 #   .reference/rime-han-nom-data/  → https://github.com/aaabbb/rime-han-nom-data
 #   .reference/hannom-dictionaries/ → internal / shared drive
 #   .reference/weasel-hannom-keyboard/ → https://github.com/aaabbb/weasel-hannom-keyboard
+#   .reference/rime-nom-viet/ → https://github.com/nomnaviet/rime-nom-viet (MIT, Nôm Na Việt)
 import os as _os, sys as _sys
 _SCRIPT_DIR = _os.path.dirname(_os.path.abspath(__file__))
 _REPO_ROOT = _os.path.abspath(_os.path.join(_SCRIPT_DIR, ".."))
@@ -18,6 +20,7 @@ COMBINED_CSV_PATH = _os.path.join(_REF, "rime-han-nom-data", "raw-data", "combin
 DICT_PATH         = _os.path.join(_REF, "hannom-dictionaries", "All-Nom-Viet.txt")
 COMPOUND_TXT_PATH = _os.path.join(_REF, "hannom-dictionaries", "TuPhuc-HanQNgu-LST.txt")
 RIME_YAML_PATH    = _os.path.join(_REF, "weasel-hannom-keyboard", "newhannom.dict.yaml")
+NOM_NA_VIET_DIR   = _os.path.join(_REF, "rime-nom-viet")
 DB_PATH           = _sys.argv[1] if len(_sys.argv) > 1 else _os.path.join(_REPO_ROOT, "buttre_nom.db")
 
 def load_nom_dictionary_strict(path):
@@ -317,9 +320,34 @@ def main():
     # 4. Han-Viet Compounds (Lower Priority) -> Tier 3B
     if os.path.exists(COMPOUND_TXT_PATH):
         process_text_compound(COMPOUND_TXT_PATH, conn, base_freq=3000)
-    
+
+    # 5. Nôm Na Việt (rime-nom-viet) -> new chars/compounds below every curated tier,
+    #    extra readings for the curated ones.
+    merge_nom_na_viet(conn)
+
+    nom_rime_import.add_joined_keywords(conn, remove_tone_marks)
+    # Next-word suggestions look up compounds by their leading characters.
+    conn.execute("CREATE INDEX idx_char ON nom_data(char);")
+    conn.execute("INSERT INTO nom_fts(nom_fts) VALUES('rebuild');")
+    conn.commit()
+    conn.execute("VACUUM;")
+    total = conn.execute("SELECT COUNT(*) FROM nom_data").fetchone()[0]
     conn.close()
-    print(f"\nFinal DB built with Total {len(existing_chars)} entries.")
+    print(f"\nFinal DB built with Total {total} entries.")
+
+
+def merge_nom_na_viet(conn):
+    path = _os.path.join(NOM_NA_VIET_DIR, "nom_viet.dict.yaml")
+    if not _os.path.exists(path):
+        print(f"Skipping Nôm Na Việt: {path} not found")
+        return
+    # Cross-check our telex reader against upstream's own quốc ngữ → telex converter.
+    _sys.path.insert(0, _os.path.join(NOM_NA_VIET_DIR, "scripts"))
+    from analyze_pua import qn_to_telex
+
+    readings, stats = nom_rime_import.group_readings(path, verify=qn_to_telex)
+    added, enriched = nom_rime_import.merge(conn, readings, remove_tone_marks)
+    print(f"  Nôm Na Việt: {stats}; +{added} entries, {enriched} curated entries gained readings.")
 
 if __name__ == "__main__":
     main()

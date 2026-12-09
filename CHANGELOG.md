@@ -8,6 +8,7 @@ Tất cả thay đổi đáng chú ý của buttre được ghi lại tại đâ
 - Chữ Nôm: gõ "của" có thể chèn thêm một ký tự vô hình (BOM) trước 𧵑 và 𧵑 bị xếp hạng thấp — đã sửa từ điển
 - Tây Nguyên: gõ theo bàn phím Dega mà người Êđê, Jrai, Bahnar, Koho, Mnông đang dùng — dấu trăng chuyển sang phím `x` (`ax` ă, `ex` ĕ, `ix` ĭ, `ox` ŏ, `ux` ŭ, `yx` y̆, `aax` â̆, `eex` ê̆, `oox` ô̆, `owx` ơ̆, `uux` ư̆), thêm `uu` ư, `i^` î, `u^` û và dấu huyền bằng phím `` ` `` (`` a` `` à, `` ee` `` ề…). Phím `v` không còn là dấu trăng
 - Mới: bộ gõ chữ Hmông Việt (chữ 1961 theo Nghị định 206-CP, đang dạy trong trường phổ thông) — chữ cái như Quốc ngữ (`aa` â, `ow` ơ, `uw` ư, `dd` đ…), thanh điệu là chữ cái cuối k/l/s/r/v/x/z nên không bị nuốt
+- Chữ Nôm: từ điển gộp thêm dữ liệu Nôm Na Việt (rime-nom-viet, MIT) — từ 46 nghìn lên 100 nghìn mục, có chữ mới ở khối Unicode Ext H/J, dấu đọc cá/nháy; gõ liền không dấu cả cụm từ (`vietnam` → 越南, `quocngu` → 國語); bổ sung cách đọc cho 17 nghìn mục cũ, sửa nghĩa thiếu dấu ("an com" → "ăn cơm")
 
 ## [0.9.12-beta] — 2026-12-09
 

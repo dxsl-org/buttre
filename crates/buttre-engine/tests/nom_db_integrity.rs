@@ -51,14 +51,25 @@ fn nom_candidates_are_unique() {
 
 #[test]
 fn cua_ranks_its_single_character_first() {
+    assert_eq!(top_for(&open_db(), "của"), "𧵑");
+}
+
+fn top_for(db: &Connection, query: &str) -> String {
+    db.query_row(
+        "SELECT nom_data.char FROM nom_fts JOIN nom_data ON nom_fts.rowid = nom_data.id \
+         WHERE nom_fts.keywords MATCH ?1 ORDER BY nom_data.freq DESC LIMIT 1",
+        [query],
+        |r| r.get(0),
+    )
+    .unwrap()
+}
+
+/// Nôm Na Việt compounds are searchable with their toneless syllables run
+/// together, and the exact two-syllable compound outranks longer phrases.
+#[test]
+fn toneless_phrase_finds_compound() {
     let db = open_db();
-    let top: String = db
-        .query_row(
-            "SELECT nom_data.char FROM nom_fts JOIN nom_data ON nom_fts.rowid = nom_data.id \
-             WHERE nom_fts.keywords MATCH 'của' ORDER BY nom_data.freq DESC LIMIT 1",
-            [],
-            |r| r.get(0),
-        )
-        .unwrap();
-    assert_eq!(top, "𧵑");
+    assert_eq!(top_for(&db, "vietnam*"), "越南");
+    assert_eq!(top_for(&db, "quocngu*"), "國語");
+    assert_eq!(top_for(&db, "việt* AND nam*"), "越南");
 }

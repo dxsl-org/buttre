@@ -325,4 +325,8 @@ Bạn được dùng cho mọi mục đích — cá nhân, doanh nghiệp, cơ q
 sửa đổi và phân phối lại. Khi phân phối, bản phân phối (kể cả bản sửa đổi) phải giữ GPL-3.0
 và kèm mã nguồn.
 
+Từ điển chữ Nôm có dùng dữ liệu của [Nôm Na Việt](https://nomnaviet.com)
+([rime-nom-viet](https://github.com/nomnaviet/rime-nom-viet), giấy phép MIT —
+[licenses/nom-na-viet-rime-nom-viet.MIT.txt](licenses/nom-na-viet-rime-nom-viet.MIT.txt)).
+
 © DXSL Team

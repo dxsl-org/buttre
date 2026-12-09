@@ -14,6 +14,8 @@ CREATE TABLE IF NOT EXISTS nom_data (
 -- Index phụ cho việc sort và lookup chính xác
 CREATE INDEX IF NOT EXISTS idx_keywords ON nom_data(keywords);
 CREATE INDEX IF NOT EXISTS idx_freq ON nom_data(freq DESC);
+-- Gợi ý chữ tiếp theo: tìm từ ghép theo các chữ đầu (char > T AND char < T || char(1114111))
+CREATE INDEX IF NOT EXISTS idx_char ON nom_data(char);
 
 -- 2. Bảng Search Index (FTS5)
 -- CHỈ Index cột keywords. Tiết kiệm dung lượng tối đa.

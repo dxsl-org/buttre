@@ -7,6 +7,9 @@ target/
 *.o
 *.rcgu.o
 
+# Python (scripts/)
+__pycache__/
+
 # Logs and debug files
 *.log
 debug.log

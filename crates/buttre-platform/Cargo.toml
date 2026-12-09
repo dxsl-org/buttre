@@ -216,6 +216,7 @@ assets = [
     ["../../keyboards/thai.toml",                              "usr/share/buttre/keyboards/",           "644"],
     ["../../keyboards/tai_viet.toml",                          "usr/share/buttre/keyboards/",           "644"],
     ["../../README.md",                                        "usr/share/doc/buttre/README",           "644"],
+    ["../../licenses/nom-na-viet-rime-nom-viet.MIT.txt",       "usr/share/doc/buttre/",                 "644"],
 ]
 
 # ── Linux .rpm (cargo-generate-rpm) ──────────────────────────────────────────
@@ -247,6 +248,7 @@ assets = [
     { source = "../../keyboards/thai.toml",                    dest = "/usr/share/buttre/keyboards/thai.toml",                  mode = "644" },
     { source = "../../keyboards/tai_viet.toml",                dest = "/usr/share/buttre/keyboards/tai_viet.toml",              mode = "644" },
     { source = "../../README.md",                              dest = "/usr/share/doc/buttre/README.md",                        mode = "644" },
+    { source = "../../licenses/nom-na-viet-rime-nom-viet.MIT.txt", dest = "/usr/share/doc/buttre/nom-na-viet-rime-nom-viet.MIT.txt", mode = "644" },
 ]
 # Refresh the IBus engine cache and icon cache, like the deb's postinst/postrm.
 post_install_script = "if command -v ibus >/dev/null 2>&1; then ibus write-cache --system >/dev/null 2>&1 || true; fi; if command -v gtk-update-icon-cache >/dev/null 2>&1; then gtk-update-icon-cache -f /usr/share/icons/hicolor >/dev/null 2>&1 || true; fi"
