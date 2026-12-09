@@ -437,6 +437,26 @@ impl PipelineConfig {
         self.transform_rules.insert(from.into(), to.into());
     }
 
+    /// Punctuation keys that act as the trigger of a phonetic pair rule
+    /// (Tây Nguyên `"i^"` → î, `` "a`" `` → à). Typed right after a word
+    /// character they belong to the word; anywhere else they stay
+    /// punctuation. Empty for native scripts (they map symbols directly) and
+    /// for every method whose triggers are letters or digits (Telex, VNI).
+    pub fn symbol_triggers(&self) -> std::collections::HashSet<char> {
+        if self.native_script_mode {
+            return std::collections::HashSet::new();
+        }
+        self.transform_rules
+            .keys()
+            .filter_map(|key| {
+                let mut chars = key.chars();
+                let (_, trigger) = (chars.next()?, chars.next()?);
+                (chars.next().is_none() && !trigger.is_alphanumeric() && !trigger.is_whitespace())
+                    .then_some(trigger)
+            })
+            .collect()
+    }
+
     /// Add a tone mapping
     ///
     /// ## Algorithm

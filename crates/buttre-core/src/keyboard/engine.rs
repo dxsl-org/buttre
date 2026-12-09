@@ -11,7 +11,7 @@ use buttre_engine::compose::{compose_closed, is_last_event_undo, ComposeOpts, Va
 use buttre_engine::pipeline::validation::{is_attested_overlay, SyllableStructure};
 use buttre_engine::pipeline::{PipelineConfig, PipelineExecutor};
 use buttre_engine::types::Action as EngineAction;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex, PoisonError};
 
@@ -186,6 +186,10 @@ pub struct Keyboard {
     /// config's `"A-"` / `"A-S-"` rules. Never composed from typed chars —
     /// see [`Self::altgr_text`].
     altgr: HashMap<(char, bool), String>,
+    /// Punctuation triggers of pair rules (Tây Nguyên `^`, `` ` ``): part of
+    /// the word when they follow a word character — see
+    /// [`Self::is_window_separator`].
+    symbol_triggers: HashSet<char>,
 }
 
 /// Bundles the shared personal-learning store with its off-thread save
@@ -220,6 +224,7 @@ impl Keyboard {
         };
 
         let altgr = altgr_layers(&config);
+        let symbol_triggers = config.symbol_triggers();
 
         // Create executor directly from config
         let executor = PipelineExecutor::new(config);
@@ -240,6 +245,7 @@ impl Keyboard {
             compose_opts,
             learning: None,
             altgr,
+            symbol_triggers,
         })
     }
 
@@ -935,19 +941,25 @@ impl Keyboard {
 
     // ── Multi-word window helpers ─────────────────────────────────────────────
 
-    /// A window separator: anything that is not an alphanumeric key.  Telex tone
-    /// keys (s/f/r/x/j/w/z) and VNI digits are alphanumeric → part of a word;
-    /// spaces and punctuation split words and are emitted literally.
-    fn is_window_separator(c: char) -> bool {
-        !c.is_alphanumeric()
+    /// A window separator at `raw[i]`: anything that is not an alphanumeric
+    /// key. Telex tone keys (s/f/r/x/j/w/z) and VNI digits are alphanumeric →
+    /// part of a word; spaces and punctuation split words and are emitted
+    /// literally — except a symbol trigger (`i^` → î) typed right after a
+    /// word character, which belongs to that word.
+    fn is_window_separator(&self, raw: &[char], i: usize) -> bool {
+        let c = raw[i];
+        if c.is_alphanumeric() {
+            return false;
+        }
+        !(self.symbol_triggers.contains(&c) && i > 0 && !self.is_window_separator(raw, i - 1))
     }
 
-    /// Count word runs (maximal alphanumeric runs) in `raw`.
-    fn window_word_count(raw: &[char]) -> usize {
+    /// Count word runs (maximal non-separator runs) in `raw`.
+    fn window_word_count(&self, raw: &[char]) -> usize {
         let mut count = 0;
         let mut in_word = false;
-        for &c in raw {
-            if Self::is_window_separator(c) {
+        for i in 0..raw.len() {
+            if self.is_window_separator(raw, i) {
                 in_word = false;
             } else if !in_word {
                 count += 1;
@@ -960,20 +972,20 @@ impl Keyboard {
     /// Scroll the oldest word(s) out of the live window into the frozen prefix
     /// when over the word/char cap.
     fn scroll_out_overflow(&mut self) {
-        while Self::window_word_count(&self.raw) > MAX_WINDOW_WORDS
+        while self.window_word_count(&self.raw) > MAX_WINDOW_WORDS
             || self.raw.len() > MAX_WINDOW_RAW
         {
             let n = self.raw.len();
             let mut i = 0;
-            while i < n && Self::is_window_separator(self.raw[i]) {
+            while i < n && self.is_window_separator(&self.raw, i) {
                 i += 1;
             }
             let word_start = i;
-            while i < n && !Self::is_window_separator(self.raw[i]) {
+            while i < n && !self.is_window_separator(&self.raw, i) {
                 i += 1;
             }
             let word_end = i;
-            while i < n && Self::is_window_separator(self.raw[i]) {
+            while i < n && self.is_window_separator(&self.raw, i) {
                 i += 1;
             }
             if i == 0 {
@@ -1042,13 +1054,13 @@ impl Keyboard {
         let mut runs = Vec::new();
         let mut i = 0;
         while i < raw.len() {
-            if Self::is_window_separator(raw[i]) {
+            if self.is_window_separator(raw, i) {
                 i += 1;
                 continue;
             }
             let start = i;
             let mut end = start;
-            while end < raw.len() && !Self::is_window_separator(raw[end]) {
+            while end < raw.len() && !self.is_window_separator(raw, end) {
                 end += 1;
             }
             if let Some(&forced) = self

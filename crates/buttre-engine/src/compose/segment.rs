@@ -154,7 +154,7 @@ fn segment_mark_based(raw: &[char], opts: &ComposeOpts, allow_nonadjacent: bool)
             has_seen_vowel = true;
         }
 
-        // ── Adjacent double-letter transform (Telex: aa/ee/oo/dd) ──────────
+        // ── Adjacent double-letter transform (Telex aa/ee/oo/dd, Dega uu) ──
         // Fires when the current key equals the last base char and is in the
         // doubling set.  A guard prevents false triggers in English words where
         // the same vowel appears on both sides of a consonant boundary
@@ -171,7 +171,7 @@ fn segment_mark_based(raw: &[char], opts: &ComposeOpts, allow_nonadjacent: bool)
         if !base.is_empty() {
             let last_base_lc = base.chars().last().unwrap().to_ascii_lowercase();
             if last_base_lc == lc
-                && matches!(lc, 'a' | 'e' | 'o' | 'd')
+                && (is_vowel(lc) || lc == 'd')
                 && opts.pair_rules.contains_key(&(lc, lc))
                 && !has_earlier_vowel_with_consonants(&base, lc)
             {

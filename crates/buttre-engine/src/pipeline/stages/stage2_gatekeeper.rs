@@ -79,6 +79,10 @@ pub struct GatekeeperStage {
     /// Shift+`[` arrives as `{`): they compose instead of passing through
     /// as punctuation. Empty for every other method.
     native_symbol_keys: HashSet<char>,
+    /// Symbol triggers of phonetic pair rules (Tây Nguyên `"i^"` → î,
+    /// `` "a`" `` → à): they compose only mid-word; at a word start they
+    /// stay punctuation.
+    symbol_trigger_keys: HashSet<char>,
     // Future: English dictionary for word detection
     // english_dict: Option<HashSet<String>>,
 }
@@ -90,6 +94,7 @@ impl GatekeeperStage {
             method_name: String::new(),
             native_script_mode: false,
             native_symbol_keys: HashSet::new(),
+            symbol_trigger_keys: HashSet::new(),
         }
     }
 
@@ -99,6 +104,7 @@ impl GatekeeperStage {
             method_name,
             native_script_mode: false,
             native_symbol_keys: HashSet::new(),
+            symbol_trigger_keys: HashSet::new(),
         }
     }
 
@@ -128,10 +134,12 @@ impl GatekeeperStage {
         } else {
             HashSet::new()
         };
+        let symbol_trigger_keys = config.symbol_triggers();
         Self {
             method_name: config.name.clone(),
             native_script_mode: config.native_script_mode,
             native_symbol_keys,
+            symbol_trigger_keys,
         }
     }
 
@@ -187,6 +195,10 @@ impl PipelineStage for GatekeeperStage {
         if self.native_symbol_keys.contains(&input)
             || (self.native_script_mode && !input.is_ascii())
         {
+            return StageResult::Continue;
+        }
+        // Stage 1 already pushed `input`: more than one key means mid-word.
+        if self.symbol_trigger_keys.contains(&input) && ctx.char_buffer.len() > 1 {
             return StageResult::Continue;
         }
 

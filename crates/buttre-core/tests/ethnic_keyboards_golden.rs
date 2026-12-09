@@ -66,37 +66,63 @@ fn hmong_rpa_keeps_every_letter() {
 }
 
 #[test]
-fn taynguyen_composes_non_vietnamese_syllables() {
+fn taynguyen_follows_dega() {
     check(
         "taynguyen",
         &[
+            ("exdeh", "ĕdeh"),
+            ("Exdeh", "Ĕdeh"),
             ("ewdeh", "ĕdeh"),
-            ("Ewdeh", "Ĕdeh"),
             ("ddak", "đak"),
+            ("ddaxk", "đăk"),
             ("ddawk", "đăk"),
-            // No tones: s/f/r/x/j are plain letters, never swallowed.
+            // No tones: s/f/r/j are plain letters, never swallowed.
             ("kar", "kar"),
-            ("bix", "bix"),
             ("Bahnar", "Bahnar"),
             ("hjans", "hjans"),
             // Letters of the Êđê/Jrai/Bahnar alphabets.
             ("bbuon", "ƀuon"),
             ("ccar", "čar"),
             ("nnu", "ñu"),
-            ("iv", "ĭ"),
-            ("hovk", "hŏk"),
-            ("muvn", "mŭn"),
-            ("eev", "ê\u{306}"),
-            ("oov", "ô\u{306}"),
-            ("owv", "ơ\u{306}"),
-            ("uwvn", "ư\u{306}n"),
-            ("Eev", "Ê\u{306}"),
+            ("uu", "ư"),
+            ("uwn", "ưn"),
+            // Breve on x, stacked over circumflex/horn as base + U+0306.
+            ("ix", "ĭ"),
+            ("hoxk", "hŏk"),
+            ("muxn", "mŭn"),
+            ("yx", "y\u{306}"),
+            ("aax", "â\u{306}"),
+            ("eex", "ê\u{306}"),
+            ("oox", "ô\u{306}"),
+            ("owx", "ơ\u{306}"),
+            ("uuxn", "ư\u{306}n"),
+            ("uwxn", "ư\u{306}n"),
+            ("Eex", "Ê\u{306}"),
+            // Circumflex on i/u, then breve.
+            ("i^", "î"),
+            ("u^", "û"),
+            ("i^x", "î\u{306}"),
+            ("U^", "Û"),
+            // Grave on backtick.
+            ("a`", "à"),
+            ("e`", "è"),
+            ("oo`", "ồ"),
+            ("ow`", "ờ"),
+            ("uu`", "ừ"),
             // A mark applies only directly after its target.
             ("ana", "ana"),
             ("aan", "ân"),
             ("dad", "dad"),
             ("bab", "bab"),
-            ("ewe", "ĕe"),
+            ("exe", "ĕe"),
+            ("ama^", "ama^"),
+            // Symbol keys stay punctuation where no rule applies; doubling undoes.
+            ("b^", "b^"),
+            ("^a", "^a"),
+            ("hi`.", "hi`."),
+            ("i^^", "i^"),
+            ("a``", "a`"),
+            ("uuu", "uu"),
         ],
     );
 }

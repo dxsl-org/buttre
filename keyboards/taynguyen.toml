@@ -1,51 +1,76 @@
 # Bộ gõ Dân tộc Tây Nguyên
-# Dành cho tiếng các dân tộc Tây Nguyên: Êđê, Bana, Jrai, Koho, Xơ-đăng,...
-# Gõ kiểu Telex, KHÔNG có thanh điệu (s/f/r/x/j là chữ cái thường).
+# Dành cho tiếng các dân tộc Tây Nguyên: Êđê, Bana, Jrai, Koho, Mnông, Xơ-đăng,...
+# Theo cách gõ của bàn phím Dega (Keyman, Y Phič Hđơ̆k) mà người Tây Nguyên đang dùng.
+# KHÔNG có thanh điệu: s/f/r/j là chữ cái thường.
 #
 # Cách gõ (chữ hoa: gõ Shift như Telex):
-#   aa â   ee ê   oo ô   aw ă   ow ơ   uw ư   dd đ
+#   aa â   ee ê   oo ô   ow ơ   uu (hoặc uw) ư   dd đ
 #   bb ƀ   cc č   nn ñ
-#   Dấu trăng (phím v, gõ ngay sau nguyên âm):
-#     ev ĕ   iv ĭ   ov ŏ   uv ŭ        (ew ĕ vẫn dùng được)
-#     eev ê̆   oov ô̆   owv ơ̆   uwv ư̆   (dấu trăng chồng lên ê ô ơ ư)
+#   Dấu trăng (phím x, gõ ngay sau nguyên âm):
+#     ax ă   ex ĕ   ix ĭ   ox ŏ   ux ŭ   yx y̆
+#     aax â̆   eex ê̆   oox ô̆   owx ơ̆   uux ư̆   (dấu trăng chồng lên â ê ô ơ ư)
+#   Dấu mũ (phím ^):  i^ î   u^ û   (thêm x: î̆ û̆)
+#   Dấu huyền (phím `): a` à   e` è   o` ò   u` ù   aa` ầ   ee` ề   oo` ồ   ow` ờ   uu` ừ
+#   aw ă, ew ĕ vẫn dùng được như Telex.
 # Dấu biến đổi chỉ ăn khi gõ liền sau chữ nó sửa ("ana" giữ nguyên).
 
 [metadata]
 id = "taynguyen"
 name = "Tây Nguyên (Êđê, Bana, Jrai,...)"
 language = "vietnamese"
-description = "Bộ gõ tiếng các dân tộc Tây Nguyên - dành cho người Êđê, Bana, Jrai, Koho, Xơ-đăng,..."
-version = "1.1.0"
+description = "Bộ gõ tiếng các dân tộc Tây Nguyên theo cách gõ Dega - dành cho người Êđê, Bana, Jrai, Koho, Mnông, Xơ-đăng,..."
+version = "2.0.0"
 
 [transformations]
 "aa" = "â"
 "ee" = "ê"
 "oo" = "ô"
-"aw" = "ă"
 "ow" = "ơ"
+"uu" = "ư"
 "uw" = "ư"
 "dd" = "đ"
+"aw" = "ă"
+"ew" = "ĕ"
 
 # Phụ âm riêng
 "bb" = "ƀ"
 "cc" = "č"
 "nn" = "ñ"
 
-# Dấu trăng
-"ew" = "ĕ"
-"ev" = "ĕ"
-"iv" = "ĭ"
-"ov" = "ŏ"
-"uv" = "ŭ"
-# Không có ký tự dựng sẵn: nguyên âm + dấu trăng kết hợp U+0306
-"êv" = "ê̆"
-"ôv" = "ô̆"
-"ơv" = "ơ̆"
-"ưv" = "ư̆"
+# Dấu trăng (phím x)
+"ax" = "ă"
+"ex" = "ĕ"
+"ix" = "ĭ"
+"ox" = "ŏ"
+"ux" = "ŭ"
+# Không có ký tự dựng sẵn: chữ + dấu trăng kết hợp U+0306
+"yx" = "y̆"
+"âx" = "â̆"
+"êx" = "ê̆"
+"ôx" = "ô̆"
+"ơx" = "ơ̆"
+"ưx" = "ư̆"
+"îx" = "î̆"
+"ûx" = "û̆"
+
+# Dấu mũ trên i, u (phím ^)
+"i^" = "î"
+"u^" = "û"
+
+# Dấu huyền (phím `)
+"a`" = "à"
+"e`" = "è"
+"o`" = "ò"
+"u`" = "ù"
+"â`" = "ầ"
+"ê`" = "ề"
+"ô`" = "ồ"
+"ơ`" = "ờ"
+"ư`" = "ừ"
 
 [tones]
-# Êđê, Jrai, Bahnar, Koho, Xơ-đăng… không có thanh điệu: s/f/r/x/j là
-# chữ cái thường (phụ âm cuối như -r trong "Bahnar"), không phải phím thanh.
+# Êđê, Jrai, Bahnar, Koho, Mnông… không có thanh điệu: s/f/r/j là chữ cái
+# thường (phụ âm cuối như -r trong "Bahnar"), không phải phím thanh.
 
 [rules]
 tone_position = "modern"

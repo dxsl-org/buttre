@@ -139,17 +139,22 @@ Chăm Akhar Thrah, Thái Việt) — ở đó Shift chọn lớp ký tự thứ 
 Các bộ gõ chữ Latinh không kiểm tra chính tả tiếng Việt, và dấu chỉ ăn khi gõ **liền sau**
 chữ nó sửa: `ana` giữ nguyên, `aan` ra `ân`.
 
-**Tây Nguyên** (Êđê, Bana, Jrai, Koho, Xơ-đăng…) — kiểu Telex, **không có dấu thanh**
-(s/f/r/x/j là chữ cái: `Bahnar` giữ nguyên).
+**Tây Nguyên** (Êđê, Bana, Jrai, Koho, Mnông, Xơ-đăng…) — theo cách gõ của bàn phím
+[Dega](https://keyman.com/keyboards/dega) mà người Tây Nguyên đang dùng, **không có dấu thanh**
+(s/f/r/j là chữ cái: `Bahnar` giữ nguyên).
 
 | Gõ | Ra | Gõ | Ra | Gõ | Ra |
 |---|---|---|---|---|---|
-| `aa` `ee` `oo` | â ê ô | `aw` `ow` `uw` | ă ơ ư | `dd` | đ |
-| `bb` | ƀ | `cc` | č | `nn` | ñ |
-| `ev` (hoặc `ew`) | ĕ | `iv` | ĭ | `ov` `uv` | ŏ ŭ |
-| `eev` | ê̆ | `oov` | ô̆ | `owv` `uwv` | ơ̆ ư̆ |
+| `aa` `ee` `oo` | â ê ô | `ow` | ơ | `uu` (hoặc `uw`) | ư |
+| `dd` | đ | `bb` `cc` `nn` | ƀ č ñ | `aw` `ew` | ă ĕ |
+| `ax` `ex` `ix` | ă ĕ ĭ | `ox` `ux` `yx` | ŏ ŭ y̆ | `aax` `eex` `oox` | â̆ ê̆ ô̆ |
+| `owx` `uux` | ơ̆ ư̆ | `i^` `u^` | î û | `i^x` `u^x` | î̆ û̆ |
+| `` a` `` `` e` `` `` o` `` `` u` `` | à è ò ù | `` aa` `` `` ee` `` `` oo` `` | ầ ề ồ | `` ow` `` `` uu` `` | ờ ừ |
 
-Ví dụ: `Ewdeh` → Ĕdeh, `ddak` → đak, `bbuon` → ƀuon.
+Ví dụ: `Exdeh` → Ĕdeh, `ddaxk` → đăk, `bbuon` → ƀuon. Gõ lặp phím dấu để bỏ dấu (`uuu` → uu).
+`^` và `` ` `` ở đầu từ hoặc sau phụ âm vẫn là dấu câu.
+
+> Sau 0.9.12-beta: dấu trăng chuyển từ phím `v` sang `x` cho giống Dega (`ev` → `ex`).
 
 **Mường, Tày, Nùng, Dao… (Latinh)** và **Thái (Latinh)** — Telex đầy đủ như tiếng Việt (có dấu
 thanh s/f/r/x/j), chỉ khác là không đẩy âm tiết lạ về phím thô: `ddak` → đak, `tayf` → tày.
