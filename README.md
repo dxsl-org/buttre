@@ -167,7 +167,7 @@ Các bộ gõ chữ Latinh không kiểm tra chính tả tiếng Việt, và d�
 chữ nó sửa: `ana` giữ nguyên, `aan` ra `ân`.
 
 **Tây Nguyên** (Êđê, Bana, Jrai, Koho, Mnông, Xơ-đăng…) — theo cách gõ của bàn phím
-[Dega](https://keyman.com/keyboards/dega) mà người Tây Nguyên đang dùng, **không có dấu thanh**
+Dega mà người Tây Nguyên đang dùng, **không có dấu thanh**
 (s/f/r/j là chữ cái: `Bahnar` giữ nguyên).
 
 | Gõ | Ra | Gõ | Ra | Gõ | Ra |
