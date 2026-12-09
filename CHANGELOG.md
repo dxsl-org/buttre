@@ -4,6 +4,10 @@ Tất cả thay đổi đáng chú ý của buttre được ghi lại tại đâ
 
 ## [Unreleased]
 
+## [0.9.11-beta] — 2026-12-09
+
+- linux (IBus, fcitx5, Wayland-native): gõ dở một từ rồi nhấn Ctrl (hoặc Alt, Super) thì chữ đang gõ biến mất, phải nhấn thêm phím khác mới chèn vào — phím Ctrl nhấn riêng được chuyển thẳng cho app trong khi bộ gõ vẫn giữ từ, app xoá phần chữ đang gõ dở. Giờ nhấn Ctrl/Alt/Super là chèn ngay từ đang gõ rồi mới chuyển phím cho app (Ctrl+C, Ctrl+V… vẫn chạy như cũ); Shift, Caps Lock, AltGr không đổi
+
 ## [0.9.10-beta] — 2026-12-03
 
 - windows (TSF): gõ trong thanh địa chỉ và form của Chrome đôi khi hiện lại cả loạt chữ trước đó hoặc từ vừa xoá — Chrome đóng chữ đang gõ dở mà không báo cho bộ gõ, nên phím sau ghi lại nguyên từ cũ đè lên văn bản trước con trỏ dù người dùng đã xoá bằng Backspace hay click sang chỗ khác. Giờ trước mỗi phím bộ gõ đọc lại văn bản ngay trước con trỏ và chỉ gõ tiếp từ cũ khi nó còn nguyên
