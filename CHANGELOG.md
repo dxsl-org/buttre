@@ -4,6 +4,16 @@ Tất cả thay đổi đáng chú ý của buttre được ghi lại tại đâ
 
 ## [Unreleased]
 
+## [0.9.12-beta] — 2026-12-09
+
+- bộ gõ dân tộc: Hmông gõ mất chữ (`hma` ra `ha`, `pla` ra `pa`) — đã sửa, mọi chữ RPA giữ nguyên
+- bộ gõ dân tộc (Tây Nguyên, Mường/Tày/Nùng, Thái Latinh, Chăm Latinh): âm tiết không phải tiếng Việt không còn bị trả về phím thô (`ewdeh` ra `ĕdeh`, `ddak` ra `đak`); dấu chỉ ăn khi gõ liền sau chữ nó sửa (`ana` giữ nguyên)
+- Tây Nguyên: bỏ thanh điệu (s/f/r/x/j là chữ cái, `Bahnar` giữ nguyên); thêm ƀ č ñ (`bb` `cc` `nn`) và dấu trăng phím `v`: ĕ ĭ ŏ ŭ (`ev` `iv` `ov` `uv`), ê̆ ô̆ ơ̆ ư̆ (`eev` `oov` `owv` `uwv`)
+- Khmer: phím Shift hoạt động (phụ âm nhóm 2 គ ទ ព…, dấu ី ូ ែ…); bố cục sửa đúng chuẩn NiDA, thêm chữ số Khmer và ៊ ។ ៗ ៛ ឥ ឲ; từ dài hơn 16 phím không còn ra chữ Latin
+- Chăm Akhar Thrah: theo chuẩn Chamkey (cặp âm mũi m/M, n/N…, phụ âm cuối gõ đúp, dấu nguyên âm Shift+số), sửa các ký tự sai mã Unicode, thêm dấu nguyên âm, phụ âm giữa và dấu câu Chăm
+- Chăm Latinh: `ny` ra ñ; thêm ĕ ĭ ŏ ŭ
+- Mới: bộ gõ chữ Thái Việt (Tai Viet) theo bố cục Tai Dam của SIL — chữ thường là phụ âm thấp, Shift là phụ âm cao
+
 ## [0.9.11-beta] — 2026-12-09
 
 - linux (IBus, fcitx5, Wayland-native): gõ dở một từ rồi nhấn Ctrl (hoặc Alt, Super) thì chữ đang gõ biến mất, phải nhấn thêm phím khác mới chèn vào — phím Ctrl nhấn riêng được chuyển thẳng cho app trong khi bộ gõ vẫn giữ từ, app xoá phần chữ đang gõ dở. Giờ nhấn Ctrl/Alt/Super là chèn ngay từ đang gõ rồi mới chuyển phím cho app (Ctrl+C, Ctrl+V… vẫn chạy như cũ); Shift, Caps Lock, AltGr không đổi
