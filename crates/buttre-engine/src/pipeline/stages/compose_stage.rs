@@ -32,7 +32,7 @@
 
 use std::sync::{Arc, RwLock};
 
-use crate::compose::{compose, is_last_event_undo, ComposeOpts, ComposeResult};
+use crate::compose::{compose, is_last_event_undo, ComposeOpts, ComposeResult, SegmentMode};
 use crate::pipeline::config::PipelineConfig;
 use crate::pipeline::context::{CharInfo, CharInfoBufferExt};
 use crate::pipeline::validation::is_attested_overlay;
@@ -102,6 +102,30 @@ impl PipelineStage for ComposeStage {
             Err(poisoned) => poisoned.into_inner(),
         };
         let opts = &*opts_guard;
+
+        // ── Native scripts (DirectMap) ────────────────────────────────────────
+        // Keys map straight to glyphs, so none of the Vietnamese machinery
+        // below applies: no English latch, no syllable-length cap (a Khmer
+        // word has no spaces and routinely runs past it), no case mask (the
+        // scripts have no case). Raw keeps the typed case — Shift selects the
+        // `S-` layer in `compose`.
+        if opts.segment_mode == SegmentMode::DirectMap {
+            let raw: Vec<char> = ctx
+                .char_buffer
+                .iter()
+                .map(|c| {
+                    if c.is_uppercase {
+                        c.ch.to_uppercase().next().unwrap_or(c.ch)
+                    } else {
+                        c.ch
+                    }
+                })
+                .collect();
+            ctx.syllable_buffer = compose(&raw, opts).text;
+            ctx.temp_english_mode = false;
+            ctx.latch_from_undo = false;
+            return StageResult::Continue;
+        }
 
         // ── English / fallback: evidence-based un-latch (Phase 2) ─────────────
         // `temp_english_mode` is re-derived every keystroke, not a one-way

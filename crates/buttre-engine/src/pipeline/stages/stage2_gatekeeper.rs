@@ -20,6 +20,7 @@
 //! - Non-alphabetic input is encountered
 
 use crate::pipeline::{PipelineStage, StageResult, TypingContext};
+use std::collections::HashSet;
 
 /// Stage 2: Smart Gatekeeper
 ///
@@ -74,6 +75,10 @@ pub struct GatekeeperStage {
     method_name: String,
     /// Native Script Mode (e.g. Cham) - disables English fallback features
     native_script_mode: bool,
+    /// Non-alphabetic keys a native-script keyboard maps (Khmer `;` → ើ,
+    /// Shift+`[` arrives as `{`): they compose instead of passing through
+    /// as punctuation. Empty for every other method.
+    native_symbol_keys: HashSet<char>,
     // Future: English dictionary for word detection
     // english_dict: Option<HashSet<String>>,
 }
@@ -84,6 +89,7 @@ impl GatekeeperStage {
         Self {
             method_name: String::new(),
             native_script_mode: false,
+            native_symbol_keys: HashSet::new(),
         }
     }
 
@@ -92,14 +98,40 @@ impl GatekeeperStage {
         Self {
             method_name,
             native_script_mode: false,
+            native_symbol_keys: HashSet::new(),
         }
     }
 
     /// Create from config
     pub fn from_config(config: &crate::pipeline::PipelineConfig) -> Self {
+        let native_symbol_keys = if config.native_script_mode {
+            config
+                .transform_rules
+                .keys()
+                .filter_map(|key| {
+                    let (shifted, key) = match key.strip_prefix("S-") {
+                        Some(rest) => (true, rest),
+                        None => (false, key.as_str()),
+                    };
+                    let mut chars = key.chars();
+                    let ch = chars.next()?;
+                    if chars.next().is_some() || ch.is_alphabetic() {
+                        return None;
+                    }
+                    if shifted {
+                        crate::compose::us_shifted(ch)
+                    } else {
+                        Some(ch)
+                    }
+                })
+                .collect()
+        } else {
+            HashSet::new()
+        };
         Self {
             method_name: config.name.clone(),
             native_script_mode: config.native_script_mode,
+            native_symbol_keys,
         }
     }
 
@@ -149,6 +181,10 @@ impl Default for GatekeeperStage {
 
 impl PipelineStage for GatekeeperStage {
     fn process(&self, ctx: &mut TypingContext, input: char) -> StageResult {
+        if self.native_symbol_keys.contains(&input) {
+            return StageResult::Continue;
+        }
+
         // Algorithm Step 1: Check temporary English mode
         // If temp_english_mode is active, pass through input as-is
         if ctx.temp_english_mode {

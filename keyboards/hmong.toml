@@ -21,26 +21,8 @@ version = "1.0.0"
 #   (none) = mid (33)
 
 [transformations]
-# Digraph đặc biệt Hmong
-# Hmong có nhiều digraph/trigraph nhưng chúng là chữ cái tiêu chuẩn
-# KHÔNG cần transform vì RPA đã là Latin thuần
-
-# Ký tự đặc biệt (tùy chọn - một số phương ngữ)
-"nr" = "nr"    # nasal r
-"nk" = "nk"    # prenasalized k
-"nq" = "nq"    # prenasalized q
-"np" = "np"    # prenasalized p
-"nt" = "nt"    # prenasalized t
-"nc" = "nc"    # prenasalized c
-
-# Giữ nguyên các cluster
-"pl" = "pl"
-"pr" = "pr"
-"tx" = "tx"
-"xy" = "xy"
-"hm" = "hm"
-"hn" = "hn"
-"ml" = "ml"
+# RPA là chữ Latin thuần (digraph np, nt, tx, hm, pl… là chữ cái tiêu chuẩn)
+# nên không có luật biến đổi nào: mọi phím giữ nguyên.
 
 [tones]
 # KHÔNG sử dụng thanh điệu kiểu Việt

@@ -26,12 +26,12 @@ version = "1.0.0"
 "n" = "ꨘ"      # NA
 "p" = "ꨚ"      # PA
 "b" = "ꨝ"      # BA
-"m" = "ꨟ"      # MA
+"m" = "ꨠ"      # MA
 "y" = "ꨢ"      # YA
 "r" = "ꨣ"      # RA
 "l" = "ꨤ"      # LA
 "w" = "ꨥ"      # WA
-"s" = "ꨦ"      # SA
+"s" = "ꨧ"      # SA
 "h" = "ꨨ"      # HA
 
 # Phụ âm đặc biệt
@@ -46,20 +46,20 @@ version = "1.0.0"
 "o" = "ꨅ"      # O
 
 # ===== PHỤ ÂM CUỐI (Akhar Matai) - Gõ 2 lần =====
+# Unicode không có phụ âm cuối J nên không có "jj".
 "kk" = "ꩀ"     # final KA
 "gg" = "ꩁ"     # final GA
-"cc" = "ꩂ"     # final CA
-"jj" = "ꩃ"     # final JA
-"tt" = "ꩄ"     # final TA
-"nn" = "ꩅ"     # final NA
-"pp" = "ꩆ"     # final PA
-"yy" = "ꩇ"     # final YA
-"rr" = "ꩈ"     # final RA
-"ll" = "ꩉ"     # final LA
-"ss" = "ꩊ"     # final SA
-"qq" = "ꩋ"     # final NGA
-"mm" = "ꩌ"     # final MA
-"hh" = "ꩍ"     # final HA
+"qq" = "ꩂ"     # final NGA
+"cc" = "ꩄ"     # final CHA
+"tt" = "ꩅ"     # final TA
+"nn" = "ꩆ"     # final NA
+"pp" = "ꩇ"     # final PA
+"yy" = "ꩈ"     # final YA
+"rr" = "ꩉ"     # final RA
+"ll" = "ꩊ"     # final LA
+"ss" = "ꩋ"     # final SSA
+"mm" = "ꩌ"     # final MA (consonant sign)
+"hh" = "ꩍ"     # final HA (consonant sign)
 
 # ===== SỐ (Numbers) =====
 "0" = "꩐"      # digit 0
@@ -81,7 +81,7 @@ version = "1.0.0"
 "j" = "ꨏ"      # JHA (Shift+J)
 "t" = "ꨔ"      # THA (Shift+T)
 "d" = "ꨖ"      # DHA (Shift+D)
-"p" = "ꨛ"      # PHA (Shift+P)
+"p" = "ꨜ"      # PHA (Shift+P)
 "b" = "ꨞ"      # BHA (Shift+B)
 
 # Nguyên âm với Shift
@@ -89,9 +89,9 @@ version = "1.0.0"
 
 # Nguyên âm phụ thuộc (dependent vowels)
 "i" = "ꨪ"      # vowel sign I (Shift+I)
-"u" = "ꨫ"      # vowel sign U (Shift+U)
-"e" = "ꨬ"      # vowel sign E (Shift+E)
-"o" = "ꨮ"      # vowel sign O (Shift+O)
+"u" = "ꨭ"      # vowel sign U (Shift+U)
+"e" = "ꨬ"      # vowel sign EI (Shift+E)
+"o" = "ꨯ"      # vowel sign O (Shift+O)
 
 [tones]
 # Chăm không có thanh điệu

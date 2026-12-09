@@ -13,7 +13,9 @@
 //! ### `DirectMap` (Cham, Khmer, …)
 //!
 //! Every key is a base key; double-key digraphs are resolved via the transform
-//! table (e.g. "kk" → "ꩀ"). No mark extraction at all.
+//! table (e.g. "kk" → "ꩀ"). No mark extraction at all. Raw keeps the typed
+//! case here: an uppercase letter or a US-shifted symbol (`{`, `:`, …) selects
+//! the Shift layer (`S-<base key>` rules) — see [`direct_map_key`].
 
 use super::ComposeOpts;
 use crate::vowel::cluster::is_vowel;
@@ -165,6 +167,7 @@ fn segment_mark_based(raw: &[char], opts: &ComposeOpts, allow_nonadjacent: bool)
             let last_base_lc = base.chars().last().unwrap().to_ascii_lowercase();
             if last_base_lc == lc
                 && matches!(lc, 'a' | 'e' | 'o' | 'd')
+                && opts.pair_rules.contains_key(&(lc, lc))
                 && !has_earlier_vowel_with_consonants(&base, lc)
             {
                 let base_len = base.chars().count();
@@ -212,7 +215,11 @@ fn segment_mark_based(raw: &[char], opts: &ComposeOpts, allow_nonadjacent: bool)
         // guards must keep running exactly as before — there is no attestation
         // table to catch a bad shape post-hoc.
         // count != 2 also disables non-adjacent (English word with repeats).
-        if let Some(idx) = aeod_idx(lc).filter(|_| lc != 'd') {
+        // A letter is only a doubling mark when the method has the "xx" rule
+        // (Telex does; Hmông RPA's "oo" is a plain vowel letter).
+        if let Some(idx) =
+            aeod_idx(lc).filter(|_| lc != 'd' && opts.pair_rules.contains_key(&(lc, lc)))
+        {
             let count = double_candidates[idx];
             let legacy_shape_guards_pass = opts.attest_non_adjacent
                 || (count_vowel_groups(&base) <= 1 && coda_after_last_vowel_is_valid(&base, lc));
@@ -253,6 +260,7 @@ fn segment_mark_based(raw: &[char], opts: &ComposeOpts, allow_nonadjacent: bool)
         // (VNI was never affected: its đ key is the digit 9, not a letter).
         if lc == 'd'
             && double_candidates[3] == 2
+            && opts.pair_rules.contains_key(&('d', 'd'))
             && vowel_in_base[3]
             && (!tones.is_empty()
                 || base_ends_with_coda(&base)
@@ -362,6 +370,9 @@ fn segment_mark_based(raw: &[char], opts: &ComposeOpts, allow_nonadjacent: bool)
 
 /// DirectMap: resolve each key (or double-key) through the transform table.
 /// The result is a fully-assembled base string; no separate mark extraction.
+///
+/// `raw` must carry the typed case (see the module doc) — a lowercased raw
+/// silently loses every Shift-layer glyph.
 fn segment_direct_map(raw: &[char], opts: &ComposeOpts) -> Segment {
     let mut base = String::new();
     let rules = &opts.transform_rules;
@@ -369,7 +380,8 @@ fn segment_direct_map(raw: &[char], opts: &ComposeOpts) -> Segment {
     let mut i = 0;
     while i < raw.len() {
         let ch = raw[i];
-        // Try double-key first (e.g. "kk").
+        // Try double-key first (e.g. "kk"). Case-sensitive: "KK" is two
+        // Shift-layer keys, not the double-key rule.
         if i + 1 < raw.len() {
             let pair: String = [ch, raw[i + 1]].iter().collect();
             if let Some(result) = rules.get(&pair) {
@@ -378,13 +390,10 @@ fn segment_direct_map(raw: &[char], opts: &ComposeOpts) -> Segment {
                 continue;
             }
         }
-        // Single-key lookup.
-        let single = ch.to_string();
-        if let Some(result) = rules.get(&single) {
-            base.push_str(result);
-        } else {
+        match direct_map_key(ch, opts) {
+            Some(result) => base.push_str(result),
             // Pass through unmapped characters as-is.
-            base.push(ch);
+            None => base.push(ch),
         }
         i += 1;
     }
@@ -395,6 +404,65 @@ fn segment_direct_map(raw: &[char], opts: &ComposeOpts) -> Segment {
         transforms: Vec::new(),
         tones: Vec::new(),
     }
+}
+
+/// Glyph for one DirectMap key, `None` when the key has no rule.
+///
+/// A shifted key (uppercase letter, or a US-shifted symbol) uses its
+/// `S-<base>` rule; a shifted LETTER without one falls back to the base
+/// rule (scripts without case: `K` still types ក when only `k` is mapped),
+/// a shifted symbol without one stays literal (`{` is not `[`).
+fn direct_map_key(ch: char, opts: &ComposeOpts) -> Option<&str> {
+    let rules = &opts.transform_rules;
+    let lookup = |key: char| rules.get(key.encode_utf8(&mut [0; 4]) as &str);
+    if let Some(base) = us_unshifted(ch) {
+        return rules.get(&format!("S-{base}")).map(String::as_str);
+    }
+    if ch.is_uppercase() {
+        let lc = ch.to_lowercase().next().unwrap_or(ch);
+        return rules
+            .get(&format!("S-{lc}"))
+            .or_else(|| lookup(lc))
+            .map(String::as_str);
+    }
+    lookup(ch).map(String::as_str)
+}
+
+/// The unshifted US-layout key behind a Shift+symbol keysym (`{` → `[`).
+/// Hosts deliver the shifted keysym, while keyboard TOMLs name the physical
+/// key (`[transformations_shift] "[" = …`).
+pub(crate) fn us_unshifted(ch: char) -> Option<char> {
+    const PAIRS: [(char, char); 21] = [
+        ('~', '`'),
+        ('!', '1'),
+        ('@', '2'),
+        ('#', '3'),
+        ('$', '4'),
+        ('%', '5'),
+        ('^', '6'),
+        ('&', '7'),
+        ('*', '8'),
+        ('(', '9'),
+        (')', '0'),
+        ('_', '-'),
+        ('+', '='),
+        ('{', '['),
+        ('}', ']'),
+        ('|', '\\'),
+        (':', ';'),
+        ('"', '\''),
+        ('<', ','),
+        ('>', '.'),
+        ('?', '/'),
+    ];
+    PAIRS.iter().find(|(s, _)| *s == ch).map(|&(_, b)| b)
+}
+
+/// The US-shifted symbol for a physical key (`[` → `{`) — inverse of
+/// [`us_unshifted`].
+pub(crate) fn us_shifted(base: char) -> Option<char> {
+    const SYMBOLS: &str = "~!@#$%^&*()_+{}|:\"<>?";
+    SYMBOLS.chars().find(|&s| us_unshifted(s) == Some(base))
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────

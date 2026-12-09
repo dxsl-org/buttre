@@ -35,6 +35,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 // Re-export public types only.
+pub(crate) use segment::us_shifted;
 pub use segment::{AppliedMark, SegmentMode};
 
 // Re-export: the P6 last-event parity fold, consumed by P2's evidence-based
@@ -212,7 +213,8 @@ impl ComposeOpts {
     /// Derive `ComposeOpts` from a `PipelineConfig`.
     ///
     /// - `segment_mode`: `DirectMap` when `config.native_script_mode`, else `MarkBased`.
-    /// - `validator`: parsed from `config.validation.syllable_structure`
+    /// - `validator`: `None` for `DirectMap` (no Vietnamese syllable to check),
+    ///   else parsed from `config.validation.syllable_structure`
     ///   ("vietnamese" → Vietnamese, "hmong" → Hmong, "none" → None, else Vietnamese).
     /// - `tone_enabled`: `!config.tone_map.is_empty()`.
     /// - `tone_style`: via `config.get_tone_style()`.
@@ -229,6 +231,7 @@ impl ComposeOpts {
             .map(|v| v.syllable_structure.as_str())
             .unwrap_or("vietnamese")
         {
+            _ if config.native_script_mode => Validator::None,
             "hmong" => Validator::Hmong,
             "custom" => Validator::Custom,
             "none" => Validator::None,
@@ -404,7 +407,9 @@ pub struct ComposeResult {
 ///
 /// ## DirectMap mode (native scripts)
 ///
-/// Segment returns the full base from the transform table; no tone step.
+/// Segment returns the full base from the transform table; nothing else
+/// runs — no undo/fallback, tone, or gate (all Vietnamese-only). `raw` keeps
+/// its typed case in this mode: Shift selects the `S-` layer.
 pub fn compose(raw: &[char], opts: &ComposeOpts) -> ComposeResult {
     compose_internal(raw, opts, true, false)
 }
@@ -459,6 +464,16 @@ fn compose_internal(
     if raw.is_empty() {
         return ComposeResult {
             text: String::new(),
+            temp_english: false,
+            applied_marks: Vec::new(),
+            consumed_tone: None,
+            demoted: false,
+        };
+    }
+
+    if opts.segment_mode == SegmentMode::DirectMap {
+        return ComposeResult {
+            text: segment::segment(raw, opts, allow_nonadjacent).base,
             temp_english: false,
             applied_marks: Vec::new(),
             consumed_tone: None,

@@ -45,7 +45,10 @@ pub struct Metadata {
 pub struct Rules {
     #[serde(default = "default_tone_position")]
     pub tone_position: String,
-    #[serde(default)]
+    /// `false` turns off Vietnamese syllable checking (ethnic-language
+    /// keyboards: their syllables are not Vietnamese and would otherwise be
+    /// reverted to raw keys). Omitted = `true`, the Telex/VNI behavior.
+    #[serde(default = "default_true")]
     pub validate_syllables: bool,
     #[serde(default = "default_unicode_form")]
     pub unicode_form: String,
@@ -78,6 +81,10 @@ fn default_unicode_form() -> String {
     "nfc".to_string()
 }
 
+fn default_true() -> bool {
+    true
+}
+
 // Note: default_separator_keys() removed - buffer termination handled at engine level
 
 impl Config {
@@ -94,7 +101,26 @@ impl Config {
     /// matches that trait method exactly.
     pub fn from_toml_str(toml: &str) -> anyhow::Result<Self> {
         let config: Config = toml::from_str(toml)?;
+        config.check_pair_rules()?;
         Ok(config)
+    }
+
+    /// Phonetic (non-native) methods compose a 2-key rule into ONE char — the
+    /// engine keeps only the first char of a longer result, so `"hm" = "hm"`
+    /// silently ate the `m`. Reject such configs instead of mistyping.
+    fn check_pair_rules(&self) -> anyhow::Result<()> {
+        if self.rules.native_script_mode {
+            return Ok(());
+        }
+        for (from, to) in &self.transformations {
+            if from.chars().count() == 2 && to.chars().count() != 1 {
+                anyhow::bail!(
+                    "keyboard {:?}: rule {from:?} = {to:?} must produce exactly one character",
+                    self.metadata.id
+                );
+            }
+        }
+        Ok(())
     }
 
     /// Load built-in Telex config
@@ -113,7 +139,7 @@ impl Config {
 
     /// Convert to PipelineConfig
     pub fn to_pipeline_config(&self) -> buttre_engine::pipeline::config::PipelineConfig {
-        use buttre_engine::pipeline::config::PipelineConfig;
+        use buttre_engine::pipeline::config::{PipelineConfig, ValidationSettings};
 
         let mut pipeline_config = PipelineConfig::new(&self.metadata.id);
 
@@ -145,6 +171,12 @@ impl Config {
 
         // Pass native script mode flag
         pipeline_config.native_script_mode = self.rules.native_script_mode;
+        if !self.rules.validate_syllables {
+            pipeline_config.validation = Some(ValidationSettings {
+                syllable_structure: "none".to_string(),
+                ..Default::default()
+            });
+        }
 
         pipeline_config
     }

@@ -43,12 +43,8 @@ version = "1.0.0"
 "Ew" = "Ĕ"
 
 [tones]
-# Hệ thống thanh điệu tương tự tiếng Việt
-"s" = "acute"    # sắc
-"f" = "grave"    # huyền
-"r" = "hook"     # hỏi
-"x" = "tilde"    # ngã
-"j" = "dot"      # nặng
+# Êđê, Jrai, Bahnar, Koho, Xơ-đăng… không có thanh điệu: s/f/r/x/j là
+# chữ cái thường (phụ âm cuối như -r trong "Bahnar"), không phải phím thanh.
 
 [rules]
 tone_position = "modern"
