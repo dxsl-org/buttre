@@ -301,6 +301,15 @@ impl VietnameseEngine {
         self.keyboard.is_some()
     }
 
+    /// The active keyboard's AltGr glyph for the US-layout `key` (Shift+AltGr
+    /// when `shift`); `None` when there is none, or no keyboard is loaded.
+    pub fn altgr_text(&self, key: char, shift: bool) -> Option<String> {
+        self.keyboard
+            .as_ref()?
+            .altgr_text(key, shift)
+            .map(str::to_owned)
+    }
+
     /// The candidates currently offered, for rendering and for deciding
     /// whether selection keys belong to the popup or to the composition.
     pub fn candidates(&self) -> &CandidateState {

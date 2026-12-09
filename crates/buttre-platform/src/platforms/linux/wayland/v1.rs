@@ -40,6 +40,7 @@ use super::super::method_sync::{self, MethodState};
 use super::candidate_panel::CandidatePanel;
 use super::candidate_render::PAGE_SIZE as CANDIDATE_PAGE_SIZE;
 use super::Unavailable;
+use crate::shared::us_keys;
 use anyhow::{anyhow, Result};
 use std::collections::HashSet;
 use std::sync::{Arc, Mutex};
@@ -81,6 +82,9 @@ pub(crate) struct ImeV1State {
 
     /// Keycodes whose PRESS we consumed — their release is swallowed too.
     swallowed: HashSet<u32>,
+    /// Right Alt (AltGr, evdev 100) is down — tracked from its own key
+    /// events, since the xkb modifier state cannot tell it from left Alt.
+    right_alt_held: bool,
 
     /// `Settings::use_preedit` mirror (macro_sync watcher keeps it live).
     /// `false` + surrounding-text support ⇒ the no-preedit model, same
@@ -154,6 +158,7 @@ impl ImeV1State {
             serial: 0,
             content_purpose: 0,
             swallowed: HashSet::new(),
+            right_alt_held: false,
             use_preedit,
             saw_surrounding: false,
             applied_composition: true,
@@ -325,6 +330,9 @@ impl ImeV1State {
     /// `handle_key` contract (swallowed releases, combo flush, password
     /// bypass) with v1 forwarding.
     fn handle_key(&mut self, serial: u32, time: u32, key: u32, pressed: bool) {
+        if key == KEY_RIGHTALT {
+            self.right_alt_held = pressed;
+        }
         if !pressed {
             if self.swallowed.remove(&key) {
                 return;
@@ -354,11 +362,28 @@ impl ImeV1State {
             return;
         }
 
-        let combo = self.xkb_state.as_ref().is_some_and(|s| {
-            s.mod_name_is_active(xkb::MOD_NAME_CTRL, xkb::STATE_MODS_EFFECTIVE)
-                || s.mod_name_is_active(xkb::MOD_NAME_ALT, xkb::STATE_MODS_EFFECTIVE)
-                || s.mod_name_is_active(xkb::MOD_NAME_LOGO, xkb::STATE_MODS_EFFECTIVE)
-        });
+        let mod_on = |name: &str| {
+            self.xkb_state
+                .as_ref()
+                .is_some_and(|s| s.mod_name_is_active(name, xkb::STATE_MODS_EFFECTIVE))
+        };
+        let (ctrl, logo) = (mod_on(xkb::MOD_NAME_CTRL), mod_on(xkb::MOD_NAME_LOGO));
+        let shift = mod_on(xkb::MOD_NAME_SHIFT);
+        let combo = ctrl || logo || mod_on(xkb::MOD_NAME_ALT);
+
+        // AltGr layer (Khmer NiDA levels 3/4), resolved from the physical
+        // key: the keysym depends on the OS layout. A key without a glyph
+        // falls through to the ordinary Alt-combo handling below.
+        if self.right_alt_held && !ctrl && !logo {
+            if let Some(outcome) =
+                us_keys::evdev_us_key(key).and_then(|us_key| self.bridge.altgr_key(us_key, shift))
+            {
+                self.commit_ops(outcome.ops);
+                self.committed_word.clear();
+                self.swallowed.insert(key);
+                return;
+            }
+        }
         // The bare Ctrl/Alt/Super press is not in the xkb state yet (the
         // Modifiers event follows the key) — match its keysym too.
         if combo || is_shortcut_modifier_keysym(keysym) {
@@ -422,6 +447,10 @@ impl ImeV1State {
         }
     }
 }
+
+/// evdev `KEY_RIGHTALT`: held = AltGr, whether the OS layout maps it to
+/// Alt_R (US) or ISO_Level3_Shift.
+const KEY_RIGHTALT: u32 = 100;
 
 impl Dispatch<wl_registry::WlRegistry, ()> for ImeV1State {
     fn event(

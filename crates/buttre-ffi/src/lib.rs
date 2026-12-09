@@ -27,9 +27,10 @@
 #![allow(unsafe_code)] // reason: this crate IS the C ABI boundary
 
 use buttre_platform::shared::engine_bridge::{
-    is_break_keysym, is_modifier_keysym, is_shortcut_modifier_keysym, keysym_to_char,
-    EngineBridge, ImeOp, KeyOutcome,
+    is_break_keysym, is_modifier_keysym, is_shortcut_modifier_keysym, keysym_to_char, EngineBridge,
+    ImeOp, KeyOutcome,
 };
+use buttre_platform::shared::us_keys::evdev_us_key;
 use std::collections::HashMap;
 use std::ffi::{CStr, CString};
 use std::os::raw::c_char;
@@ -288,6 +289,31 @@ pub extern "C" fn bt_engine_process_keysym(engine_id: u64, keysym: u32) -> BtKey
     .unwrap_or(BtKeyResult::pass())
 }
 
+/// AltGr (Shift+AltGr when `shift`) pressed with the key at evdev code
+/// `evdev_code` (fcitx5: `rawKey().code() - 8`). The host decides AltGr is
+/// held (right Alt down, no Ctrl/Super). `handled == false` with no commit
+/// means the active keyboard has no glyph there: treat the press as the
+/// ordinary Alt combo. Otherwise the glyph is committed or composed — swallow
+/// the key.
+#[no_mangle]
+pub extern "C" fn bt_engine_process_altgr(
+    engine_id: u64,
+    evdev_code: u32,
+    shift: bool,
+) -> BtKeyResult {
+    with_engine(engine_id, |state| {
+        if !state.enabled {
+            return BtKeyResult::pass();
+        }
+        let outcome = evdev_us_key(evdev_code).and_then(|key| state.bridge.altgr_key(key, shift));
+        match outcome {
+            Some(outcome) => marshal(state, outcome, false),
+            None => BtKeyResult::pass(),
+        }
+    })
+    .unwrap_or(BtKeyResult::pass())
+}
+
 /// Commit the pending word out-of-band, with word-boundary repair — call on
 /// focus loss or before shortcuts, then act on `commit`/`preedit` as usual.
 /// No-op result when nothing is composing.
@@ -533,6 +559,35 @@ mod tests {
         type_str(id, "xin");
         let shift = bt_engine_process_keysym(id, 0xFFE1); // Shift_L
         assert!(shift.commit.is_null());
+        bt_engine_free(id);
+    }
+
+    #[test]
+    fn khmer_altgr_composes_or_commits() {
+        buttre_core::vietnamese::set_resource_dir(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."),
+        );
+        let khmer = CString::new("khmer").unwrap();
+        // SAFETY: pointer from a live CString local, NUL-terminated.
+        let id = unsafe { bt_engine_new(khmer.as_ptr()) };
+        assert_ne!(id, 0);
+        type_str(id, "k");
+        // AltGr+K (evdev 37) = ឝ, composed into the word.
+        let sha = bt_engine_process_altgr(id, 37, false);
+        assert!(sha.handled);
+        assert_eq!(cstr(sha.preedit), "កឝ");
+        // Shift+AltGr+1 (evdev 2) = Lek Attak ៱.
+        let lek = bt_engine_process_altgr(id, 2, true);
+        assert_eq!(cstr(lek.preedit), "កឝ៱");
+        // AltGr+. (evdev 52) = Latin "." — commits the word, then the period.
+        let period = bt_engine_process_altgr(id, 52, false);
+        assert!(period.handled);
+        assert_eq!(cstr(period.commit), "កឝ៱.");
+        assert_eq!(cstr(period.preedit), "");
+        // AltGr+Y has no glyph in NiDA: the host keeps the Alt combo.
+        let none = bt_engine_process_altgr(id, 21, false);
+        assert!(!none.handled);
+        assert!(none.commit.is_null());
         bt_engine_free(id);
     }
 

@@ -173,7 +173,19 @@ Gõ theo thứ tự chính tả: phụ âm → (`j` ្ + phụ âm chân) → n
 | `m` | ម | ំ | `.` | ។ | ៕ |
 | `/` | ៊ | | `1`…`0` | ១…០ | |
 
-Ví dụ: `kjk` → ក្ក. Phím cách là dấu cách thường (NiDA gốc dùng ZWSP); lớp AltGr chưa hỗ trợ.
+Ví dụ: `kjk` → ក្ក. Phím cách là dấu cách thường (NiDA gốc dùng ZWSP).
+
+**AltGr** (Alt phải; Option trên macOS) gõ lớp thứ ba của NiDA, **Shift+AltGr** lớp thứ tư:
+
+| Phím | AltGr | Shift+AltGr | Phím | AltGr | Shift+AltGr |
+|---|---|---|---|---|---|
+| `k` | ឝ | ᧳ | `e` | ឯ | ᧢ |
+| `b` | ឞ | ᧻ | `o` | ឱ | ᧨ |
+| `1` | ZWNJ | ៱ | `;` | ៖ | ᧵ |
+| `` ` `` | ZWJ | | `'` | ៈ | ᧶ |
+| `.` `,` `/` | `.` `,` `/` (Latin) | | `2`…`0` | `@` ៑ `$` € ៙ ៚ `*` `{` `}` | ៲…៹ ៰ |
+
+Shift+AltGr trên hàng chữ ra ký hiệu ngày âm lịch ᧠–᧿, trên hàng số ra chữ số Lek Attak.
 
 **Chăm Akhar Thrah** — theo chuẩn **Chamkey** (Văn Ngọc Sang và cs., ĐH Tây Nguyên). Âm *a*
 đi kèm phụ âm không cần gõ; phím `a` ra nguyên âm độc lập ꨀ (đầu từ).

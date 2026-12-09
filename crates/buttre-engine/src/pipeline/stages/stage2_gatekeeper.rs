@@ -181,7 +181,12 @@ impl Default for GatekeeperStage {
 
 impl PipelineStage for GatekeeperStage {
     fn process(&self, ctx: &mut TypingContext, input: char) -> StageResult {
-        if self.native_symbol_keys.contains(&input) {
+        // Native scripts: a mapped symbol key composes, and so does any
+        // non-ASCII char — those arrive only as AltGr glyphs the host resolved
+        // (`Keyboard::altgr_text`); DirectMap passes them through unchanged.
+        if self.native_symbol_keys.contains(&input)
+            || (self.native_script_mode && !input.is_ascii())
+        {
             return StageResult::Continue;
         }
 

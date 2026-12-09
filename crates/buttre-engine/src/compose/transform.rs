@@ -71,7 +71,7 @@ pub fn apply_transforms(
     }
     if !suffixes.is_empty() {
         let mut chars: Vec<char> = result.chars().collect();
-        suffixes.sort_unstable_by(|a, b| b.0.cmp(&a.0));
+        suffixes.sort_unstable_by_key(|&(i, _)| std::cmp::Reverse(i));
         for (i, mark) in suffixes {
             chars.insert(i + 1, mark);
         }

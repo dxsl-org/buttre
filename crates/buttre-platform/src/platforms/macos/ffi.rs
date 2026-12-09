@@ -456,6 +456,26 @@ pub extern "C" fn buttre_engine_process_backspace(engine_id: u64) -> ButtreKeyRe
     })
 }
 
+/// Option (+Shift) pressed with the key at macOS virtual key code `keycode`
+/// (`event.keyCode`) — the macOS counterpart of AltGr. The host calls this
+/// only without Command/Control. `handled == false` with no ops: the active
+/// keyboard has no glyph there, so the host treats the press as the ordinary
+/// Option combo. Otherwise the glyph is committed or composed — swallow the
+/// key.
+#[no_mangle]
+pub extern "C" fn buttre_engine_process_altgr(
+    engine_id: u64,
+    keycode: u16,
+    shift: bool,
+) -> ButtreKeyResult {
+    engine_call(engine_id, |state| {
+        sync_shared(state);
+        crate::shared::us_keys::mac_us_key(keycode)
+            .and_then(|key| state.bridge.altgr_key(key, shift))
+            .unwrap_or_default()
+    })
+}
+
 /// Commit the pending word out-of-band, with word-boundary repair — call on
 /// focus loss (`deactivateServer`), shortcuts, or `commitComposition:`, then
 /// act on `commit`/`preedit` as usual. No-op result when nothing is composing.

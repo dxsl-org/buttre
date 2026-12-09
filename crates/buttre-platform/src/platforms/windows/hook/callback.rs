@@ -427,6 +427,20 @@ unsafe fn get_modifier_state() -> ModifierState {
     }
 }
 
+/// The active keyboard's AltGr glyph for `vk`, when the RIGHT Alt is down
+/// (Windows may add a fake left Ctrl on AltGr layouts; that is fine).
+#[cfg(windows)]
+fn altgr_glyph(vk: u16, shift: bool) -> Option<String> {
+    use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetKeyState, VK_RMENU};
+    // SAFETY: GetKeyState is safe to call from hook context with a valid VK.
+    if (unsafe { GetKeyState(VK_RMENU as i32) } as i16) >= 0 {
+        return None;
+    }
+    let key = crate::shared::us_keys::vk_us_key(vk)?;
+    let keyboard = KEYBOARD.get()?.read().ok()?;
+    keyboard.as_ref()?.altgr_text(key, shift).map(str::to_owned)
+}
+
 /// Install the keyboard hook
 #[cfg(windows)]
 pub fn install_hook(
@@ -704,6 +718,22 @@ unsafe extern "system" fn keyboard_proc(code: i32, wparam: WPARAM, lparam: LPARA
     }
 
     let vk = kb.vkCode as u16;
+
+    // 0. ALTGR LAYER (Khmer NiDA levels 3/4): right Alt + a key the active
+    // keyboard maps. Ends the word and types the glyph directly — the hook's
+    // diff model has no way to compose a multi-char glyph into the word, and
+    // a native script needs no word context. Keys without a glyph fall
+    // through to the ordinary Alt-combo handling below.
+    if mods.alt && !mods.win {
+        if let Some(glyph) = altgr_glyph(vk, mods.shift) {
+            KEYBOARD_DIRTY.store(true, Ordering::Release);
+            reset_engine();
+            // Right Alt is physically down: a plain injection would arrive
+            // as Alt+VK_PACKET (a menu accelerator), not text.
+            send_string_under_held_modifiers(&glyph);
+            return 1; // Block the key
+        }
+    }
 
     // 1. HIGHEST PRIORITY: Modifiers (Ctrl/Alt/Win)
     // If modifiers are pressed, we must RESET the engine to prevent state pollution

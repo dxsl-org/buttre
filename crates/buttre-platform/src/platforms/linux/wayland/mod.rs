@@ -114,6 +114,9 @@ pub(crate) struct ImeState {
 
     /// Keycodes whose PRESS we consumed — their release is swallowed too.
     swallowed: HashSet<u32>,
+    /// Right Alt (AltGr, evdev 100) is down — tracked from its own key
+    /// events, since the xkb modifier state cannot tell it from left Alt.
+    right_alt_held: bool,
 
     // --- engine ---
     bridge: EngineBridge,
@@ -188,6 +191,7 @@ impl ImeState {
             unavailable: false,
             last_key_time: 0,
             swallowed: HashSet::new(),
+            right_alt_held: false,
             bridge,
             method_state,
             seen_generation,

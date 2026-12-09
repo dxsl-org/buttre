@@ -182,6 +182,10 @@ pub struct Keyboard {
     /// to pre-Phase-5 behavior. The platform layer gates calling
     /// `set_learning` at all on `Settings::learning_enabled`.
     learning: Option<LearningHandle>,
+    /// AltGr / Shift+AltGr glyphs by (US-layout key, shift), read from the
+    /// config's `"A-"` / `"A-S-"` rules. Never composed from typed chars —
+    /// see [`Self::altgr_text`].
+    altgr: HashMap<(char, bool), String>,
 }
 
 /// Bundles the shared personal-learning store with its off-thread save
@@ -215,6 +219,8 @@ impl Keyboard {
             (opts.validator == Validator::Vietnamese).then_some(opts)
         };
 
+        let altgr = altgr_layers(&config);
+
         // Create executor directly from config
         let executor = PipelineExecutor::new(config);
 
@@ -233,7 +239,16 @@ impl Keyboard {
             method,
             compose_opts,
             learning: None,
+            altgr,
         })
+    }
+
+    /// The glyph(s) this keyboard types for `key` (the US-layout key, e.g.
+    /// `'k'`, `'1'`, `';'`) pressed with AltGr — or Shift+AltGr when `shift`.
+    /// `None` when the layer has no entry: the host then treats the press as
+    /// an ordinary Alt combo.
+    pub fn altgr_text(&self, key: char, shift: bool) -> Option<&str> {
+        self.altgr.get(&(key, shift)).map(String::as_str)
     }
 
     /// Inject the personal-learning store + off-thread save channel
@@ -1376,6 +1391,24 @@ impl Keyboard {
     pub fn buffer(&self) -> &str {
         &self.buffer
     }
+}
+
+/// Collect the `"A-x"` / `"A-S-x"` rules (`Config::to_pipeline_config`'s
+/// naming) into the AltGr lookup table.
+fn altgr_layers(config: &PipelineConfig) -> HashMap<(char, bool), String> {
+    config
+        .transform_rules
+        .iter()
+        .filter_map(|(rule, text)| {
+            let (shift, key) = match rule.strip_prefix("A-S-") {
+                Some(key) => (true, key),
+                None => (false, rule.strip_prefix("A-")?),
+            };
+            let mut chars = key.chars();
+            let key = chars.next()?;
+            chars.next().is_none().then(|| ((key, shift), text.clone()))
+        })
+        .collect()
 }
 
 /// Translate an engine action into the public one, verbatim and with NO

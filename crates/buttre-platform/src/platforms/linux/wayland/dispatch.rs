@@ -12,6 +12,7 @@ use super::super::engine_bridge::{
 };
 use super::candidate_render::PAGE_SIZE as CANDIDATE_PAGE_SIZE;
 use super::ImeState;
+use crate::shared::us_keys;
 use wayland_client::protocol::{wl_registry, wl_seat};
 use wayland_client::{Connection, Dispatch, QueueHandle, WEnum};
 use wayland_protocols_misc::zwp_input_method_v2::client::{
@@ -219,6 +220,9 @@ impl ImeState {
     /// Route one key event: engine-consumed keys update the composition,
     /// everything else is re-injected via the virtual keyboard.
     fn handle_key(&mut self, time: u32, key: u32, pressed: bool) {
+        if key == KEY_RIGHTALT {
+            self.right_alt_held = pressed;
+        }
         if !pressed {
             if self.swallowed.remove(&key) {
                 return; // we consumed the press — consume the release
@@ -267,6 +271,20 @@ impl ImeState {
             self.run_chord(action);
             self.swallowed.insert(key);
             return;
+        }
+
+        // AltGr layer (Khmer NiDA levels 3/4), resolved from the physical
+        // key: the keysym depends on the OS layout. A key without a glyph
+        // falls through to the ordinary Alt-combo handling below.
+        if self.right_alt_held && !ctrl && !logo {
+            if let Some(outcome) =
+                us_keys::evdev_us_key(key).and_then(|us_key| self.bridge.altgr_key(us_key, shift))
+            {
+                self.commit_ops(outcome.ops);
+                self.committed_word.clear();
+                self.swallowed.insert(key);
+                return;
+            }
         }
 
         // Shortcuts — and the bare Ctrl/Alt/Super press itself, which the xkb
@@ -325,6 +343,10 @@ impl ImeState {
         }
     }
 }
+
+/// evdev `KEY_RIGHTALT`: held = AltGr, whether the OS layout maps it to
+/// Alt_R (US) or ISO_Level3_Shift.
+const KEY_RIGHTALT: u32 = 100;
 
 // Interfaces with no events we care about.
 wayland_client::delegate_noop!(ImeState: ignore wl_seat::WlSeat);

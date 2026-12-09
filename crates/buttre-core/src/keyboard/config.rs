@@ -17,9 +17,16 @@ pub struct Config {
     pub transformations_shift: HashMap<String, String>,
 
     /// AltGr layer transformations (for extended characters)
-    /// Keys pressed with AltGr (Right Alt) modifier
+    /// Keys pressed with AltGr (Right Alt; Option on macOS), named by the
+    /// US-layout key (`"k"`, `"1"`, `";"`). An all-ASCII result (Khmer
+    /// AltGr+. = ".") is committed literally, anything else composes.
     #[serde(default)]
     pub transformations_altgr: HashMap<String, String>,
+
+    /// Shift+AltGr layer (NiDA level 4: Khmer lunar-date symbols, Lek Attak
+    /// digits). Same key naming as `transformations_altgr`.
+    #[serde(default)]
+    pub transformations_altgr_shift: HashMap<String, String>,
 
     pub tones: HashMap<String, String>,
     pub rules: Rules,
@@ -165,10 +172,14 @@ impl Config {
             pipeline_config.add_transform(format!("S-{from}"), to);
         }
 
-        // Add AltGr layer transformations
+        // AltGr layers (native scripts). The engine never composes these keys:
+        // hosts detect AltGr and ask the bridge for the glyph via
+        // `Keyboard::altgr_text`, which reads the "A-" / "A-S-" rules back.
         for (from, to) in &self.transformations_altgr {
-            // Prefix with "A-" to indicate AltGr modifier
             pipeline_config.add_transform(format!("A-{from}"), to);
+        }
+        for (from, to) in &self.transformations_altgr_shift {
+            pipeline_config.add_transform(format!("A-S-{from}"), to);
         }
 
         // Add tones

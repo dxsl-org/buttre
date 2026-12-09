@@ -765,6 +765,30 @@ impl TextService {
     fn is_typing_active(&self) -> bool {
         self.buttre_enabled.get() && self.vietnamese_engine.borrow().is_active()
     }
+
+    /// The glyph the active keyboard types for `vkey` under AltGr (right Alt
+    /// held; Windows may report a fake left Ctrl with it on AltGr layouts) —
+    /// Shift+AltGr when Shift is down too. `None`: no AltGr, no glyph, or
+    /// buttre is not typing; the key stays the application's Alt combo.
+    fn altgr_glyph(&self, vkey: u16) -> Option<String> {
+        use windows::Win32::UI::Input::KeyboardAndMouse::{
+            GetKeyboardState, VK_LWIN, VK_RMENU, VK_RWIN, VK_SHIFT,
+        };
+        if !self.is_typing_active() {
+            return None;
+        }
+        let mut state = [0u8; 256];
+        // SAFETY: GetKeyboardState fills a caller-owned 256-byte buffer.
+        unsafe { GetKeyboardState(&mut state) }.ok()?;
+        let down = |vk: u16| state[usize::from(vk)] & 0x80 != 0;
+        if !down(VK_RMENU.0) || down(VK_LWIN.0) || down(VK_RWIN.0) {
+            return None;
+        }
+        let key = crate::shared::us_keys::vk_us_key(vkey)?;
+        self.vietnamese_engine
+            .borrow()
+            .altgr_text(key, down(VK_SHIFT.0))
+    }
 }
 
 impl ITfTextInputProcessor_Impl for TextService_Impl {
@@ -1066,6 +1090,157 @@ impl TextService_Impl {
         }
         self.this.vietnamese_engine.borrow_mut().reset();
         self.this.hide_candidates();
+    }
+
+    /// Feed one typed character to the engine and apply its actions to the
+    /// document. The key is already claimed: returns `BOOL(1)` once the text
+    /// is on screen, `BOOL(0)` only when writing to the document failed.
+    fn type_char(&self, context: &ITfContext, sink: &ITfCompositionSink, ch: char) -> BOOL {
+        use buttre_core::types::Action;
+
+        debug!("Processing normal key: '{}'", ch);
+        let actions = self.this.vietnamese_engine.borrow_mut().process_key(ch);
+        debug!("Engine returned {} action(s): {:?}", actions.len(), actions);
+
+        // Apply EVERY action in order, not just the first. A closed
+        // word run followed by a separator produces
+        // [ConfirmComposition(word), Commit(separator)] — stopping
+        // after the first action drops the separator on the floor
+        // (issue #4: "xin." -> "xin"). `handled` is the OR of every
+        // action's outcome: once any action is handled, TSF must not
+        // let the raw key fall through to the app too.
+        let mut handled = BOOL(0);
+        let commit = |text: &str, mode: CommitMode| {
+            if let Err(e) = self.this.commit_text(context, text, mode, sink.clone()) {
+                debug!("Failed to commit text: {:?}", e);
+            }
+        };
+        // A confirmed word waits for the action after it: a separator
+        // is committed TOGETHER with it, as one composition result.
+        // Any other action commits the word alone first.
+        let mut confirmed: Option<String> = None;
+        for action in actions {
+            if !matches!(action, Action::Commit(_)) {
+                if let Some(word) = confirmed.take() {
+                    commit(&word, CommitMode::Replace);
+                }
+            }
+            match action {
+                Action::Replace {
+                    backspace_count,
+                    text,
+                } => {
+                    debug!(
+                        "Vietnamese engine: backspace={}, text={}",
+                        backspace_count, text
+                    );
+
+                    if let Err(e) =
+                        self.this
+                            .write_text(context, &text, text.chars().count(), sink.clone())
+                    {
+                        debug!("Failed to write text: {:?}", e);
+                        return BOOL(0);
+                    }
+
+                    handled = BOOL(1);
+                }
+                Action::UpdateComposition { text, cursor } => {
+                    debug!("UpdateComposition: text={}, cursor={}", text, cursor);
+                    if let Err(e) = self.this.write_text(context, &text, cursor, sink.clone()) {
+                        debug!("Failed to update composition: {:?}", e);
+                        return BOOL(0);
+                    }
+                    handled = BOOL(1);
+                }
+                Action::ConfirmComposition(text) => {
+                    debug!("ConfirmComposition: text={}", text);
+                    confirmed = Some(text);
+                    self.this.vietnamese_engine.borrow_mut().reset();
+                    self.this.hide_candidates();
+                    handled = BOOL(1);
+                }
+                Action::Commit(text) => {
+                    debug!("Commit: {} char(s)", text.chars().count());
+                    match confirmed.take() {
+                        Some(word) => commit(&(word + &text), CommitMode::Replace),
+                        // An open composition keeps its text and is
+                        // committed with this one after it.
+                        None => commit(&text, CommitMode::Append),
+                    }
+                    self.this.vietnamese_engine.borrow_mut().reset();
+                    self.this.hide_candidates();
+                    handled = BOOL(1);
+                }
+                Action::DoNothing => {
+                    // If engine says DoNothing, but we are inside a composition,
+                    // we might need to commit the current composition and pass the key?
+                    // Or just pass the key and let TSF/App handle it.
+                    // However, if we are in composition, passing the key might insert it *inside* the composition
+                    // or corrupt state if the app doesn't know about composition.
+
+                    if self.this.composition.is_started() {
+                        // If we have an active composition and get a character that doesn't affect it (e.g. strange symbol),
+                        // we probably want to commit the composition first.
+                        // But usually buttre-core returns Commit or Confirm in that case.
+                        // If it returns DoNothing, it ignores it.
+
+                        debug!("Engine returned DoNothing inside composition - passing through key '{}'", ch);
+                    } else {
+                        debug!("Engine returned DoNothing - passing through key '{}'", ch);
+                    }
+                }
+                // The engine already absorbed the payload into its
+                // `CandidateState` (see `VietnameseEngine::process_key`)
+                // — these arms only trigger the repaint, and the panel
+                // reads the state so the highlight survives.
+                Action::ShowCandidates { .. } => {
+                    self.this.refresh_candidates(context);
+                    handled = BOOL(1);
+                }
+                Action::HideCandidates => {
+                    self.this.hide_candidates();
+                    handled = BOOL(1);
+                }
+            }
+        }
+        if let Some(word) = confirmed.take() {
+            commit(&word, CommitMode::Replace);
+        }
+        // The key was claimed, so the application will never see it:
+        // if no action used it, type it ourselves rather than lose it.
+        if handled == BOOL(0) {
+            debug!(
+                "Engine declined claimed key '{}', inserting it as typed",
+                ch
+            );
+            self.finalize_composition(context, false);
+            commit(ch.encode_utf8(&mut [0; 4]), CommitMode::Append);
+            handled = BOOL(1);
+        }
+        handled
+    }
+
+    /// Type an AltGr glyph (see [`altgr_glyph`]): an all-ASCII glyph (Khmer
+    /// AltGr+. = ".") ends the word and is inserted literally — typed as keys
+    /// the layout would map it back to native glyphs; anything else composes
+    /// into the word char by char.
+    fn type_altgr_glyph(&self, context: &ITfContext, sink: &ITfCompositionSink, text: &str) {
+        if text.is_ascii() {
+            self.finalize_composition(context, false);
+            if let Err(e) = self
+                .this
+                .commit_text(context, text, CommitMode::Append, sink.clone())
+            {
+                debug!("Failed to commit AltGr text: {:?}", e);
+            }
+            return;
+        }
+        for ch in text.chars() {
+            if self.type_char(context, sink, ch) == BOOL(0) {
+                return;
+            }
+        }
     }
 
     /// Start watching `context` for edits, unless we already are.
@@ -1726,6 +1901,10 @@ impl ITfKeyEventSink_Impl for TextService_Impl {
             return Ok(BOOL(1));
         }
 
+        // AltGr layer glyphs are ours (typed in `OnKeyDown`).
+        if self.this.altgr_glyph(vkey).is_some() {
+            return Ok(BOOL(1));
+        }
         let engine_active = self.this.is_typing_active();
         let composing = self.this.composition.is_started();
         let candidates_open = !self.this.vietnamese_engine.borrow().candidates().is_empty();
@@ -1769,6 +1948,21 @@ impl ITfKeyEventSink_Impl for TextService_Impl {
         if let Some(command) = switch_command_for(vkey) {
             debug!("Switch command {:?}", command);
             self.this.apply_switch(command);
+            return Ok(BOOL(1));
+        }
+
+        // AltGr layer (Khmer NiDA levels 3/4). Before `should_ignore`, which
+        // gives every Alt chord to the application.
+        if let Some(glyph) = self.this.altgr_glyph(vkey) {
+            let context: ITfContext = (*pic).clone().ok_or(E_FAIL)?;
+            self.this.discard_orphaned_word(&context);
+            self.this.key_busy.set(true);
+            let _key_busy = KeyBusyGuard(&self.this.key_busy);
+            let sink: ITfCompositionSink = {
+                let r: InterfaceRef<'_, ITfCompositionSink> = self.as_interface_ref();
+                r.to_owned()
+            };
+            self.type_altgr_glyph(&context, &sink, &glyph);
             return Ok(BOOL(1));
         }
 
@@ -1984,131 +2178,7 @@ impl ITfKeyEventSink_Impl for TextService_Impl {
             }
             // Normal character (including space and punctuation)
             else {
-                debug!("Processing normal key: '{}'", ch);
-                let actions = self.this.vietnamese_engine.borrow_mut().process_key(ch);
-                debug!("Engine returned {} action(s): {:?}", actions.len(), actions);
-
-                // Apply EVERY action in order, not just the first. A closed
-                // word run followed by a separator produces
-                // [ConfirmComposition(word), Commit(separator)] — stopping
-                // after the first action drops the separator on the floor
-                // (issue #4: "xin." -> "xin"). `handled` is the OR of every
-                // action's outcome: once any action is handled, TSF must not
-                // let the raw key fall through to the app too.
-                let mut handled = BOOL(0);
-                let commit = |text: &str, mode: CommitMode| {
-                    if let Err(e) = self.this.commit_text(&context, text, mode, sink.clone()) {
-                        debug!("Failed to commit text: {:?}", e);
-                    }
-                };
-                // A confirmed word waits for the action after it: a separator
-                // is committed TOGETHER with it, as one composition result.
-                // Any other action commits the word alone first.
-                let mut confirmed: Option<String> = None;
-                for action in actions {
-                    if !matches!(action, Action::Commit(_)) {
-                        if let Some(word) = confirmed.take() {
-                            commit(&word, CommitMode::Replace);
-                        }
-                    }
-                    match action {
-                        Action::Replace {
-                            backspace_count,
-                            text,
-                        } => {
-                            debug!(
-                                "Vietnamese engine: backspace={}, text={}",
-                                backspace_count, text
-                            );
-
-                            if let Err(e) = self.this.write_text(
-                                &context,
-                                &text,
-                                text.chars().count(),
-                                sink.clone(),
-                            ) {
-                                debug!("Failed to write text: {:?}", e);
-                                return Ok(BOOL(0));
-                            }
-
-                            handled = BOOL(1);
-                        }
-                        Action::UpdateComposition { text, cursor } => {
-                            debug!("UpdateComposition: text={}, cursor={}", text, cursor);
-                            if let Err(e) =
-                                self.this.write_text(&context, &text, cursor, sink.clone())
-                            {
-                                debug!("Failed to update composition: {:?}", e);
-                                return Ok(BOOL(0));
-                            }
-                            handled = BOOL(1);
-                        }
-                        Action::ConfirmComposition(text) => {
-                            debug!("ConfirmComposition: text={}", text);
-                            confirmed = Some(text);
-                            self.this.vietnamese_engine.borrow_mut().reset();
-                            self.this.hide_candidates();
-                            handled = BOOL(1);
-                        }
-                        Action::Commit(text) => {
-                            debug!("Commit: {} char(s)", text.chars().count());
-                            match confirmed.take() {
-                                Some(word) => commit(&(word + &text), CommitMode::Replace),
-                                // An open composition keeps its text and is
-                                // committed with this one after it.
-                                None => commit(&text, CommitMode::Append),
-                            }
-                            self.this.vietnamese_engine.borrow_mut().reset();
-                            self.this.hide_candidates();
-                            handled = BOOL(1);
-                        }
-                        Action::DoNothing => {
-                            // If engine says DoNothing, but we are inside a composition,
-                            // we might need to commit the current composition and pass the key?
-                            // Or just pass the key and let TSF/App handle it.
-                            // However, if we are in composition, passing the key might insert it *inside* the composition
-                            // or corrupt state if the app doesn't know about composition.
-
-                            if self.this.composition.is_started() {
-                                // If we have an active composition and get a character that doesn't affect it (e.g. strange symbol),
-                                // we probably want to commit the composition first.
-                                // But usually buttre-core returns Commit or Confirm in that case.
-                                // If it returns DoNothing, it ignores it.
-
-                                debug!("Engine returned DoNothing inside composition - passing through key '{}'", ch);
-                            } else {
-                                debug!("Engine returned DoNothing - passing through key '{}'", ch);
-                            }
-                        }
-                        // The engine already absorbed the payload into its
-                        // `CandidateState` (see `VietnameseEngine::process_key`)
-                        // — these arms only trigger the repaint, and the panel
-                        // reads the state so the highlight survives.
-                        Action::ShowCandidates { .. } => {
-                            self.this.refresh_candidates(&context);
-                            handled = BOOL(1);
-                        }
-                        Action::HideCandidates => {
-                            self.this.hide_candidates();
-                            handled = BOOL(1);
-                        }
-                    }
-                }
-                if let Some(word) = confirmed.take() {
-                    commit(&word, CommitMode::Replace);
-                }
-                // The key was claimed, so the application will never see it:
-                // if no action used it, type it ourselves rather than lose it.
-                if handled == BOOL(0) {
-                    debug!(
-                        "Engine declined claimed key '{}', inserting it as typed",
-                        ch
-                    );
-                    self.finalize_composition(&context, false);
-                    commit(ch.encode_utf8(&mut [0; 4]), CommitMode::Append);
-                    handled = BOOL(1);
-                }
-                Ok(handled)
+                Ok(self.type_char(&context, &sink, ch))
             }
         } else {
             // Not a printable key, pass through

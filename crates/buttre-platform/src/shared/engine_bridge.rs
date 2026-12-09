@@ -534,6 +534,36 @@ impl EngineBridge {
         }
     }
 
+    /// AltGr (`shift`: Shift+AltGr) pressed with the physical key whose US
+    /// layout name is `key` (resolve it with [`crate::shared::us_keys`]).
+    ///
+    /// `None` when the active keyboard has no glyph there (or the IME is
+    /// off): the host must treat the press as the ordinary Alt combo it was.
+    /// `Some` is always handled — the host swallows the key:
+    /// - an all-ASCII glyph (Khmer AltGr+. = ".") commits the pending word,
+    ///   then commits the glyph literally — typed as keys it would map back
+    ///   to native glyphs;
+    /// - anything else composes into the current word, char by char.
+    pub fn altgr_key(&mut self, key: char, shift: bool) -> Option<KeyOutcome> {
+        if self.passthrough {
+            return None;
+        }
+        let text = self.keyboard.altgr_text(key, shift)?.to_owned();
+        let mut outcome = if text.is_ascii() {
+            let mut outcome = self.flush_pending();
+            outcome.ops.push(ImeOp::Commit(text));
+            outcome
+        } else {
+            let mut ops = Vec::new();
+            for ch in text.chars() {
+                ops.extend(self.process_char(ch).ops);
+            }
+            KeyOutcome { ops, handled: true }
+        };
+        outcome.handled = true;
+        Some(outcome)
+    }
+
     /// Preedit-model mapping: fold the engine's composition actions into
     /// `ImeOp`s (preedit updates, confirmed commits, Nôm candidates). Extracted
     /// verbatim so the no-preedit path is a sibling, not a branch inside a

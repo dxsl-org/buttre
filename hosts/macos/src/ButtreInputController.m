@@ -254,10 +254,26 @@ static NSString *string_or_empty(const char *utf8) {
         return NO;
     }
 
+    NSEventModifierFlags mods = event.modifierFlags;
+    BOOL commandOrControl = (mods & (NSEventModifierFlagCommand | NSEventModifierFlagControl)) != 0;
+
+    // Option is macOS's AltGr: a keyboard with an AltGr layer (Khmer NiDA)
+    // types its glyph; keys without one stay ordinary Option combos below.
+    if ((mods & NSEventModifierFlagOption) && !commandOrControl) {
+        NSRange selection = [sender selectedRange];
+        [self apply:buttre_engine_sync_client(_engine, selection.location != NSNotFound)
+           toClient:sender];
+        ButtreKeyResult altgr = buttre_engine_process_altgr(
+            _engine, event.keyCode, (mods & NSEventModifierFlagShift) != 0);
+        if (altgr.handled) {
+            [self apply:altgr toClient:sender];
+            return YES;
+        }
+    }
+
     // Let the OS keep system shortcuts (Cmd/Ctrl/Option combos): flush the
     // pending word first so it isn't lost, then pass the combo through.
-    if (event.modifierFlags & (NSEventModifierFlagCommand | NSEventModifierFlagControl |
-                               NSEventModifierFlagOption)) {
+    if (commandOrControl || (mods & NSEventModifierFlagOption)) {
         [self apply:buttre_engine_flush(_engine) toClient:sender];
         return NO;
     }

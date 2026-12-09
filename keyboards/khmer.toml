@@ -3,15 +3,16 @@
 # với bố cục xkb `kh(basic)` của Linux. Mỗi phím ra một ký tự; Shift cho lớp thứ hai.
 # Gõ theo thứ tự chính tả: phụ âm đầu → (្ + phụ âm chân) → nguyên âm → dấu.
 #
-# Chưa có: lớp AltGr của NiDA (ឝ ឞ ៜ…, chữ số Lek Attak) và ZWSP trên phím
-# cách — phím cách vẫn là dấu cách thường và kết thúc từ đang gõ.
+# AltGr (Alt phải; Option trên macOS) cho lớp thứ ba (ឝ ឞ ឯ ឱ ៖ ៈ, ZWNJ/ZWJ,
+# dấu câu Latin , . / @ $), Shift+AltGr cho lớp thứ tư (chữ số Lek Attak ៰–៹,
+# ký hiệu ngày âm lịch ᧠–᧿). Phím cách là dấu cách thường (NiDA gốc: ZWSP).
 
 [metadata]
 id = "khmer"
 name = "Khmer (NiDA)"
 language = "khmer"
 description = "Bộ gõ tiếng Khmer chuẩn NiDA - gõ trực tiếp chữ Khmer"
-version = "1.1.0"
+version = "1.2.0"
 
 [transformations]
 "`"    = "«"  # LEFT-POINTING DOUBLE ANGLE QUOTATION MARK
@@ -103,6 +104,83 @@ version = "1.1.0"
 "m"    = "ំ"  # SIGN NIKAHIT
 ","    = "ុះ"  # VOWEL SIGN U + SIGN REAHMUK
 "."    = "៕"  # SIGN BARIYOOSAN
+[transformations_altgr]
+"`"    = "\u200D"  # ZERO WIDTH JOINER
+"1"    = "\u200C"  # ZERO WIDTH NON-JOINER
+"2"    = "@"  # COMMERCIAL AT
+"3"    = "៑"  # SIGN VIRIAM
+"4"    = "$"  # DOLLAR SIGN
+"5"    = "€"  # EURO SIGN
+"6"    = "៙"  # SIGN PHNAEK MUAN
+"7"    = "៚"  # SIGN KOOMUUT
+"8"    = "*"  # ASTERISK
+"9"    = "{"  # LEFT CURLY BRACKET
+"0"    = "}"  # RIGHT CURLY BRACKET
+"-"    = "x"  # LATIN SMALL LETTER X
+"="    = "៎"  # SIGN KAKABAT
+"q"    = "ៜ"  # SIGN AVAKRAHASANYA
+"w"    = "៝"  # SIGN ATTHACAN
+"e"    = "ឯ"  # INDEPENDENT VOWEL QE
+"r"    = "ឫ"  # INDEPENDENT VOWEL RY
+"t"    = "ឨ"  # INDEPENDENT VOWEL QUK
+"i"    = "ឦ"  # INDEPENDENT VOWEL QII
+"o"    = "ឱ"  # INDEPENDENT VOWEL QOO TYPE ONE
+"p"    = "ឰ"  # INDEPENDENT VOWEL QAI
+"["    = "ឩ"  # INDEPENDENT VOWEL QUU
+"]"    = "ឳ"  # INDEPENDENT VOWEL QAU
+"\\"   = "\\"  # REVERSE SOLIDUS
+"k"    = "ឝ"  # LETTER SHA
+";"    = "៖"  # SIGN CAMNUC PII KUUH
+"'"    = "ៈ"  # SIGN YUUKALEAPINTU
+"b"    = "ឞ"  # LETTER SSO
+","    = ","  # COMMA
+"."    = "."  # FULL STOP
+"/"    = "/"  # SOLIDUS
+
+[transformations_altgr_shift]
+"1"    = "៱"  # SYMBOL LEK ATTAK MUOY
+"2"    = "៲"  # SYMBOL LEK ATTAK PII
+"3"    = "៳"  # SYMBOL LEK ATTAK BEI
+"4"    = "៴"  # SYMBOL LEK ATTAK BUON
+"5"    = "៵"  # SYMBOL LEK ATTAK PRAM
+"6"    = "៶"  # SYMBOL LEK ATTAK PRAM-MUOY
+"7"    = "៷"  # SYMBOL LEK ATTAK PRAM-PII
+"8"    = "៸"  # SYMBOL LEK ATTAK PRAM-BEI
+"9"    = "៹"  # SYMBOL LEK ATTAK PRAM-BUON
+"0"    = "៰"  # SYMBOL LEK ATTAK SON
+"q"    = "᧠"  # SYMBOL PATHAMASAT
+"w"    = "᧡"  # SYMBOL MUOY KOET
+"e"    = "᧢"  # SYMBOL PII KOET
+"r"    = "᧣"  # SYMBOL BEI KOET
+"t"    = "᧤"  # SYMBOL BUON KOET
+"y"    = "᧥"  # SYMBOL PRAM KOET
+"u"    = "᧦"  # SYMBOL PRAM-MUOY KOET
+"i"    = "᧧"  # SYMBOL PRAM-PII KOET
+"o"    = "᧨"  # SYMBOL PRAM-BEI KOET
+"p"    = "᧩"  # SYMBOL PRAM-BUON KOET
+"["    = "᧪"  # SYMBOL DAP KOET
+"]"    = "᧫"  # SYMBOL DAP-MUOY KOET
+"a"    = "᧬"  # SYMBOL DAP-PII KOET
+"s"    = "᧭"  # SYMBOL DAP-BEI KOET
+"d"    = "᧮"  # SYMBOL DAP-BUON KOET
+"f"    = "᧯"  # SYMBOL DAP-PRAM KOET
+"g"    = "᧰"  # SYMBOL TUTEYASAT
+"h"    = "᧱"  # SYMBOL MUOY ROC
+"j"    = "᧲"  # SYMBOL PII ROC
+"k"    = "᧳"  # SYMBOL BEI ROC
+"l"    = "᧴"  # SYMBOL BUON ROC
+";"    = "᧵"  # SYMBOL PRAM ROC
+"'"    = "᧶"  # SYMBOL PRAM-MUOY ROC
+"z"    = "᧷"  # SYMBOL PRAM-PII ROC
+"x"    = "᧸"  # SYMBOL PRAM-BEI ROC
+"c"    = "᧹"  # SYMBOL PRAM-BUON ROC
+"v"    = "᧺"  # SYMBOL DAP ROC
+"b"    = "᧻"  # SYMBOL DAP-MUOY ROC
+"n"    = "᧼"  # SYMBOL DAP-PII ROC
+"m"    = "᧽"  # SYMBOL DAP-BEI ROC
+","    = "᧾"  # SYMBOL DAP-BUON ROC
+"."    = "᧿"  # SYMBOL DAP-PRAM ROC
+
 [tones]
 # Khmer không có thanh điệu theo nghĩa truyền thống
 # Register được xác định bởi class phụ âm (Series 1 vs Series 2)

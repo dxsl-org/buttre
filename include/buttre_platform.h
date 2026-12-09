@@ -73,6 +73,12 @@ ButtreKeyResult buttre_engine_process_char(uint64_t engine_id, uint32_t codepoin
 /* Backspace. handled=false when nothing is composing. */
 ButtreKeyResult buttre_engine_process_backspace(uint64_t engine_id);
 
+/* Option (+Shift when `shift`) with the key at virtual key code `keycode`
+ * (event.keyCode) — macOS's AltGr. Call without Command/Control. handled=false:
+ * the keyboard has no glyph there, treat the press as an ordinary Option
+ * combo. Otherwise apply the result and swallow the key. */
+ButtreKeyResult buttre_engine_process_altgr(uint64_t engine_id, uint16_t keycode, bool shift);
+
 /* Commit the pending word out-of-band with word-boundary repair — call on
  * focus loss (deactivateServer), shortcuts, or commitComposition:. */
 ButtreKeyResult buttre_engine_flush(uint64_t engine_id);

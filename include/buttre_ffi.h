@@ -50,6 +50,12 @@ BtKeyResult bt_engine_process_keysym(uint64_t engine_id, uint32_t keysym);
 /* Commit the pending word out-of-band (focus loss, shortcuts). */
 BtKeyResult bt_engine_flush(uint64_t engine_id);
 
+/* AltGr (Shift+AltGr when `shift`) + the key at evdev code `evdev_code`
+ * (X keycode - 8). Call while right Alt is held without Ctrl/Super.
+ * handled == false and commit == NULL: the keyboard has no glyph there —
+ * handle the press as an ordinary Alt combo. Otherwise swallow the key. */
+BtKeyResult bt_engine_process_altgr(uint64_t engine_id, uint32_t evdev_code, bool shift);
+
 /* Discard the composition WITHOUT committing (Escape semantics). */
 void bt_engine_reset(uint64_t engine_id);
 

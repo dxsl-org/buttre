@@ -18,6 +18,7 @@ pub mod observers;
 #[cfg(windows)]
 pub mod pipe_server;
 pub mod ui;
+pub mod us_keys;
 
 // Re-export commonly used types
 pub use config_watcher::{ConfigChangeEvent, ConfigWatcher};

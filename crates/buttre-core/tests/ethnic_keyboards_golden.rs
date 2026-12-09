@@ -147,6 +147,26 @@ fn khmer_nida_layers() {
 }
 
 #[test]
+fn khmer_nida_altgr_layers() {
+    let mut keyboard = KeyboardBuilder::new()
+        .with_config(load("khmer"))
+        .build()
+        .unwrap();
+    assert_eq!(keyboard.altgr_text('k', false), Some("ឝ"));
+    assert_eq!(keyboard.altgr_text('b', false), Some("ឞ"));
+    assert_eq!(keyboard.altgr_text('1', false), Some("\u{200C}")); // ZWNJ
+    assert_eq!(keyboard.altgr_text('.', false), Some(".")); // Latin period
+    assert_eq!(keyboard.altgr_text('1', true), Some("៱")); // Lek Attak 1
+    assert_eq!(keyboard.altgr_text('q', true), Some("᧠"));
+    assert_eq!(keyboard.altgr_text('y', false), None); // empty in NiDA
+                                                       // A resolved glyph composes into the native word like any other key.
+    for ch in ['k', 'a', 'ឝ', '\u{200C}'] {
+        keyboard.process(ch).unwrap();
+    }
+    assert_eq!(keyboard.buffer(), "កាឝ\u{200C}");
+}
+
+#[test]
 fn cham_latin_letters() {
     check(
         "cham",

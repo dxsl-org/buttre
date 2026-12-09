@@ -25,6 +25,7 @@ use super::engine_bridge::{
 use super::ibus_props;
 use super::learning_sync::LearningWiring;
 use super::method_sync;
+use crate::shared::us_keys;
 use buttre_core::state::macros::MacroStore;
 use std::sync::{Arc, Mutex};
 use zbus::zvariant;
@@ -34,9 +35,13 @@ use zbus::{dbus_interface, SignalContext};
 // IBus modifier state bitmask (ibus.h)
 // ============================================================================
 
+const IBUS_SHIFT_MASK: u32 = 0x01;
 const IBUS_CONTROL_MASK: u32 = 0x04;
 const IBUS_MOD1_MASK: u32 = 0x08; // Alt
 const IBUS_SUPER_MASK: u32 = 0x40;
+/// evdev `KEY_RIGHTALT` — IBus keycodes are evdev codes. Held = AltGr, on
+/// a US layout (Alt_R) and on layouts mapping it to ISO_Level3_Shift alike.
+const KEY_RIGHTALT: u32 = 100;
 /// Key-release events carry this bit; engines act on presses only —
 /// processing releases would double every keystroke.
 const IBUS_RELEASE_MASK: u32 = 1 << 30;
@@ -87,6 +92,9 @@ pub struct ButtreEngine {
     /// This engine object's D-Bus path (assigned by the factory), for logs.
     /// `None` in standalone construction (tests).
     path: Option<zvariant::OwnedObjectPath>,
+    /// Right Alt (AltGr) is down — tracked from its own press/release, since
+    /// the modifier state cannot tell it from the left Alt.
+    right_alt_held: bool,
 }
 
 impl ButtreEngine {
@@ -103,6 +111,7 @@ impl ButtreEngine {
             caps: 0,
             applied_no_preedit: false,
             path: None,
+            right_alt_held: false,
         }
     }
 
@@ -137,6 +146,7 @@ impl ButtreEngine {
             caps: 0,
             applied_no_preedit: false,
             path: Some(path),
+            right_alt_held: false,
         }
     }
 
@@ -269,7 +279,7 @@ impl ButtreEngine {
         &mut self,
         #[zbus(signal_context)] ctx: SignalContext<'_>,
         keyval: u32,
-        _keycode: u32,
+        keycode: u32,
         state: u32,
     ) -> bool {
         tracing::debug!(
@@ -279,8 +289,13 @@ impl ButtreEngine {
             state
         );
 
-        // Key releases would double every keystroke — presses only.
-        if state & IBUS_RELEASE_MASK != 0 {
+        // Key releases would double every keystroke — presses only (after
+        // noting whether AltGr went up).
+        let released = state & IBUS_RELEASE_MASK != 0;
+        if keycode == KEY_RIGHTALT {
+            self.right_alt_held = !released;
+        }
+        if released {
             return false;
         }
 
@@ -291,6 +306,20 @@ impl ButtreEngine {
         // Apply a pending preedit-model change (setting toggle or capability
         // update) before processing this key.
         self.sync_use_preedit(&ctx).await;
+
+        // AltGr layer (Khmer NiDA levels 3/4): resolved from the physical key,
+        // since the keyval depends on the OS layout. A key without a glyph
+        // falls through to the ordinary Alt-combo handling below.
+        if self.right_alt_held && state & (IBUS_CONTROL_MASK | IBUS_SUPER_MASK) == 0 {
+            if let Some(key) = us_keys::evdev_us_key(keycode) {
+                let shift = state & IBUS_SHIFT_MASK != 0;
+                let outcome = self.bridge.lock().unwrap().altgr_key(key, shift);
+                if let Some(outcome) = outcome {
+                    self.emit_ops(&ctx, outcome.ops).await;
+                    return true;
+                }
+            }
+        }
 
         // Shortcuts (Ctrl+C, Alt+F4, …) and the bare Ctrl/Alt/Super press that
         // starts one: commit the pending word so it isn't lost, then let the

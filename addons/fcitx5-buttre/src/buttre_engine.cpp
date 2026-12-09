@@ -113,11 +113,34 @@ public:
 
     void keyEvent(const fcitx::InputMethodEntry & /*entry*/,
                   fcitx::KeyEvent &keyEvent) override {
+        /* X keycode of the right Alt key (evdev KEY_RIGHTALT 100 + 8). Held =
+         * AltGr, whether the OS layout maps it to Alt_R or ISO_Level3_Shift;
+         * tracked from its own press/release since the modifier state cannot
+         * tell it from the left Alt. */
+        constexpr int kRightAltKeycode = 108;
+        if (keyEvent.rawKey().code() == kRightAltKeycode) {
+            rightAltHeld_ = !keyEvent.isRelease();
+        }
         if (keyEvent.isRelease() || engine_ == 0) {
             return;
         }
         auto *ic = keyEvent.inputContext();
         refreshMethodFromSharedFile(ic);
+        /* AltGr layer (Khmer NiDA levels 3/4), resolved by the engine from
+         * the physical key. No glyph there → fall through to the ordinary
+         * Alt-combo handling below. */
+        const fcitx::KeyStates noAltGr{fcitx::KeyState::Ctrl, fcitx::KeyState::Super};
+        if (rightAltHeld_ && !keyEvent.rawKey().states().testAny(noAltGr) &&
+            keyEvent.rawKey().code() > 8) {
+            const BtKeyResult altgr = bt_engine_process_altgr(
+                engine_, static_cast<uint32_t>(keyEvent.rawKey().code() - 8),
+                keyEvent.rawKey().states().test(fcitx::KeyState::Shift));
+            if (altgr.handled) {
+                applyResult(ic, altgr);
+                keyEvent.filterAndAccept();
+                return;
+            }
+        }
         /* Ctrl/Alt/Super combos (copy, paste, save, window shortcuts) carry
          * no modifier info through bt_engine_process_keysym (keysym-only
          * ABI), so process_keysym would compose the bare letter and this
@@ -391,6 +414,7 @@ private:
 
     fcitx::Instance *instance_;
     uint64_t engine_ = 0;
+    bool rightAltHeld_ = false;
     std::string method_ = "telex";
     std::filesystem::file_time_type methodMtime_{};
 
