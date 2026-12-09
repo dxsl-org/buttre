@@ -119,6 +119,11 @@ fn segment_mark_based(raw: &[char], opts: &ComposeOpts, allow_nonadjacent: bool)
     let mut transforms: Vec<TransformMark> = Vec::new();
     let mut tones: Vec<char> = Vec::new();
     let mut has_seen_vowel = false;
+    // Inferred non-adjacent marks ("vietej" → "việt") are only safe where the
+    // attestation gate can demote a wrong guess — Vietnamese. Without it
+    // (ethnic keyboards, validator None) "ana" became "ân" and "dad" "đa":
+    // there, a mark must directly follow its target.
+    let nonadjacent_ok = allow_nonadjacent && opts.attest_non_adjacent;
 
     // Pre-scan: count each potentially-doubling char (a/e/o/d).
     // Non-adjacent flexible typing fires ONLY when count == 2 — meaning the
@@ -172,7 +177,7 @@ fn segment_mark_based(raw: &[char], opts: &ComposeOpts, allow_nonadjacent: bool)
             {
                 let base_len = base.chars().count();
                 let non_adjacent = mark_non_adjacent(raw, i, lc, base_len, opts);
-                if allow_nonadjacent || !non_adjacent {
+                if nonadjacent_ok || !non_adjacent {
                     transforms.push(TransformMark {
                         key: ch,
                         base_len_at_typing: base_len,
@@ -226,7 +231,7 @@ fn segment_mark_based(raw: &[char], opts: &ComposeOpts, allow_nonadjacent: bool)
             if count == 2 && vowel_in_base[idx] && legacy_shape_guards_pass {
                 let base_len = base.chars().count();
                 let non_adjacent = mark_non_adjacent(raw, i, lc, base_len, opts);
-                if allow_nonadjacent || !non_adjacent {
+                if nonadjacent_ok || !non_adjacent {
                     transforms.push(TransformMark {
                         key: ch,
                         base_len_at_typing: base_len,
@@ -268,7 +273,7 @@ fn segment_mark_based(raw: &[char], opts: &ComposeOpts, allow_nonadjacent: bool)
         {
             let base_len = base.chars().count();
             let non_adjacent = mark_non_adjacent(raw, i, lc, base_len, opts);
-            if allow_nonadjacent || !non_adjacent {
+            if nonadjacent_ok || !non_adjacent {
                 transforms.push(TransformMark {
                     key: ch,
                     base_len_at_typing: base_len,
@@ -318,7 +323,7 @@ fn segment_mark_based(raw: &[char], opts: &ComposeOpts, allow_nonadjacent: bool)
             // Record base length at time of this mark so transform can pick the right vowel.
             let base_len = base.chars().count();
             let non_adjacent = mark_non_adjacent(raw, i, lc, base_len, opts);
-            if allow_nonadjacent || !non_adjacent {
+            if nonadjacent_ok || !non_adjacent {
                 transforms.push(TransformMark {
                     key: ch,
                     base_len_at_typing: base_len,
@@ -495,7 +500,10 @@ fn mark_non_adjacent(
 /// with which it forms a 2-char transform rule — i.e. genuinely "adjacent"
 /// typing: `aa`/`ee`/`oo`/`dd` doubling, `aw`/`ow`/`uw` (also covers the
 /// `uo`+`w` compound, since its trigger is always immediately preceded by
-/// the compound's final vowel), and VNI `a6`/`u7`/etc.
+/// the compound's final vowel), and VNI `a6`/`u7`/etc. A trigger that stacks
+/// on the previous mark's output is adjacent too: Êđê `owv` → ơ̆ (`ow` → ơ,
+/// then `ơv`); Telex/VNI define no rule keyed on a mark's output, so this
+/// never fires for them.
 ///
 /// Deliberately computed from RAW positions, not from `apply_one_transform`'s
 /// eventual commit index: a tone key or an unrelated letter sitting between
@@ -510,6 +518,9 @@ fn is_adjacent_trigger(raw: &[char], i: usize, trigger_lc: char, opts: &ComposeO
     };
     let prev_lc = prev.to_ascii_lowercase();
     opts.pair_rules.contains_key(&(prev_lc, trigger_lc))
+        || opts.pair_rules.iter().any(|(&(_, mark), &out)| {
+            mark == prev_lc && opts.pair_rules.contains_key(&(out, trigger_lc))
+        })
 }
 
 /// Returns `true` when `base` already contains an earlier occurrence of `vowel`

@@ -213,6 +213,7 @@ assets = [
     ["../../keyboards/muong_tay_nung.toml",                    "usr/share/buttre/keyboards/",           "644"],
     ["../../keyboards/taynguyen.toml",                         "usr/share/buttre/keyboards/",           "644"],
     ["../../keyboards/thai.toml",                              "usr/share/buttre/keyboards/",           "644"],
+    ["../../keyboards/tai_viet.toml",                          "usr/share/buttre/keyboards/",           "644"],
     ["../../README.md",                                        "usr/share/doc/buttre/README",           "644"],
 ]
 
@@ -242,6 +243,7 @@ assets = [
     { source = "../../keyboards/muong_tay_nung.toml",          dest = "/usr/share/buttre/keyboards/muong_tay_nung.toml",        mode = "644" },
     { source = "../../keyboards/taynguyen.toml",               dest = "/usr/share/buttre/keyboards/taynguyen.toml",             mode = "644" },
     { source = "../../keyboards/thai.toml",                    dest = "/usr/share/buttre/keyboards/thai.toml",                  mode = "644" },
+    { source = "../../keyboards/tai_viet.toml",                dest = "/usr/share/buttre/keyboards/tai_viet.toml",              mode = "644" },
     { source = "../../README.md",                              dest = "/usr/share/doc/buttre/README.md",                        mode = "644" },
 ]
 # Refresh the IBus engine cache and icon cache, like the deb's postinst/postrm.

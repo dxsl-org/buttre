@@ -1,97 +1,108 @@
 # Bộ gõ Khmer (Khơ-me) - NiDA Standard
-# Bộ gõ chuẩn NiDA cho tiếng Khmer
-# Mỗi phím map trực tiếp 1 ký tự, dùng Shift cho ký tự khác
-# Gõ theo thứ tự chính tả: phụ âm đầu → nguyên âm → phụ âm cuối
+# Bố cục chuẩn NiDA (National ICT Development Authority, Campuchia), đối chiếu
+# với bố cục xkb `kh(basic)` của Linux. Mỗi phím ra một ký tự; Shift cho lớp thứ hai.
+# Gõ theo thứ tự chính tả: phụ âm đầu → (្ + phụ âm chân) → nguyên âm → dấu.
+#
+# Chưa có: lớp AltGr của NiDA (ឝ ឞ ៜ…, chữ số Lek Attak) và ZWSP trên phím
+# cách — phím cách vẫn là dấu cách thường và kết thúc từ đang gõ.
 
 [metadata]
 id = "khmer"
 name = "Khmer (NiDA)"
 language = "khmer"
 description = "Bộ gõ tiếng Khmer chuẩn NiDA - gõ trực tiếp chữ Khmer"
-version = "1.0.0"
+version = "1.1.0"
 
-# ===== PHỤ ÂM (Consonants) =====
 [transformations]
-# Row 1: Q-P
-"q" = "ឆ"      # CHA
-"w" = "ឹ"      # vowel sign I (short)
-"e" = "េ"      # vowel sign E
-"r" = "រ"      # RO
-"t" = "ត"      # TA
-"y" = "យ"      # YO
-"u" = "ុ"      # vowel sign U
-"i" = "ិ"      # vowel sign I
-"o" = "ោ"      # vowel sign O
-"p" = "ផ"      # PHA
+"`"    = "«"  # LEFT-POINTING DOUBLE ANGLE QUOTATION MARK
+"1"    = "១"  # DIGIT ONE
+"2"    = "២"  # DIGIT TWO
+"3"    = "៣"  # DIGIT THREE
+"4"    = "៤"  # DIGIT FOUR
+"5"    = "៥"  # DIGIT FIVE
+"6"    = "៦"  # DIGIT SIX
+"7"    = "៧"  # DIGIT SEVEN
+"8"    = "៨"  # DIGIT EIGHT
+"9"    = "៩"  # DIGIT NINE
+"0"    = "០"  # DIGIT ZERO
+"-"    = "ឥ"  # INDEPENDENT VOWEL QI
+"="    = "ឲ"  # INDEPENDENT VOWEL QOO TYPE TWO
+"q"    = "ឆ"  # LETTER CHA
+"w"    = "ឹ"  # VOWEL SIGN Y
+"e"    = "េ"  # VOWEL SIGN E
+"r"    = "រ"  # LETTER RO
+"t"    = "ត"  # LETTER TA
+"y"    = "យ"  # LETTER YO
+"u"    = "ុ"  # VOWEL SIGN U
+"i"    = "ិ"  # VOWEL SIGN I
+"o"    = "ោ"  # VOWEL SIGN OO
+"p"    = "ផ"  # LETTER PHA
+"["    = "ៀ"  # VOWEL SIGN IE
+"]"    = "ឪ"  # INDEPENDENT VOWEL QUUV
+"\\"   = "ឮ"  # INDEPENDENT VOWEL LYY
+"a"    = "ា"  # VOWEL SIGN AA
+"s"    = "ស"  # LETTER SA
+"d"    = "ដ"  # LETTER DA
+"f"    = "ថ"  # LETTER THA
+"g"    = "ង"  # LETTER NGO
+"h"    = "ហ"  # LETTER HA
+"j"    = "្"  # SIGN COENG
+"k"    = "ក"  # LETTER KA
+"l"    = "ល"  # LETTER LO
+";"    = "ើ"  # VOWEL SIGN OE
+"'"    = "់"  # SIGN BANTOC
+"z"    = "ឋ"  # LETTER TTHA
+"x"    = "ខ"  # LETTER KHA
+"c"    = "ច"  # LETTER CA
+"v"    = "វ"  # LETTER VO
+"b"    = "ប"  # LETTER BA
+"n"    = "ន"  # LETTER NO
+"m"    = "ម"  # LETTER MO
+","    = "ុំ"  # VOWEL SIGN U + SIGN NIKAHIT
+"."    = "។"  # SIGN KHAN
+"/"    = "៊"  # SIGN TRIISAP
 
-# Row 2: A-L
-"a" = "ា"      # vowel sign AA
-"s" = "ស"      # SA
-"d" = "ដ"      # DA
-"f" = "ថ"      # THA
-"g" = "ង"      # NGO
-"h" = "ហ"      # HA
-"j" = "្"      # COENG (subscript consonant marker)
-"k" = "ក"      # KA
-"l" = "ល"      # LO
-
-# Row 3: Z-M
-"z" = "ឍ"      # THO
-"x" = "ខ"      # KHA
-"c" = "ច"      # CA
-"v" = "វ"      # VO
-"b" = "ប"      # BA
-"n" = "ន"      # NO
-"m" = "ម"      # MO
-
-# Punctuation and special
-";" = "ើ"      # vowel sign OE
-"'" = "់"      # BANTOC (shortens vowel)
-"[" = "ៀ"      # vowel sign IE
-"]" = "ឿ"      # vowel sign UE
-"\\" = "ឮ"     # independent vowel RY
-
-# ===== PHỤ ÂM VỚI SHIFT =====
 [transformations_shift]
-# Row 1: Q-P (Shift)
-"q" = "ឈ"      # CHO
-"w" = "ឺ"      # vowel sign II (long)
-"e" = "ែ"      # vowel sign AE
-"r" = "ឬ"      # independent vowel RU
-"t" = "ទ"      # THO
-"y" = "ួ"      # vowel sign UO
-"u" = "ូ"      # vowel sign UU
-"i" = "ី"      # vowel sign II
-"o" = "ៅ"      # vowel sign AU
-"p" = "ភ"      # PHO
-
-# Row 2: A-L (Shift)  
-"a" = "ឥ"      # independent vowel I
-"s" = "ឝ"      # SSA
-"d" = "ឌ"      # DO
-"f" = "ធ"      # THO
-"g" = "អ"      # QA (glottal stop)
-"h" = "ះ"      # VISARGA
-"j" = "ញ"      # NYO
-"k" = "គ"      # KO
-"l" = "ឡ"      # LA
-
-# Row 3: Z-M (Shift)
-"z" = "ឋ"      # TTHA
-"x" = "ឃ"      # KHO
-"c" = "ជ"      # CO
-"v" = "េះ"    # vowel sign EH (E + VISARGA)
-"b" = "ព"      # PO
-"n" = "ណ"      # NA
-"m" = "ំ"      # NIKAHIT (anusvara)
-
-# Special (Shift)
-";" = "ោះ"    # vowel sign OH
-"'" = "៉"      # MUUSIKATOAN
-"[" = "ឧ"      # independent vowel U
-"]" = "ឪ"      # independent vowel UU
-"\\" = "ឭ"     # independent vowel LY
-
+"`"    = "»"  # RIGHT-POINTING DOUBLE ANGLE QUOTATION MARK
+"2"    = "ៗ"  # SIGN LEK TOO
+"4"    = "៛"  # CURRENCY SYMBOL RIEL
+"6"    = "៍"  # SIGN TOANDAKHIAT
+"7"    = "័"  # SIGN SAMYOK SANNYA
+"8"    = "៏"  # SIGN AHSDA
+"-"    = "៌"  # SIGN ROBAT
+"q"    = "ឈ"  # LETTER CHO
+"w"    = "ឺ"  # VOWEL SIGN YY
+"e"    = "ែ"  # VOWEL SIGN AE
+"r"    = "ឬ"  # INDEPENDENT VOWEL RYY
+"t"    = "ទ"  # LETTER TO
+"y"    = "ួ"  # VOWEL SIGN UA
+"u"    = "ូ"  # VOWEL SIGN UU
+"i"    = "ី"  # VOWEL SIGN II
+"o"    = "ៅ"  # VOWEL SIGN AU
+"p"    = "ភ"  # LETTER PHO
+"["    = "ឿ"  # VOWEL SIGN YA
+"]"    = "ឧ"  # INDEPENDENT VOWEL QU
+"\\"   = "ឭ"  # INDEPENDENT VOWEL LY
+"a"    = "ាំ"  # VOWEL SIGN AA + SIGN NIKAHIT
+"s"    = "ៃ"  # VOWEL SIGN AI
+"d"    = "ឌ"  # LETTER DO
+"f"    = "ធ"  # LETTER THO
+"g"    = "អ"  # LETTER QA
+"h"    = "ះ"  # SIGN REAHMUK
+"j"    = "ញ"  # LETTER NYO
+"k"    = "គ"  # LETTER KO
+"l"    = "ឡ"  # LETTER LA
+";"    = "ោះ"  # VOWEL SIGN OO + SIGN REAHMUK
+"'"    = "៉"  # SIGN MUUSIKATOAN
+"z"    = "ឍ"  # LETTER TTHO
+"x"    = "ឃ"  # LETTER KHO
+"c"    = "ជ"  # LETTER CO
+"v"    = "េះ"  # VOWEL SIGN E + SIGN REAHMUK
+"b"    = "ព"  # LETTER PO
+"n"    = "ណ"  # LETTER NNO
+"m"    = "ំ"  # SIGN NIKAHIT
+","    = "ុះ"  # VOWEL SIGN U + SIGN REAHMUK
+"."    = "៕"  # SIGN BARIYOOSAN
 [tones]
 # Khmer không có thanh điệu theo nghĩa truyền thống
 # Register được xác định bởi class phụ âm (Series 1 vs Series 2)

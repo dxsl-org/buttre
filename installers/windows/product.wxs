@@ -76,6 +76,8 @@
                  Description="buttre Tây Nguyên (Êđê, Bana, Jrai,...)"><ComponentRef Id="Pick_taynguyen" /></Feature>
         <Feature Id="Kb_thai" Title="Thái (Tây Bắc)" Level="1000" AllowAdvertise="no"
                  Description="buttre Thái (Tây Bắc)"><ComponentRef Id="Pick_thai" /></Feature>
+        <Feature Id="Kb_tai_viet" Title="Thái Việt (chữ Thái)" Level="1000" AllowAdvertise="no"
+                 Description="buttre Thái Việt (chữ Thái)"><ComponentRef Id="Pick_tai_viet" /></Feature>
       </Feature>
 
       <Feature Id="LayoutHotkey" Title="Tắt Ctrl+Shift đổi bàn phím của Windows" Level="1"
@@ -187,6 +189,9 @@
             <Component Id="Kb_Thai" Guid="*">
               <File Source="$(var.CargoTargetBinDir)\keyboards\thai.toml" KeyPath="yes" />
             </Component>
+            <Component Id="Kb_TaiViet" Guid="*">
+              <File Source="$(var.CargoTargetBinDir)\keyboards\tai_viet.toml" KeyPath="yes" />
+            </Component>
           </Directory>
 
           <?ifdef IncludeNomDb ?>
@@ -208,6 +213,7 @@
           <Component Id="Pick_muong_tay_nung" Guid="*"><RegistryValue Root="HKLM" Key="Software\buttre\Picked" Name="muong_tay_nung" Type="integer" Value="1" KeyPath="yes" /></Component>
           <Component Id="Pick_taynguyen" Guid="*"><RegistryValue Root="HKLM" Key="Software\buttre\Picked" Name="taynguyen" Type="integer" Value="1" KeyPath="yes" /></Component>
           <Component Id="Pick_thai" Guid="*"><RegistryValue Root="HKLM" Key="Software\buttre\Picked" Name="thai" Type="integer" Value="1" KeyPath="yes" /></Component>
+          <Component Id="Pick_tai_viet" Guid="*"><RegistryValue Root="HKLM" Key="Software\buttre\Picked" Name="tai_viet" Type="integer" Value="1" KeyPath="yes" /></Component>
           <Component Id="Pick_layout_hotkey" Guid="*"><RegistryValue Root="HKLM" Key="Software\buttre\Picked" Name="layout_hotkey" Type="integer" Value="1" KeyPath="yes" /></Component>
         </Directory>
       </Directory>
@@ -221,6 +227,7 @@
       <ComponentRef Id="Kb_MuongTayNung" />
       <ComponentRef Id="Kb_TayNguyen" />
       <ComponentRef Id="Kb_Thai" />
+      <ComponentRef Id="Kb_TaiViet" />
     </ComponentGroup>
 
     <!--
@@ -271,6 +278,7 @@
     <CustomAction Id="Add_muong_tay_nung" FileKey="ButtreExe" ExeCommand="--add-keyboard muong_tay_nung" Execute="deferred" Impersonate="yes" Return="ignore" />
     <CustomAction Id="Add_taynguyen" FileKey="ButtreExe" ExeCommand="--add-keyboard taynguyen" Execute="deferred" Impersonate="yes" Return="ignore" />
     <CustomAction Id="Add_thai" FileKey="ButtreExe" ExeCommand="--add-keyboard thai" Execute="deferred" Impersonate="yes" Return="ignore" />
+    <CustomAction Id="Add_tai_viet" FileKey="ButtreExe" ExeCommand="--add-keyboard tai_viet" Execute="deferred" Impersonate="yes" Return="ignore" />
     <CustomAction Id="DisableLayoutHotkey" FileKey="ButtreExe" ExeCommand="--disable-layout-hotkey" Execute="deferred" Impersonate="yes" Return="ignore" />
 
     <InstallExecuteSequence>
@@ -287,7 +295,8 @@
       <Custom Action="Add_muong_tay_nung" After="Add_khmer">NOT REMOVE AND &amp;Kb_muong_tay_nung=3</Custom>
       <Custom Action="Add_taynguyen" After="Add_muong_tay_nung">NOT REMOVE AND &amp;Kb_taynguyen=3</Custom>
       <Custom Action="Add_thai" After="Add_taynguyen">NOT REMOVE AND &amp;Kb_thai=3</Custom>
-      <Custom Action="DisableLayoutHotkey" After="Add_thai">NOT REMOVE AND &amp;LayoutHotkey=3</Custom>
+      <Custom Action="Add_tai_viet" After="Add_thai">NOT REMOVE AND &amp;Kb_tai_viet=3</Custom>
+      <Custom Action="DisableLayoutHotkey" After="Add_tai_viet">NOT REMOVE AND &amp;LayoutHotkey=3</Custom>
       <!--
         Before the DLL is deleted, so the COM server is still loadable.
 

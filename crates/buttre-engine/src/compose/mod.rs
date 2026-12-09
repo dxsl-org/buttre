@@ -142,6 +142,12 @@ pub struct ComposeOpts {
     /// lookups, which could only ever hit all-lowercase keys.
     pub pair_rules: Arc<HashMap<(char, char), char>>,
 
+    /// Combining mark that follows the replacement char of a pair rule whose
+    /// output has no precomposed form — Êđê `"êv"` → `"ê\u{306}"` (ê̆). Keyed
+    /// like `pair_rules`; the mark is inserted after the transformed vowel by
+    /// `transform::apply_transforms`. Empty for Telex/VNI.
+    pub pair_suffix: Arc<HashMap<(char, char), char>>,
+
     /// ALL-LOWERCASE 1-char rule key → full replacement string
     /// (e.g. `'w'` → `"ư"` in the Telex preset). Same lowercase-key-only
     /// contract as `pair_rules`.
@@ -149,7 +155,9 @@ pub struct ComposeOpts {
 
     /// Keys that act as standalone transform modifiers (Telex `w`, VNI
     /// digits): second char of a 2-char rule or sole char of a 1-char rule
-    /// (any case, lowercased), minus tone keys, vowels, and `'d'`.
+    /// (any case, lowercased), minus tone keys, `'d'`, and vowels that double
+    /// (`a`/`e`/`o` — base letters first, marks only via doubling). A vowel
+    /// with no doubling rule stays a modifier (Cham Latin `"ny"` → ñ).
     /// Precomputed form of the old per-keystroke `is_standalone_transform_key`
     /// scan over every rule key.
     pub standalone_keys: Arc<HashSet<char>>,
@@ -254,16 +262,21 @@ impl ComposeOpts {
         // replace always queried lowercased keys, so uppercase preset
         // variants ("AA"→"Â") were unreachable through them by construction.
         let mut pair_rules: HashMap<(char, char), char> = HashMap::new();
+        let mut pair_suffix: HashMap<(char, char), char> = HashMap::new();
         let mut single_rules: HashMap<char, String> = HashMap::new();
-        let mut standalone_keys: HashSet<char> = HashSet::new();
+        let mut modifiers: HashSet<char> = HashSet::new();
         for (k, v) in &config.transform_rules {
             let kl: Vec<char> = k.to_lowercase().chars().collect();
             let is_lowercase_key = !k.chars().any(char::is_uppercase);
             let modifier = match kl.as_slice() {
                 [a, b] => {
                     if is_lowercase_key {
-                        if let Some(first) = v.chars().next() {
+                        let mut out = v.chars();
+                        if let Some(first) = out.next() {
                             pair_rules.insert((*a, *b), first);
+                        }
+                        if let Some(mark) = out.next() {
+                            pair_suffix.insert((*a, *b), mark);
                         }
                     }
                     Some(*b)
@@ -276,15 +289,16 @@ impl ComposeOpts {
                 }
                 _ => None,
             };
-            if let Some(c) = modifier {
-                if !config.tone_map.contains_key(&c)
-                    && !crate::vowel::cluster::is_vowel(c)
-                    && c != 'd'
-                {
-                    standalone_keys.insert(c);
-                }
-            }
+            modifiers.extend(modifier);
         }
+        let standalone_keys: HashSet<char> = modifiers
+            .into_iter()
+            .filter(|c| {
+                !config.tone_map.contains_key(c)
+                    && *c != 'd'
+                    && !(crate::vowel::cluster::is_vowel(*c) && pair_rules.contains_key(&(*c, *c)))
+            })
+            .collect();
 
         Self {
             transform_rules: Arc::new(config.transform_rules.clone()),
@@ -295,6 +309,7 @@ impl ComposeOpts {
             tone_enabled: !config.tone_map.is_empty(),
             transform_trigger_chars: Arc::new(transform_trigger_chars),
             pair_rules: Arc::new(pair_rules),
+            pair_suffix: Arc::new(pair_suffix),
             single_rules: Arc::new(single_rules),
             standalone_keys: Arc::new(standalone_keys),
             attest_non_adjacent,

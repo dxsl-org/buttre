@@ -44,13 +44,22 @@ pub fn apply_transforms(
 ) -> (String, Vec<AppliedMark>) {
     let mut result = base.to_string();
     let mut applied = Vec::new();
+    // Combining marks of rules like "êv" → "ê̆", as (char index, mark). They
+    // are inserted only after every mark has run: each mark's
+    // `base_len_at_typing` indexes the string WITHOUT them.
+    let mut suffixes: Vec<(usize, char)> = Vec::new();
     for (idx, tm) in transforms.iter().enumerate() {
         // Remaining marks (for the compound-suppression check) are passed as
         // a borrowed sub-slice — no per-mark Vec<char>.
         let remaining = &transforms[idx + 1..];
         let new = apply_one_transform(&result, tm.key, tm.base_len_at_typing, remaining, opts);
-        if let Some(new_result) = new {
+        if let Some((new_result, suffix)) = new {
             result = new_result;
+            if let Some(at) = suffix {
+                // A later mark re-transforming the same vowel replaces it.
+                suffixes.retain(|&(i, _)| i != at.0);
+                suffixes.push(at);
+            }
             applied.push(AppliedMark {
                 key: tm.key,
                 raw_pos: tm.raw_pos,
@@ -59,6 +68,14 @@ pub fn apply_transforms(
         } else {
             result.push(tm.key);
         }
+    }
+    if !suffixes.is_empty() {
+        let mut chars: Vec<char> = result.chars().collect();
+        suffixes.sort_unstable_by(|a, b| b.0.cmp(&a.0));
+        for (i, mark) in suffixes {
+            chars.insert(i + 1, mark);
+        }
+        result = chars.into_iter().collect();
     }
     (result, applied)
 }
@@ -71,13 +88,17 @@ pub fn apply_transforms(
 /// The mark targets the rightmost matching vowel in `result[..base_len_at_typing]`.
 ///
 /// `remaining`: later marks (for compound-suppression decision).
+///
+/// Returns the new text plus, for a rule with a combining mark
+/// ([`ComposeOpts::pair_suffix`]), the index of the transformed char and
+/// the mark to insert after it.
 fn apply_one_transform(
     result: &str,
     mark: char,
     base_len_at_typing: usize,
     remaining: &[TransformMark],
     opts: &ComposeOpts,
-) -> Option<String> {
+) -> Option<(String, Option<(usize, char)>)> {
     let mark_lc = mark.to_ascii_lowercase();
     let mut chars: Vec<char> = result.chars().collect();
 
@@ -110,7 +131,7 @@ fn apply_one_transform(
                 } else {
                     chars[pos + 1] = preserve_case(o_ch, 'ơ');
                 }
-                return Some(chars.into_iter().collect());
+                return Some((chars.into_iter().collect(), None));
             }
         }
     }
@@ -141,7 +162,7 @@ fn apply_one_transform(
         {
             let prefix = preserve_case(mark, first);
             let rest: String = chars.into_iter().collect();
-            return Some(format!("{prefix}{rest}"));
+            return Some((format!("{prefix}{rest}"), None));
         }
 
         // Sub-case 2: Forward scan for a vowel + mark 2-char rule.
@@ -150,7 +171,8 @@ fn apply_one_transform(
             let ch_lc = normalize_vowel(ch);
             if let Some(&new_char) = opts.pair_rules.get(&(ch_lc, mark_lc)) {
                 chars[i] = preserve_case(ch, new_char);
-                return Some(chars.into_iter().collect());
+                let suffix = opts.pair_suffix.get(&(ch_lc, mark_lc)).map(|&m| (i, m));
+                return Some((chars.into_iter().collect(), suffix));
             }
         }
         return None;
@@ -162,7 +184,7 @@ fn apply_one_transform(
     // (valid nucleus "ưu") while the rightmost gives "luư" (invalid "uư").
     // Save the first (rightmost) candidate as a fallback in case validation
     // cannot resolve the ambiguity (unknown/partial buffer).
-    let mut first_candidate: Option<String> = None;
+    let mut first_candidate: Option<(String, Option<(usize, char)>)> = None;
 
     for i in (0..search_end).rev() {
         let ch = chars[i];
@@ -174,11 +196,12 @@ fn apply_one_transform(
             chars[i] = preserve_case(ch, new_char);
             let candidate_str: String = chars.iter().collect();
             chars[i] = ch;
+            let suffix = opts.pair_suffix.get(&(ch_lc, mark_lc)).map(|&m| (i, m));
             if is_valid_syllable(&candidate_str) {
-                return Some(candidate_str);
+                return Some((candidate_str, suffix));
             }
             if first_candidate.is_none() {
-                first_candidate = Some(candidate_str);
+                first_candidate = Some((candidate_str, suffix));
             }
         }
 
@@ -199,7 +222,7 @@ fn apply_one_transform(
                 .iter()
                 .any(|(&(_, m), &out)| m == mark_lc && out == ch_lc)
         {
-            return Some(result.to_string());
+            return Some((result.to_string(), None));
         }
     }
 
@@ -230,7 +253,7 @@ fn apply_one_transform(
             {
                 chars[pos + 1] = preserve_case(chars[pos + 1], 'ơ');
             }
-            return Some(chars.into_iter().collect());
+            return Some((chars.into_iter().collect(), None));
         }
     }
 

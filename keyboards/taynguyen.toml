@@ -1,46 +1,47 @@
 # Bộ gõ Dân tộc Tây Nguyên
 # Dành cho tiếng các dân tộc Tây Nguyên: Êđê, Bana, Jrai, Koho, Xơ-đăng,...
-# Sử dụng hệ thống Telex tương tự tiếng Việt
+# Gõ kiểu Telex, KHÔNG có thanh điệu (s/f/r/x/j là chữ cái thường).
+#
+# Cách gõ (chữ hoa: gõ Shift như Telex):
+#   aa â   ee ê   oo ô   aw ă   ow ơ   uw ư   dd đ
+#   bb ƀ   cc č   nn ñ
+#   Dấu trăng (phím v, gõ ngay sau nguyên âm):
+#     ev ĕ   iv ĭ   ov ŏ   uv ŭ        (ew ĕ vẫn dùng được)
+#     eev ê̆   oov ô̆   owv ơ̆   uwv ư̆   (dấu trăng chồng lên ê ô ơ ư)
+# Dấu biến đổi chỉ ăn khi gõ liền sau chữ nó sửa ("ana" giữ nguyên).
 
 [metadata]
 id = "taynguyen"
 name = "Tây Nguyên (Êđê, Bana, Jrai,...)"
 language = "vietnamese"
 description = "Bộ gõ tiếng các dân tộc Tây Nguyên - dành cho người Êđê, Bana, Jrai, Koho, Xơ-đăng,..."
-version = "1.0.0"
+version = "1.1.0"
 
 [transformations]
-# Nguyên âm đôi
 "aa" = "â"
 "ee" = "ê"
 "oo" = "ô"
-
-# Phụ âm đặc biệt
-"dd" = "đ"
-
-# Dấu breve/horn (phím w)
 "aw" = "ă"
 "ow" = "ơ"
 "uw" = "ư"
+"dd" = "đ"
 
-# Biến thể in hoa
-"AA" = "Â"
-"EE" = "Ê"
-"OO" = "Ô"
-"DD" = "Đ"
-"Dd" = "Đ"
-"AW" = "Ă"
-"Aw" = "Ă"
-"OW" = "Ơ"
-"Ow" = "Ơ"
-"UW" = "Ư"
-"Uw" = "Ư"
+# Phụ âm riêng
+"bb" = "ƀ"
+"cc" = "č"
+"nn" = "ñ"
 
-# Các ngôn ngữ Tây Nguyên có thêm một số nguyên âm đặc biệt
-# Êđê: ĕ (e breve)
+# Dấu trăng
 "ew" = "ĕ"
-"EW" = "Ĕ"
-"Ew" = "Ĕ"
+"ev" = "ĕ"
+"iv" = "ĭ"
+"ov" = "ŏ"
+"uv" = "ŭ"
+# Không có ký tự dựng sẵn: nguyên âm + dấu trăng kết hợp U+0306
+"êv" = "ê̆"
+"ôv" = "ô̆"
+"ơv" = "ơ̆"
+"ưv" = "ư̆"
 
 [tones]
 # Êđê, Jrai, Bahnar, Koho, Xơ-đăng… không có thanh điệu: s/f/r/x/j là

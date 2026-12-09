@@ -241,6 +241,7 @@ language = \"cja\"
             "muong_tay_nung",
             "taynguyen",
             "thai",
+            "tai_viet",
         ];
         let symbols: std::collections::HashSet<String> =
             stems.iter().map(|s| custom_symbol(s)).collect();

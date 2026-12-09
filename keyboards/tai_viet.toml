@@ -1,0 +1,120 @@
+# Bộ gõ chữ Thái Việt (Tai Viet / Tai Dam, Tai Dón)
+# Theo bố cục "Tai Dam (SIL)" của SIL International (Keyman, MIT, dùng từ 2007):
+# https://keyman.com/keyboards/sil_tai_dam — mỗi chữ Thái nằm trên phím chữ
+# Latin gần âm nhất. Unicode block U+AA80–U+AADF, mã hoá theo THỨ TỰ HIỂN THỊ:
+# nguyên âm đứng trước phụ âm (ꪵ e, ꪶ o, ꪹ, ꪻ, ꪼ) được gõ trước.
+#
+# CÁCH GÕ:
+# - Phím thường: phụ âm thấp (low); Shift + phím: phụ âm cao (high)
+# - Gõ đúp: kk ꪂ, cc ꪌ, pp ꪞ, gg ꪆ (g một lần là ꪈ ngo), rr ꪦ (r một lần là mai ek)
+#   (có Shift: KK, CC, PP, GG, RR ra phụ âm cao)
+# - Nguyên âm: a ꪱ  A ꪰ  i ꪲ  I ꪸ  u ꪴ  U ꪳ  e ꪵ  E ꪹ  o ꪶ  O ꪺ  y ꪼ  Y ꪻ
+#   [ ꪷ (mai khit)   ] ꪽ (an)   { ꪾ (am)
+# - Dấu thanh: r mai ek, R mai tho, ! mai nueng, @ mai song
+# - Ký hiệu: ` ꫜ  ~ ꫛ  } ꫝ  < ꫞  > ꫟
+# Khác bản SIL: không có chuỗi thoát | (dấu ! @ < > Latin) và ( + ) ra ◌.
+
+[metadata]
+id = "tai_viet"
+name = "Thái Việt (chữ Thái)"
+language = "tai_viet"
+description = "Bộ gõ chữ Thái Việt (Tai Viet) theo bố cục Tai Dam (SIL)"
+version = "1.0.0"
+
+[transformations]
+# Phụ âm thấp
+"k" = "ꪀ"      # LOW KO
+"kk" = "ꪂ"     # LOW KHO
+"x" = "ꪄ"      # LOW KHHO
+"g" = "ꪈ"      # LOW NGO
+"gg" = "ꪆ"     # LOW GO
+"c" = "ꪊ"      # LOW CO
+"cc" = "ꪌ"     # LOW CHO
+"s" = "ꪎ"      # LOW SO
+"w" = "ꪐ"      # LOW NYO
+"d" = "ꪒ"      # LOW DO
+"t" = "ꪔ"      # LOW TO
+"q" = "ꪖ"      # LOW THO
+"n" = "ꪘ"      # LOW NO
+"b" = "ꪚ"      # LOW BO
+"p" = "ꪜ"      # LOW PO
+"pp" = "ꪞ"     # LOW PHO
+"f" = "ꪠ"      # LOW FO
+"m" = "ꪢ"      # LOW MO
+"j" = "ꪤ"      # LOW YO
+"rr" = "ꪦ"     # LOW RO
+"l" = "ꪨ"      # LOW LO
+"v" = "ꪪ"      # LOW VO
+"h" = "ꪬ"      # LOW HO
+"z" = "ꪮ"      # LOW O
+# Phụ âm cao gõ đúp (cặp chữ hoa)
+"KK" = "ꪃ"     # HIGH KHO
+"GG" = "ꪇ"     # HIGH GO
+"CC" = "ꪍ"     # HIGH CHO
+"PP" = "ꪟ"     # HIGH PHO
+"RR" = "ꪧ"     # HIGH RO
+
+# Nguyên âm
+"a" = "ꪱ"      # VOWEL AA
+"i" = "ꪲ"      # VOWEL I
+"u" = "ꪴ"      # VOWEL U
+"e" = "ꪵ"      # VOWEL E (đứng trước)
+"o" = "ꪶ"      # VOWEL O (đứng trước)
+"y" = "ꪼ"      # VOWEL AY (đứng trước)
+"[" = "ꪷ"      # MAI KHIT
+"]" = "ꪽ"      # VOWEL AN
+
+# Dấu thanh, ký hiệu
+"r" = "꪿"      # TONE MAI EK
+"`" = "ꫜ"      # SYMBOL NUENG
+
+[transformations_shift]
+# Phụ âm cao
+"k" = "ꪁ"      # HIGH KO
+"x" = "ꪅ"      # HIGH KHHO
+"g" = "ꪉ"      # HIGH NGO
+"c" = "ꪋ"      # HIGH CO
+"s" = "ꪏ"      # HIGH SO
+"w" = "ꪑ"      # HIGH NYO
+"d" = "ꪓ"      # HIGH DO
+"t" = "ꪕ"      # HIGH TO
+"q" = "ꪗ"      # HIGH THO
+"n" = "ꪙ"      # HIGH NO
+"b" = "ꪛ"      # HIGH BO
+"p" = "ꪝ"      # HIGH PO
+"f" = "ꪡ"      # HIGH FO
+"m" = "ꪣ"      # HIGH MO
+"j" = "ꪥ"      # HIGH YO
+"l" = "ꪩ"      # HIGH LO
+"v" = "ꪫ"      # HIGH VO
+"h" = "ꪭ"      # HIGH HO
+"z" = "ꪯ"      # HIGH O
+
+# Nguyên âm
+"a" = "ꪰ"      # MAI KANG
+"i" = "ꪸ"      # VOWEL IA
+"u" = "ꪳ"      # VOWEL UE
+"e" = "ꪹ"      # VOWEL UEA (đứng trước)
+"o" = "ꪺ"      # VOWEL UA
+"y" = "ꪻ"      # VOWEL AUE (đứng trước)
+"[" = "ꪾ"      # VOWEL AM
+
+# Dấu thanh
+"r" = "꫁"      # TONE MAI THO
+"1" = "ꫀ"      # TONE MAI NUENG
+"2" = "ꫂ"      # TONE MAI SONG
+
+# Ký hiệu
+"`" = "ꫛ"      # SYMBOL KON
+"]" = "ꫝ"      # SYMBOL SAM
+"," = "꫞"      # SYMBOL HO HOI
+"." = "꫟"      # SYMBOL KOI KOI
+
+[tones]
+# Dấu thanh là ký tự riêng, không phải phím thanh kiểu Telex
+
+[rules]
+tone_position = "modern"
+validate_syllables = false
+unicode_form = "nfc"
+native_script_mode = true

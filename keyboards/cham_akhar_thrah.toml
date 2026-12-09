@@ -1,97 +1,138 @@
 # Bộ gõ Chăm Akhar Thrah (Chữ Chăm bản địa)
-# Theo chuẩn Chamkey - gõ trực tiếp, Shift cho phụ âm aspirated
-# Unicode block: U+AA00–U+AA5F (Eastern Cham)
-# 
+# Theo Chamkey — Văn Ngọc Sang và cộng sự, "Designing Cham Font Unicode Standard
+# and Cham Keyboard", IJET 7(2.29), 2018 (ĐH Tây Nguyên; 16 chuyên gia đồng thuận).
+# Unicode block: U+AA00–U+AA5F (Eastern Cham).
+#
 # CÁCH GÕ:
-# - Phím thường: phụ âm/nguyên âm cơ bản
-# - Shift + phím: phụ âm aspirated (kh, gh, th, dh, ph, bh)
-# - Gõ 2 lần: phụ âm cuối (akhar matai)
+# - Phím thường / Shift: cặp phụ âm thường / bật hơi (k ꨆ, K ꨇ…), cặp âm mũi
+#   ɨ / a (m ꨟ, M ꨠ; n ꨗ, N ꨘ; z ꨐ, Z ꨑ; q ꨊ, Q ꨋ)
+# - Gõ 2 lần: phụ âm cuối (kk ꩀ, gg/ww ꩁ, qq ꩂ, cc ꩄ, tt ꩅ, nn ꩆ, pp ꩇ,
+#   yy ꩈ, rr ꩉ, ll ꩊ, xx ꩋ); zz ꨒ, nd ꨙ, mb ꨡ
+# - Âm a đi kèm phụ âm KHÔNG cần gõ; phím a ra nguyên âm độc lập ꨀ (đầu từ).
+# - Dấu nguyên âm: Shift+1 ꨩ, Shift+3 ꨪ, Shift+4 ꨫ, Shift+6 ꨬ, Shift+7 ꨮ, = ꨱ
+#
+# Khác Chamkey gốc:
+# - Bỏ các ký tự Chamkey đặt vào mã Unicode chưa cấp (U+AA37–AA3D: Shift+2,
+#   Shift+5, Shift+8, Shift+-, Shift+=) và dấu định vị U+AA3D.
+# - Bổ sung phần bài báo không ghi: Shift+U ꨭ, Shift+O ꨯ, Shift+I ꨰ, Shift+E ꨲ;
+#   phụ âm giữa Shift+Y ꨳ, Shift+R ꨴ, Shift+L ꨵ, Shift+W ꨶ (như SIL Eastern Cham).
+# - Chamkey ghi "." cho cả ꩌ và ꩞: ở đây "." ꩌ (phụ âm cuối m, rất hay dùng),
+#   "," ꩝, Shift+. ꩞, ` ꩜, ~ ꩟.
 
 [metadata]
 id = "cham_akhar_thrah"
 name = "Chăm (Akhar Thrah)"
 language = "cham"
-description = "Bộ gõ chữ Chăm Akhar Thrah theo chuẩn Chamkey - Shift cho phụ âm aspirated"
-version = "1.0.0"
+description = "Bộ gõ chữ Chăm Akhar Thrah theo chuẩn Chamkey"
+version = "2.0.0"
 
-# ===== PHỤ ÂM ĐẦU (Initial Consonants) =====
 [transformations]
-# Phụ âm cơ bản - gõ trực tiếp (không conflict)
-"k" = "ꨆ"      # KA
-"g" = "ꨈ"      # GA  
-"c" = "ꨌ"      # CA
-"j" = "ꨎ"      # JA
-"t" = "ꨓ"      # TA
-"d" = "ꨕ"      # DA
-"n" = "ꨘ"      # NA
-"p" = "ꨚ"      # PA
-"b" = "ꨝ"      # BA
-"m" = "ꨠ"      # MA
-"y" = "ꨢ"      # YA
-"r" = "ꨣ"      # RA
-"l" = "ꨤ"      # LA
-"w" = "ꨥ"      # WA
-"s" = "ꨧ"      # SA
-"h" = "ꨨ"      # HA
-
-# Phụ âm đặc biệt
-"q" = "ꨋ"      # NGA (dùng Q thay vì ng)
-"x" = "ꨑ"      # NYA (dùng X thay vì ny)
-
-# ===== NGUYÊN ÂM (Vowels) =====
+# ===== NGUYÊN ÂM ĐỘC LẬP =====
 "a" = "ꨀ"      # A
-"i" = "ꨁ"      # I  
+"i" = "ꨁ"      # I
 "u" = "ꨂ"      # U
 "e" = "ꨃ"      # E
 "o" = "ꨅ"      # O
 
+# ===== PHỤ ÂM =====
+"k" = "ꨆ"      # KA
+"g" = "ꨈ"      # GA
+"q" = "ꨊ"      # NGUE (ng, âm mũi ɨ)
+"c" = "ꨌ"      # CHA
+"j" = "ꨎ"      # JA
+"z" = "ꨐ"      # NHUE (ny, âm mũi ɨ)
+"zz" = "ꨒ"     # NHJA
+"t" = "ꨓ"      # TA
+"d" = "ꨕ"      # DA
+"n" = "ꨗ"      # NUE (âm mũi ɨ)
+"nd" = "ꨙ"     # DDA
+"p" = "ꨚ"      # PA
+"f" = "ꨜ"      # PHA
+"b" = "ꨝ"      # BA
+"m" = "ꨟ"      # MUE (âm mũi ɨ)
+"mb" = "ꨡ"     # BBA
+"mm" = "ꨡ"     # BBA
+"y" = "ꨢ"      # YA
+"r" = "ꨣ"      # RA
+"l" = "ꨤ"      # LA
+"w" = "ꨥ"      # VA
+"v" = "ꨥ"      # VA
+"x" = "ꨦ"      # SSA
+"s" = "ꨧ"      # SA
+"h" = "ꨨ"      # HA
+
 # ===== PHỤ ÂM CUỐI (Akhar Matai) - Gõ 2 lần =====
-# Unicode không có phụ âm cuối J nên không có "jj".
-"kk" = "ꩀ"     # final KA
-"gg" = "ꩁ"     # final GA
-"qq" = "ꩂ"     # final NGA
-"cc" = "ꩄ"     # final CHA
-"tt" = "ꩅ"     # final TA
-"nn" = "ꩆ"     # final NA
-"pp" = "ꩇ"     # final PA
-"yy" = "ꩈ"     # final YA
-"rr" = "ꩉ"     # final RA
-"ll" = "ꩊ"     # final LA
-"ss" = "ꩋ"     # final SSA
-"mm" = "ꩌ"     # final MA (consonant sign)
-"hh" = "ꩍ"     # final HA (consonant sign)
+"kk" = "ꩀ"     # final K
+"gg" = "ꩁ"     # final G (Chamkey: wa matai)
+"ww" = "ꩁ"     # final G (Chamkey: wa matai)
+"qq" = "ꩂ"     # final NG
+"cc" = "ꩄ"     # final CH
+"tt" = "ꩅ"     # final T
+"nn" = "ꩆ"     # final N
+"pp" = "ꩇ"     # final P
+"yy" = "ꩈ"     # final Y
+"rr" = "ꩉ"     # final R
+"ll" = "ꩊ"     # final L
+"xx" = "ꩋ"     # final SS
+"." = "ꩌ"      # consonant sign final M
+"-" = "ꩃ"      # consonant sign final NG
 
-# ===== SỐ (Numbers) =====
-"0" = "꩐"      # digit 0
-"1" = "꩑"      # digit 1
-"2" = "꩒"      # digit 2
-"3" = "꩓"      # digit 3
-"4" = "꩔"      # digit 4
-"5" = "꩕"      # digit 5
-"6" = "꩖"      # digit 6
-"7" = "꩗"      # digit 7
-"8" = "꩘"      # digit 8
-"9" = "꩙"      # digit 9
+# ===== DẤU NGUYÊN ÂM =====
+"=" = "ꨱ"      # vowel sign AU
 
-# ===== PHỤ ÂM ASPIRATED với SHIFT =====
+# ===== DẤU CÂU =====
+"`" = "꩜"      # SPIRAL
+"," = "꩝"      # DANDA
+
+# ===== SỐ =====
+"0" = "꩐"
+"1" = "꩑"
+"2" = "꩒"
+"3" = "꩓"
+"4" = "꩔"
+"5" = "꩕"
+"6" = "꩖"
+"7" = "꩗"
+"8" = "꩘"
+"9" = "꩙"
+
 [transformations_shift]
-"k" = "ꨇ"      # KHA (Shift+K)
-"g" = "ꨉ"      # GHA (Shift+G)
-"c" = "ꨍ"      # CHA (Shift+C)
-"j" = "ꨏ"      # JHA (Shift+J)
-"t" = "ꨔ"      # THA (Shift+T)
-"d" = "ꨖ"      # DHA (Shift+D)
-"p" = "ꨜ"      # PHA (Shift+P)
-"b" = "ꨞ"      # BHA (Shift+B)
+"a" = "ꨄ"      # AI
+"k" = "ꨇ"      # KHA
+"g" = "ꨉ"      # GHA
+"q" = "ꨋ"      # NGA (âm mũi a)
+"c" = "ꨍ"      # CHHA
+"j" = "ꨏ"      # JHA
+"z" = "ꨑ"      # NHA (âm mũi a)
+"t" = "ꨔ"      # THA
+"d" = "ꨖ"      # DHA
+"n" = "ꨘ"      # NA (âm mũi a)
+"p" = "ꨛ"      # PPA
+"b" = "ꨞ"      # BHA
+"m" = "ꨠ"      # MA (âm mũi a)
+"h" = "ꩍ"      # consonant sign final H
 
-# Nguyên âm với Shift
-"a" = "ꨄ"      # AI (Shift+A)
+# Dấu nguyên âm (Chamkey)
+"1" = "ꨩ"      # vowel sign AA
+"3" = "ꨪ"      # vowel sign I
+"4" = "ꨫ"      # vowel sign II
+"6" = "ꨬ"      # vowel sign EI
+"7" = "ꨮ"      # vowel sign OE
+# Dấu nguyên âm bổ sung
+"u" = "ꨭ"      # vowel sign U
+"o" = "ꨯ"      # vowel sign O
+"i" = "ꨰ"      # vowel sign AI
+"e" = "ꨲ"      # vowel sign UE
 
-# Nguyên âm phụ thuộc (dependent vowels)
-"i" = "ꨪ"      # vowel sign I (Shift+I)
-"u" = "ꨭ"      # vowel sign U (Shift+U)
-"e" = "ꨬ"      # vowel sign EI (Shift+E)
-"o" = "ꨯ"      # vowel sign O (Shift+O)
+# Phụ âm giữa
+"y" = "ꨳ"      # consonant sign YA
+"r" = "ꨴ"      # consonant sign RA
+"l" = "ꨵ"      # consonant sign LA
+"w" = "ꨶ"      # consonant sign WA
+
+# Dấu câu
+"." = "꩞"      # DOUBLE DANDA
+"`" = "꩟"      # TRIPLE DANDA
 
 [tones]
 # Chăm không có thanh điệu

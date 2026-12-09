@@ -11,14 +11,15 @@
 
 ### P1 — thiếu chữ / sai bố cục
 
-- [ ] 5. Khmer lệch NiDA (đối chiếu xkb `kh`): `z`/`Z` đảo (đúng ឋ/ឍ), `]`=ឪ, `{`=ឿ, `}`=ឧ, Shift+A=ាំ, Shift+S=ៃ. Thiếu ៊ ។ ៗ ៛ ឥ ឲ ៍ ័ ៏ ុំ ុះ, chữ số ០–៩, ZWSP tách từ.
-- [ ] 6. Tây Nguyên: ~~phím thanh Telex nuốt phụ âm cuối~~ — đã bỏ `[tones]` (Êđê/Jrai/Bahnar không có thanh điệu; `kar`, `Bahnar` giữ nguyên). Còn thiếu ƀ č ñ ĭ ŏ ŭ và ê̆ ô̆ ơ̆ ư̆ (dấu trăng kết hợp U+0306) — cần chọn phím dấu trăng.
-- [ ] 7. Mường/Tày/Nùng: ƀ là chữ Tây Nguyên, không phải Tày–Nùng → chuyển sang `taynguyen.toml`.
-- [ ] 8. Thái: `thai.toml` chỉ là bản sao Telex; chưa có bộ gõ chữ Thái Việt (Tai Viet U+AA80–AADF, thứ tự hiển thị).
-- [ ] 9. Chăm Latinh: `ny`→ñ không bao giờ chạy; thiếu ĕ ĭ ŏ ŭ.
-- [ ] 10. Chăm Akhar Thrah (cần người bản ngữ duyệt): `a` sau phụ âm chèn nguyên âm độc lập ꨀ (`kak`→ꨆꨀꨆ) thay vì âm a sẵn có/dấu ꨩ; thiếu ꨰ ꨱ ꨲ, phụ âm giữa U+AA33–AA36, dấu câu ꩜ ꩝ ꩞ ꩟.
+- [x] 5. Khmer lệch NiDA (đối chiếu xkb `kh`): `z`/`Z` đảo (đúng ឋ/ឍ), `]`=ឪ, `{`=ឿ, `}`=ឧ, Shift+A=ាំ, Shift+S=ៃ. Thiếu ៊ ។ ៗ ៛ ឥ ឲ ៍ ័ ៏ ុំ ុះ, chữ số ០–៩. → `khmer.toml` sinh lại từ xkb `kh(basic)` (lớp thường + Shift).
+  - Giữ phím cách là dấu cách thường (quyết định 2026-12-09). NiDA (xkb `kh`) cho cách = ZWSP, Shift+cách = dấu cách; làm theo cần sửa engine để phím cách vẫn kết thúc từ. Lớp AltGr (ឝ ឞ…, chữ số Lek Attak) chưa làm — engine chưa nhận AltGr.
+- [x] 6. Tây Nguyên: bỏ `[tones]` (Êđê/Jrai/Bahnar không có thanh điệu). Thêm `bb` ƀ, `cc` č, `nn` ñ; phím dấu trăng `v`: `ev` ĕ, `iv` ĭ, `ov` ŏ, `uv` ŭ, `eev` ê̆, `oov` ô̆, `owv` ơ̆, `uwv` ư̆ (engine hỗ trợ luật ra nguyên âm + dấu kết hợp U+0306). Dấu chỉ ăn khi gõ liền sau chữ (trước đó `ana`→`ân`, `dad`→`đa` khi tắt kiểm chính tả).
+- [x] 7. Mường/Tày/Nùng: bỏ `bb`→ƀ (chữ Tây Nguyên, đã có trong `taynguyen.toml`).
+- [x] 8. Thái: thêm bộ gõ chữ Thái Việt `tai_viet.toml` theo bố cục "Tai Dam (SIL)" của SIL (Keyman, MIT, 2007): chữ thường = phụ âm thấp, Shift = cao, gõ đúp ra phụ âm bật hơi. `thai.toml` giữ là Telex cho chữ Thái Latinh.
+- [x] 9. Chăm Latinh: `ny`→ñ chạy (engine cho nguyên âm không gấp đôi như `y` làm phím biến đổi); thêm `ev` ĕ, `iv` ĭ, `ov` ŏ, `uv` ŭ.
+- [x] 10. Chăm Akhar Thrah: viết lại theo Chamkey (Văn Ngọc Sang và cs., IJET 2018) — cặp âm mũi m ꨟ/M ꨠ, n ꨗ/N ꨘ…, phụ âm cuối gõ đúp, dấu nguyên âm Shift+số; bỏ các mã Chamkey đặt ngoài Unicode (U+AA37–AA3D), bổ sung ꨭ ꨯ ꨰ ꨲ và phụ âm giữa (Shift+Y/R/L/W như SIL Eastern Cham). Phím `a` ra ꨀ là đúng: cả Chamkey lẫn SIL đều không gõ âm a đi kèm phụ âm.
 
 ### P2
 
 - [x] 11. Không có test nào cho `keyboards/*.toml` → thêm golden test từ mẫu cho từng bộ gõ.
-- [ ] 12. Hiệu năng: không cần làm — đo bản release 0.5–0.9 µs/phím kể cả từ 800 phím.
+- [x] 12. Hiệu năng: không cần làm — đo bản release 0.5–0.9 µs/phím kể cả từ 800 phím.

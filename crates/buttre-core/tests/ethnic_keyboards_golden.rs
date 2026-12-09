@@ -79,15 +79,32 @@ fn taynguyen_composes_non_vietnamese_syllables() {
             ("bix", "bix"),
             ("Bahnar", "Bahnar"),
             ("hjans", "hjans"),
+            // Letters of the Êđê/Jrai/Bahnar alphabets.
+            ("bbuon", "ƀuon"),
+            ("ccar", "čar"),
+            ("nnu", "ñu"),
+            ("iv", "ĭ"),
+            ("hovk", "hŏk"),
+            ("muvn", "mŭn"),
+            ("eev", "ê\u{306}"),
+            ("oov", "ô\u{306}"),
+            ("owv", "ơ\u{306}"),
+            ("uwvn", "ư\u{306}n"),
+            ("Eev", "Ê\u{306}"),
+            // A mark applies only directly after its target.
+            ("ana", "ana"),
+            ("dad", "dad"),
+            ("bab", "bab"),
+            ("ewe", "ĕe"),
         ],
     );
 }
 
 #[test]
-fn muong_tay_nung_composes_b_stroke() {
+fn muong_tay_nung_is_telex_without_spell_check() {
     check(
         "muong_tay_nung",
-        &[("bban", "ƀan"), ("Bbawn", "Ƀăn"), ("tayf", "tày")],
+        &[("tayf", "tày"), ("bban", "bban"), ("ddak", "đak")],
     );
 }
 
@@ -111,35 +128,102 @@ fn khmer_nida_layers() {
             ("k\"", "ក៉"), // Shift+' arrives as '"'
             // A Khmer word has no spaces: well past the Vietnamese syllable cap.
             ("kakakakakakakakakaka", "កាកាកាកាកាកាកាកាកាកា"),
+            // NiDA per xkb kh(basic).
+            ("z", "ឋ"),
+            ("Z", "ឍ"),
+            ("]", "ឪ"),
+            ("{", "ឿ"),
+            ("}", "ឧ"),
+            ("kA", "កាំ"),
+            ("kS", "កៃ"),
+            ("k/", "ក៊"),
+            ("k.", "ក។"),
+            ("2026", "២០២៦"),
+            ("k@", "កៗ"),
+            ("$", "៛"),
         ],
     );
 }
 
 #[test]
-fn cham_latin_breve() {
-    check("cham", &[("kaw", "kă"), ("Kaw", "Kă")]);
+fn cham_latin_letters() {
+    check(
+        "cham",
+        &[
+            ("kaw", "kă"),
+            ("Kaw", "Kă"),
+            ("nyu", "ñu"),
+            ("Nyu", "Ñu"),
+            ("kev", "kĕ"),
+            ("hiv", "hĭ"),
+            ("ana", "ana"),
+        ],
+    );
 }
 
 #[test]
-fn cham_akhar_thrah_code_points() {
+fn tai_viet_sil_tai_dam_layout() {
+    // Words from the Tai Dam sample text on r12a.github.io/scripts/tavt/blt.
+    check(
+        "tai_viet",
+        &[
+            ("k", "ꪀ"), // LOW KO
+            ("K", "ꪁ"), // HIGH KO
+            ("kk", "ꪂ"),
+            ("KK", "ꪃ"),
+            ("gg", "ꪆ"), // NGO + g → GO
+            ("rr", "ꪦ"), // MAI EK + r → RO
+            ("Hud", "ꪭꪴꪒ"),
+            ("ETIG", "ꪹꪕꪸꪉ"), // prefix vowel UEA typed first
+            ("siG", "ꪎꪲꪉ"),
+            ("zzk", "ꪮꪮꪀ"),
+            ("K[", "ꪁꪷ"),
+            ("Yh", "ꪻꪬ"),
+            ("k{b", "ꪀꪾꪚ"),
+            ("EC[G", "ꪹꪋꪷꪉ"),
+            ("TzJ", "ꪕꪮꪥ"),
+            ("kr", "ꪀ꪿"),  // MAI EK
+            ("k!", "ꪀꫀ"), // Shift+1: MAI NUENG
+            ("~", "ꫛ"),
+        ],
+    );
+}
+
+#[test]
+fn cham_akhar_thrah_chamkey_layout() {
     check(
         "cham_akhar_thrah",
         &[
-            ("m", "ꨠ"),   // U+AA20 MA
-            ("s", "ꨧ"),   // U+AA27 SA
-            ("K", "ꨇ"),   // U+AA07 KHA
-            ("P", "ꨜ"),   // U+AA1C PHA
+            ("m", "ꨟ"), // MUE: nasal, inherent ɨ
+            ("M", "ꨠ"), // MA: nasal, inherent a
+            ("n", "ꨗ"),
+            ("N", "ꨘ"),
+            ("x", "ꨦ"), // SSA
+            ("s", "ꨧ"), // SA
+            ("f", "ꨜ"), // PHA
+            ("P", "ꨛ"), // PPA
+            ("K", "ꨇ"),
             ("KK", "ꨇꨇ"), // two Shift keys, not the "kk" final
-            ("kU", "ꨆꨭ"),  // U+AA2D vowel sign U
-            ("kO", "ꨆꨯ"), // U+AA2F vowel sign O
-            ("kk", "ꩀ"),  // U+AA40 final K
-            ("cc", "ꩄ"),  // U+AA44 final CH
-            ("tt", "ꩅ"),  // U+AA45 final T
-            ("nn", "ꩆ"),  // U+AA46 final N
-            ("pp", "ꩇ"),  // U+AA47 final P
-            ("ss", "ꩋ"),  // U+AA4B final SS
-            ("qq", "ꩂ"),  // U+AA42 final NG
+            ("kk", "ꩀ"),
+            ("gg", "ꩁ"),
+            ("ww", "ꩁ"),
+            ("qq", "ꩂ"),
+            ("cc", "ꩄ"),
+            ("tt", "ꩅ"),
+            ("nn", "ꩆ"),
+            ("pp", "ꩇ"),
+            ("xx", "ꩋ"),
+            ("zz", "ꨒ"),
+            ("nd", "ꨙ"),
+            ("mb", "ꨡ"),
             ("1", "꩑"),
+            // Words from the Eastern Cham sample on r12a.github.io/scripts/cham/cjm.
+            ("D.M!", "ꨖꩌꨠꨩ"),
+            ("tO&s.", "ꨓꨯꨮꨧꩌ"),
+            ("aKrr", "ꨀꨇꩉ"), // akhar
+            ("c.", "ꨌꩌ"),     // cam
+            ("kY", "ꨆꨳ"),    // medial YA
+            ("k#", "ꨆꨪ"),     // Shift+3: vowel sign I
         ],
     );
 }

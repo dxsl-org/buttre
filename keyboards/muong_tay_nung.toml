@@ -23,9 +23,6 @@ version = "1.0.0"
 "ow" = "ơ"
 "uw" = "ư"
 
-# Tày-Nùng specific: ƀ (b with stroke)
-"bb" = "ƀ"
-
 # Biến thể in hoa
 "AA" = "Â"
 "EE" = "Ê"
@@ -38,8 +35,6 @@ version = "1.0.0"
 "Ow" = "Ơ"
 "UW" = "Ư"
 "Uw" = "Ư"
-"BB" = "Ƀ"
-"Bb" = "Ƀ"
 
 [tones]
 # Hệ thống 6 thanh như tiếng Việt

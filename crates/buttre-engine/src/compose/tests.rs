@@ -478,9 +478,10 @@ fn medium_elongation_unchanged_by_gate() {
 
 #[test]
 fn medium_hmong_config_gate_off() {
-    // `attest_non_adjacent` is false for non-Vietnamese validators — the
-    // exact same raw sequence that demotes under Telex/Vietnamese ("nasa")
-    // must fire UNGATED under a Hmong-validated config (re-entry + gate-off).
+    // `attest_non_adjacent` is false for non-Vietnamese validators, so there
+    // is no attestation gate to demote a wrong non-adjacent guess — such a
+    // mark must NOT fire at all there ("nasa" keeps its second 'a'; ethnic
+    // keyboards typed "ana" → "ân" while it did).
     use crate::pipeline::config::ValidationSettings;
     let mut cfg = PipelineConfig::new("hmong-test");
     cfg.add_transform("aa", "â");
@@ -497,8 +498,13 @@ fn medium_hmong_config_gate_off() {
     );
     assert_eq!(
         compose(&raw("nasa"), &opts).text,
+        "náa",
+        "gate-off: the non-adjacent mark stays literal"
+    );
+    assert_eq!(
+        compose(&raw("naas"), &opts).text,
         "nấ",
-        "gate-off: the non-adjacent mark fires ungated, unaffected by attestation"
+        "adjacent still fires"
     );
 }
 

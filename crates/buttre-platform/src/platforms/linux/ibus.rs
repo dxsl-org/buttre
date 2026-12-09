@@ -20,8 +20,7 @@
 //!   the composition is not yet real text (debug report B1).
 
 use super::engine_bridge::{
-    is_break_keysym, is_modifier_keysym, is_shortcut_modifier_keysym, keysym_to_char,
-    EngineBridge,
+    is_break_keysym, is_modifier_keysym, is_shortcut_modifier_keysym, keysym_to_char, EngineBridge,
 };
 use super::ibus_props;
 use super::learning_sync::LearningWiring;

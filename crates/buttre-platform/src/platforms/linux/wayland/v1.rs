@@ -31,8 +31,8 @@
 //!   same "commit on focus change" behavior as the IBus backend.
 
 use super::super::engine_bridge::{
-    is_break_keysym, is_modifier_keysym, is_shortcut_modifier_keysym, keysym_to_char,
-    EngineBridge, ImeOp,
+    is_break_keysym, is_modifier_keysym, is_shortcut_modifier_keysym, keysym_to_char, EngineBridge,
+    ImeOp,
 };
 use super::super::learning_sync::{self, LearningWiring};
 use super::super::macro_sync;

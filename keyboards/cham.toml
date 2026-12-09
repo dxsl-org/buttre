@@ -34,6 +34,12 @@ version = "1.0.0"
 "NY" = "Ñ"
 "Ny" = "Ñ"
 
+# Dấu trăng (phím v, gõ ngay sau nguyên âm) — như bộ Tây Nguyên
+"ev" = "ĕ"
+"iv" = "ĭ"
+"ov" = "ŏ"
+"uv" = "ŭ"
+
 [tones]
 # Chăm là ngôn ngữ KHÔNG có thanh điệu
 # Để trống
