@@ -12,6 +12,11 @@
 #                   postinstall runs `buttre --install <id>` in the logged-in
 #                   user's session. Installer.app's Customize shows one box per
 #                   keyboard — Telex/VNI/Nôm selected, bundled keyboards not.
+#   font-<id>.pkg   one per Nôm font installers/fonts/fetch_fonts.py staged in
+#                   target/fonts/<id>/: the font → /Library/Fonts/buttre-<file>
+#                   (never a same-named copy the user installed), its license
+#                   → /Library/Application Support/buttre/fonts/<id>/. Nom Na
+#                   Tong selected, Jigmo not. None staged → no font group.
 #
 # Signing: MACOS_INSTALLER_IDENTITY (a "Developer ID Installer" identity —
 # not the Application one build_app.sh uses), else the first one in the
@@ -139,6 +144,58 @@ if [ "$INDEX" -eq 0 ]; then
     exit 1
 fi
 
+echo "==> Packaging one choice per staged Nôm font..."
+FONT_OUTLINE=""
+FONT_CHOICES=""
+FONT_REFS=""
+# Selected-by-default fonts first, so the recommended one heads the list.
+FONT_METAS=()
+for PASS in 1 0; do
+    for META in target/fonts/*/font.meta; do
+        if [ -f "$META" ] && [ "$(sed -n 's/^default=//p' "$META")" = "$PASS" ]; then
+            FONT_METAS+=("$META")
+        fi
+    done
+done
+for META in ${FONT_METAS[@]+"${FONT_METAS[@]}"}; do
+    SRC="$(dirname "$META")"
+    ID="$(sed -n 's/^id=//p' "$META")"
+    # The id lands in a pkg identifier, paths and XML ids.
+    if [[ ! "$ID" =~ ^[a-z0-9]+$ ]]; then
+        echo "Unexpected font id '$ID' in $META" >&2
+        exit 1
+    fi
+    LABEL="$(sed -n 's/^label=//p' "$META")"
+    FONT_VERSION="$(sed -n 's/^version=//p' "$META")"
+    FONT_ROOT="$PKG_DIR/font-$ID-root"
+    LICENSE_DIR="$FONT_ROOT/Library/Application Support/buttre/fonts/$ID"
+    mkdir -p "$FONT_ROOT/Library/Fonts" "$LICENSE_DIR"
+    read -r -a FONT_FILES <<< "$(sed -n 's/^files=//p' "$META")"
+    for FILE in "${FONT_FILES[@]}"; do
+        install -m 644 "$SRC/$FILE" "$FONT_ROOT/Library/Fonts/buttre-$FILE"
+    done
+    install -m 644 "$SRC/LICENSE.txt" "$LICENSE_DIR/LICENSE.txt"
+    pkgbuild --root "$FONT_ROOT" \
+        --identifier "$PKG_ID_PREFIX.font.$ID" --version "$FONT_VERSION" \
+        --install-location "/" \
+        "$PKG_DIR/packages/font-$ID.pkg"
+
+    SELECTED="false"
+    if [ "$(sed -n 's/^default=//p' "$META")" = "1" ]; then SELECTED="true"; fi
+    FONT_OUTLINE+="            <line choice=\"font.$ID\"/>"$'\n'
+    FONT_CHOICES+="    <choice id=\"font.$ID\" title=\"$(xml_escape "$LABEL")\" start_selected=\"$SELECTED\">"$'\n'
+    FONT_CHOICES+="        <pkg-ref id=\"$PKG_ID_PREFIX.font.$ID\"/>"$'\n'
+    FONT_CHOICES+="    </choice>"$'\n'
+    FONT_REFS+="    <pkg-ref id=\"$PKG_ID_PREFIX.font.$ID\">font-$ID.pkg</pkg-ref>"$'\n'
+    echo "  font.$ID = $LABEL (selected: $SELECTED)"
+done
+if [ -n "$FONT_OUTLINE" ]; then
+    FONT_OUTLINE="        <line choice=\"fonts\">"$'\n'"$FONT_OUTLINE""        </line>"$'\n'
+    FONT_CHOICES="    <choice id=\"fonts\" title=\"Phông chữ Nôm\"/>"$'\n'"$FONT_CHOICES"
+else
+    echo "  none staged (python3 installers/fonts/fetch_fonts.py) - the pkg offers no fonts"
+fi
+
 echo "==> Writing Distribution XML..."
 # Packages install in choices-outline order: the app before any kb.* script.
 DISTRIBUTION="$PKG_DIR/Distribution.xml"
@@ -154,15 +211,15 @@ cat > "$DISTRIBUTION" <<EOF
         <line choice="app"/>
         <line choice="keyboards">
 ${OUTLINE}        </line>
-    </choices-outline>
+${FONT_OUTLINE}    </choices-outline>
 
     <choice id="app" title="buttre" enabled="false" selected="true">
         <pkg-ref id="$PKG_ID_PREFIX.app"/>
     </choice>
     <choice id="keyboards" title="Bàn phím thêm vào macOS"/>
-${CHOICES}
+${CHOICES}${FONT_CHOICES}
     <pkg-ref id="$PKG_ID_PREFIX.app">buttre-app.pkg</pkg-ref>
-${REFS}</installer-gui-script>
+${REFS}${FONT_REFS}</installer-gui-script>
 EOF
 xmllint --noout "$DISTRIBUTION"
 
@@ -198,4 +255,4 @@ fi
 
 echo ""
 echo "Artifact: $PRODUCT"
-echo "Install:  double-click it; Customize picks the keyboards to add."
+echo "Install:  double-click it; Customize picks the keyboards and Nôm fonts to add."

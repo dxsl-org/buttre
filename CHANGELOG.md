@@ -10,6 +10,8 @@ Tất cả thay đổi đáng chú ý của buttre được ghi lại tại đâ
 - Mới: bộ gõ chữ Hmông Việt (chữ 1961 theo Nghị định 206-CP, đang dạy trong trường phổ thông) — chữ cái như Quốc ngữ (`aa` â, `ow` ơ, `uw` ư, `dd` đ…), thanh điệu là chữ cái cuối k/l/s/r/v/x/z nên không bị nuốt
 - Chữ Nôm: từ điển gộp thêm dữ liệu Nôm Na Việt (rime-nom-viet, MIT) — từ 46 nghìn lên 100 nghìn mục, có chữ mới ở khối Unicode Ext H/J, dấu đọc cá/nháy; gõ liền không dấu cả cụm từ (`vietnam` → 越南, `quocngu` → 國語); bổ sung cách đọc cho 17 nghìn mục cũ, sửa nghĩa thiếu dấu ("an com" → "ăn cơm")
 - Mới: bộ gõ La Hủ (Lahu) theo bàn phím Lahu của Keyman — chữ Latinh, dấu thanh ˬ ˍ ꞈ (`;` `/` `[`) và ˇ ˉ ˆ (Shift), dấu câu bị chiếm chỗ gõ bằng `\`, Shift+\ và AltGr
+- Chữ Nôm: gợi ý chữ tiếp theo ngay sau khi chọn một chữ (theo từ ghép trong từ điển, xếp theo tần suất; 1–9/Space chọn, Esc tắt, gõ phím khác thì tự tắt) trên mọi nền tảng
+- Tùy chọn cài phông chữ Nôm (Nom Na Tong — MIT, Jigmo — CC0) khi cài: nhóm tính năng trong MSI, mục Customize trong pkg macOS, gói riêng `buttre-fonts-*` cho deb/rpm
 
 ## [0.9.12-beta] — 2026-12-09
 

@@ -63,6 +63,13 @@ else
     echo "==> Skipping fcitx5-buttre addon (libfcitx5core-dev/ECM not installed)"
 fi
 
+# ── buttre-fonts-<id> .deb/.rpm: the optional Nôm fonts, one noarch package
+# per font installers/fonts/fetch_fonts.py staged; none staged → skipped.
+# Failure-tolerant like the addon: fonts must never block the main packages.
+if ! bash installers/linux/build_font_packages.sh; then
+    echo "==> WARN: Nôm font packages failed to build — main packages unaffected"
+fi
+
 echo ""
 echo "Artifacts:"
-ls -lh target/debian/*.deb target/generate-rpm/*.rpm 2>/dev/null || true
+ls -lh target/debian/*.deb target/generate-rpm/*.rpm target/fonts-pkg/* 2>/dev/null || true

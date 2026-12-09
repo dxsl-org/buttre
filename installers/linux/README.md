@@ -86,6 +86,26 @@ ibus-daemon -drx &
 
 TODO: Manual installation should use `/usr/local/bin/` and `/usr/local/share/` instead of `/usr/bin/` and `/usr/share/`, as the latter paths are reserved for system package managers.
 
+### Phông chữ Nôm (tùy chọn)
+
+deb/rpm không có màn hình chọn lúc cài, nên mỗi phông Nôm là một gói riêng,
+cài thêm nếu muốn (gói `buttre` chỉ *gợi ý* — Suggests — gói Nom Na Tong):
+
+| Gói | Phông | Giấy phép |
+| --- | --- | --- |
+| `buttre-fonts-nomnatong` | Nom Na Tong — khuyên dùng | MIT |
+| `buttre-fonts-jigmo` | Jigmo — đủ chữ Hán mở rộng B–J, dự phòng chữ hiếm | CC0-1.0 |
+
+```bash
+sudo apt install ./buttre-fonts-nomnatong_*_all.deb        # Debian/Ubuntu
+sudo dnf install ./buttre-fonts-nomnatong-*.noarch.rpm     # Fedora
+```
+
+Tự build: `python3 installers/fonts/fetch_fonts.py` tải phông (URL cố định,
+kiểm SHA-256) vào `target/fonts/`, rồi `build_packages.sh` đóng gói vào
+`target/fonts-pkg/`. `BUTTRE_FONTS=0` bỏ phông; `BUTTRE_FONTS=nomnatong` chỉ
+lấy một phông. Không tải được phông thì gói chính vẫn build bình thường.
+
 ## Post-Installation
 
 ### 1. Restart IBus

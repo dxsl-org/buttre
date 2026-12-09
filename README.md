@@ -130,6 +130,26 @@ Distro khác (Arch, Void, NixOS, Alpine…) và fcitx5 trên Fedora/openSUSE:
 
 Phím tắt chi tiết theo từng hệ điều hành có trong hướng dẫn của nền tảng đó.
 
+### Chữ Nôm
+
+Gõ âm Quốc ngữ bằng Telex rồi chọn chữ trong cửa sổ ứng viên. Có thể bỏ dấu và gõ liền cả cụm từ:
+`vietnam` → 越南, `quocngu` → 國語.
+
+**Gợi ý chữ tiếp theo:** sau khi chọn một chữ, buttre hiện ngay những chữ hay đi tiếp theo nó
+trong từ điển (chọn 越 thì gợi ý 南 để thành 越南), xếp theo tần suất. Bấm 1–9 để chọn, Space
+chọn gợi ý đầu, mũi tên/PageUp/PageDown để lật, Esc để tắt; chọn một gợi ý thì danh sách nối
+tiếp cho từ ghép dài hơn. Gõ phím khác (chữ, dấu, Backspace, Enter) thì danh sách tự tắt và phím
+đó được xử lý như bình thường. Ở chế độ hook trên Windows, gợi ý hiện ngay trong văn bản và chọn
+bằng phím 1–5.
+
+**Phông chữ Nôm (tùy chọn):** bộ cài có thể cài kèm phông để chữ Nôm không hiện thành ô vuông —
+**Nom Na Tong** (Hội Bảo tồn Di sản Chữ Nôm, MIT, khuyên dùng, chọn sẵn) và **Jigmo** (CC0, đủ mọi
+khối chữ Hán mở rộng B–J, dự phòng chữ hiếm). Windows: nhóm "Phông chữ Nôm" trong trình cài MSI;
+macOS: mục Customize của gói `.pkg`; Linux: cài thêm gói `buttre-fonts-nomnatong` và/hoặc
+`buttre-fonts-jigmo` (deb/rpm) trong trang Release. Phông được tải từ nguồn gốc lúc build và kiểm
+SHA-256, không lưu trong git; build tay chạy `python3 installers/fonts/fetch_fonts.py` trước
+(`BUTTRE_FONTS=0` để bỏ).
+
 ### Bộ gõ dân tộc
 
 Mỗi bộ gõ dân tộc là một bàn phím riêng: chọn khi cài (Windows: bước chọn bàn phím; macOS:

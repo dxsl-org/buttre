@@ -89,6 +89,36 @@
                Description="Ctrl+Shift của Windows đổi bàn phím trước khi buttre nhận được Ctrl+Shift+1…9. Win+Space vẫn đổi bàn phím như cũ.">
         <ComponentRef Id="Pick_layout_hotkey" />
       </Feature>
+
+      <!--
+        Optional Nôm fonts, each present only when build_installer.ps1 found it
+        staged by installers/fonts/fetch_fonts.py (IncludeFont_<id>; the
+        group itself needs IncludeNomFonts). Installed per machine into the
+        Windows Fonts folder through the Font table, so uninstall removes
+        them; the license each requires travels in INSTALLDIR\fonts.
+      -->
+      <?ifdef IncludeNomFonts ?>
+      <Feature Id="NomFonts" Title="Phông chữ Nôm" Level="1"
+               AllowAdvertise="no" Display="expand"
+               Description="Phông để hiện chữ Nôm trong mọi ứng dụng. Không cài thì chữ Nôm hiếm có thể hiện thành ô vuông.">
+        <?ifdef IncludeFont_nomnatong ?>
+        <Feature Id="Font_nomnatong" Title="Nom Na Tong (khuyên dùng)" Level="1" AllowAdvertise="no"
+                 Description="Phông Nôm của Hội Bảo tồn Di sản Chữ Nôm, giấy phép MIT. Khoảng 16 MB.">
+          <ComponentRef Id="FontFile_nomnatong" />
+          <ComponentRef Id="FontLicense_nomnatong" />
+        </Feature>
+        <?endif ?>
+        <?ifdef IncludeFont_jigmo ?>
+        <Feature Id="Font_jigmo" Title="Jigmo (đủ chữ Hán mở rộng B–J)" Level="1000" AllowAdvertise="no"
+                 Description="Phông chữ Hán của GlyphWiki, giấy phép CC0: đủ mọi chữ Hán mở rộng B–J, dự phòng cho chữ Nôm hiếm Nom Na Tong chưa có. Khoảng 73 MB.">
+          <ComponentRef Id="FontFile_jigmo" />
+          <ComponentRef Id="FontFile_jigmo2" />
+          <ComponentRef Id="FontFile_jigmo3" />
+          <ComponentRef Id="FontLicense_jigmo" />
+        </Feature>
+        <?endif ?>
+      </Feature>
+      <?endif ?>
     </Feature>
 
     <!-- Welcome → feature tree, skipping the license page (Order 2 overrides). -->
@@ -212,6 +242,23 @@
             </Component>
           <?endif ?>
 
+          <?ifdef IncludeNomFonts ?>
+          <Directory Id="FontLicensesDir" Name="fonts">
+            <?ifdef IncludeFont_nomnatong ?>
+            <Component Id="FontLicense_nomnatong" Guid="*">
+              <File Id="FontLicenseNomNaTong" Name="NomNaTong-LICENSE.txt"
+                    Source="$(var.FontsDir)\nomnatong\LICENSE.txt" KeyPath="yes" />
+            </Component>
+            <?endif ?>
+            <?ifdef IncludeFont_jigmo ?>
+            <Component Id="FontLicense_jigmo" Guid="*">
+              <File Id="FontLicenseJigmo" Name="Jigmo-LICENSE.txt"
+                    Source="$(var.FontsDir)\jigmo\LICENSE.txt" KeyPath="yes" />
+            </Component>
+            <?endif ?>
+          </Directory>
+          <?endif ?>
+
           <!-- Feature-state markers for the keyboard picker (see the feature tree). -->
           <Component Id="Pick_telex" Guid="*"><RegistryValue Root="HKLM" Key="Software\buttre\Picked" Name="telex" Type="integer" Value="1" KeyPath="yes" /></Component>
           <Component Id="Pick_vni" Guid="*"><RegistryValue Root="HKLM" Key="Software\buttre\Picked" Name="vni" Type="integer" Value="1" KeyPath="yes" /></Component>
@@ -229,6 +276,30 @@
           <Component Id="Pick_layout_hotkey" Guid="*"><RegistryValue Root="HKLM" Key="Software\buttre\Picked" Name="layout_hotkey" Type="integer" Value="1" KeyPath="yes" /></Component>
         </Directory>
       </Directory>
+      <?ifdef IncludeNomFonts ?>
+      <!-- TrueType="yes": a Font table row, so Windows registers the font
+           (title read from the file) on install and unregisters it on removal.
+           Installed as buttre-<file>: a same-named copy the user installed
+           by hand is never taken over, nor deleted when buttre is removed. -->
+      <Directory Id="FontsFolder">
+        <?ifdef IncludeFont_nomnatong ?>
+        <Component Id="FontFile_nomnatong" Guid="074C3158-1BD8-4FA9-A07C-ABF0139F65E7">
+          <File Id="FontNomNaTong" Name="buttre-NomNaTong-Regular.ttf" Source="$(var.FontsDir)\nomnatong\NomNaTong-Regular.ttf" TrueType="yes" KeyPath="yes" />
+        </Component>
+        <?endif ?>
+        <?ifdef IncludeFont_jigmo ?>
+        <Component Id="FontFile_jigmo" Guid="77F52286-4859-40E8-86E0-24B770B0B875">
+          <File Id="FontJigmo" Name="buttre-Jigmo.ttf" Source="$(var.FontsDir)\jigmo\Jigmo.ttf" TrueType="yes" KeyPath="yes" />
+        </Component>
+        <Component Id="FontFile_jigmo2" Guid="DE0D019D-3F55-4013-A723-A661D084F3F4">
+          <File Id="FontJigmo2" Name="buttre-Jigmo2.ttf" Source="$(var.FontsDir)\jigmo\Jigmo2.ttf" TrueType="yes" KeyPath="yes" />
+        </Component>
+        <Component Id="FontFile_jigmo3" Guid="A85CD72F-E63B-433C-A551-75EA8265A12A">
+          <File Id="FontJigmo3" Name="buttre-Jigmo3.ttf" Source="$(var.FontsDir)\jigmo\Jigmo3.ttf" TrueType="yes" KeyPath="yes" />
+        </Component>
+        <?endif ?>
+      </Directory>
+      <?endif ?>
     </Directory>
 
     <ComponentGroup Id="KeyboardConfigs">

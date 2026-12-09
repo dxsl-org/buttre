@@ -171,6 +171,8 @@ priority = "optional"
 # already satisfied by whichever framework is installed.
 depends = "libc6 (>= 2.31), libpangocairo-1.0-0"
 recommends = "ibus (>= 1.5) | fcitx5"
+# The optional Nôm font package built next to this one (build_font_packages.sh).
+suggests = "buttre-fonts-nomnatong"
 maintainer-scripts = "../../installers/linux/debian/"
 # NOTE: `target/release/buttre_nom.db` is required for Nôm input mode in production.
 # It is staged by `crates/buttre-platform/build.rs` from one of:
@@ -266,3 +268,4 @@ glibc = ">= 2.31"
 # by installing fcitx5 (no buttre addon in rpm form) and ignores `unless`.
 [package.metadata.generate-rpm.suggests]
 "(ibus >= 1.5 or fcitx5)" = ""
+"buttre-fonts-nomnatong" = ""

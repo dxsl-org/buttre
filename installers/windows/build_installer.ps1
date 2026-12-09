@@ -75,6 +75,20 @@ try {
     } else {
         Write-Host "==> Nom DB not found, MSI will ship without it"
     }
+    # Optional Nom fonts: offered by the MSI only when installers/fonts/fetch_fonts.py
+    # staged them (font.meta is written last, after every hash matched). The ids
+    # must match the IncludeFont_<id> blocks in product.wxs.
+    $fontsDir = Join-Path $repoRoot "target\fonts"
+    $stagedFonts = @("nomnatong", "jigmo") | Where-Object { Test-Path (Join-Path $fontsDir "$_\font.meta") }
+    foreach ($id in $stagedFonts) {
+        $wixArgs += @("-C", "-dIncludeFont_$id=1")
+    }
+    if ($stagedFonts) {
+        Write-Host "==> Nom fonts staged, offered in MSI: $($stagedFonts -join ', ')"
+        $wixArgs += @("-C", "-dIncludeNomFonts=1", "-C", "-dFontsDir=$fontsDir")
+    } else {
+        Write-Host "==> No Nom fonts staged (python installers/fonts/fetch_fonts.py), MSI will not offer them"
+    }
     # UTF-8 database codepage for the Vietnamese strings (see buttre.wxl).
     $wxl = Join-Path $repoRoot "installers\windows\buttre.wxl"
     $wixArgs += @("-L", "-loc", "-L", $wxl)
