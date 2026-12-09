@@ -3,7 +3,7 @@
 **Bộ gõ tiếng Việt mã nguồn mở, viết bằng Rust, chạy trên Windows, macOS và Linux.**
 
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-brightgreen.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.9.12--beta-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.9.13--beta-blue.svg)](CHANGELOG.md)
 [![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg)](#nền-tảng-hỗ-trợ)
 
 buttre gõ Telex, VNI, Chữ Nôm và chữ của nhiều dân tộc thiểu số Việt Nam. Bộ gõ tích hợp
@@ -80,12 +80,14 @@ Tải bản mới nhất ở trang [Releases](https://github.com/dxsl-org/buttre
 ### Windows
 
 Chạy `buttre-<phiên bản>-windows-x86_64.msi`. Bước chọn bàn phím đã chọn sẵn Telex, VNI và
-Chữ Nôm; cài xong là gõ được. Xem [QUICK-START.md](QUICK-START.md).
+Chữ Nôm (các bàn phím dân tộc tick thêm nếu cần), cùng phông chữ Nôm **Nom Na Tong** trong nhóm
+"Phông chữ Nôm" (**Jigmo** tùy chọn); cài xong là gõ được. Xem [QUICK-START.md](QUICK-START.md).
 
 ### macOS
 
-Bấm đúp `buttre-<phiên bản>-macos.pkg`, chọn bàn phím ở nút **Customize**, rồi thêm input
-source trong System Settings → Keyboard → Input Sources. Xem [MACOS_README.md](MACOS_README.md).
+Bấm đúp `buttre-<phiên bản>-macos.pkg`, chọn bàn phím và phông chữ Nôm ở nút **Customize**, rồi
+thêm input source trong System Settings → Keyboard → Input Sources. Xem
+[MACOS_README.md](MACOS_README.md).
 
 ### Linux
 
@@ -94,6 +96,10 @@ sudo apt install ./buttre-*-linux-x86_64.deb     # Debian, Ubuntu, Linux Mint, P
 sudo dnf install ./buttre-*-linux-x86_64.rpm     # Fedora
 sudo zypper install --allow-unsigned-rpm ./buttre-*-linux-x86_64.rpm   # openSUSE Tumbleweed
 ```
+
+Phông chữ Nôm (tùy chọn) là gói riêng trong trang Releases:
+`sudo apt install ./buttre-fonts-nomnatong_*_all.deb` (thêm `buttre-fonts-jigmo_*_all.deb` cho chữ
+hiếm); Fedora/openSUSE dùng các file `buttre-fonts-*.noarch.rpm` tương ứng.
 
 Đăng xuất rồi đăng nhập lại, sau đó bật buttre theo desktop đang dùng:
 
@@ -175,7 +181,7 @@ chữ nó sửa: `ana` giữ nguyên, `aan` ra `ân`.
 Ví dụ: `Exdeh` → Ĕdeh, `ddaxk` → đăk, `bbuon` → ƀuon. Gõ lặp phím dấu để bỏ dấu (`uuu` → uu).
 `^` và `` ` `` ở đầu từ hoặc sau phụ âm vẫn là dấu câu.
 
-> Sau 0.9.12-beta: dấu trăng chuyển từ phím `v` sang `x` cho giống Dega (`ev` → `ex`).
+> Từ 0.9.13-beta: dấu trăng chuyển từ phím `v` sang `x` cho giống Dega (`ev` → `ex`).
 
 **Mường, Tày, Nùng, Dao… (Latinh)** và **Thái (Latinh)** — Telex đầy đủ như tiếng Việt (có dấu
 thanh s/f/r/x/j), chỉ khác là không đẩy âm tiết lạ về phím thô: `ddak` → đak, `tayf` → tày.
