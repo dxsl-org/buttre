@@ -27,7 +27,8 @@
 #![allow(unsafe_code)] // reason: this crate IS the C ABI boundary
 
 use buttre_platform::shared::engine_bridge::{
-    is_break_keysym, is_modifier_keysym, keysym_to_char, EngineBridge, ImeOp, KeyOutcome,
+    is_break_keysym, is_modifier_keysym, is_shortcut_modifier_keysym, keysym_to_char,
+    EngineBridge, ImeOp, KeyOutcome,
 };
 use std::collections::HashMap;
 use std::ffi::{CStr, CString};
@@ -249,15 +250,23 @@ pub extern "C" fn bt_engine_free(engine_id: u64) {
 }
 
 /// Feed one key press as an X11 keysym (fcitx5: `KeyEvent::rawKey().sym()`).
-/// The routing matches the IBus engine: modifiers pass untouched, BackSpace
-/// edits the composition, break keys (Tab/arrows/Escape/…) commit the
-/// pending word and STILL pass (`handled == false` with `commit` set),
+/// The routing matches the IBus engine: a bare Ctrl/Alt/Super press commits
+/// the pending word and still passes, other modifiers pass untouched,
+/// BackSpace edits the composition, break keys (Tab/arrows/Escape/…) commit
+/// the pending word and STILL pass (`handled == false` with `commit` set),
 /// printable ASCII composes. Keys this function passes on have not changed
 /// engine state unless `commit` is non-null.
 #[no_mangle]
 pub extern "C" fn bt_engine_process_keysym(engine_id: u64, keysym: u32) -> BtKeyResult {
     with_engine(engine_id, |state| {
-        if !state.enabled || is_modifier_keysym(keysym) {
+        if !state.enabled {
+            return BtKeyResult::pass();
+        }
+        if is_shortcut_modifier_keysym(keysym) {
+            let outcome = state.bridge.flush_pending();
+            return marshal(state, outcome, true);
+        }
+        if is_modifier_keysym(keysym) {
             return BtKeyResult::pass();
         }
         match keysym_to_char(keysym) {
@@ -508,6 +517,22 @@ mod tests {
         let tab = bt_engine_process_keysym(id, 0xFF09);
         assert!(!tab.handled, "break key must reach the client");
         assert_eq!(cstr(tab.commit), "xin");
+        bt_engine_free(id);
+    }
+
+    #[test]
+    fn bare_ctrl_commits_then_passes() {
+        // SAFETY: null is allowed (defaults to telex).
+        let id = unsafe { bt_engine_new(std::ptr::null()) };
+        type_str(id, "vieejt");
+        let ctrl = bt_engine_process_keysym(id, 0xFFE3); // Control_L
+        assert!(!ctrl.handled, "Ctrl must reach the client");
+        assert_eq!(cstr(ctrl.commit), "việt");
+        assert_eq!(cstr(ctrl.preedit), "");
+        // Shift mid-word must not end the word.
+        type_str(id, "xin");
+        let shift = bt_engine_process_keysym(id, 0xFFE1); // Shift_L
+        assert!(shift.commit.is_null());
         bt_engine_free(id);
     }
 

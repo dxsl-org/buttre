@@ -31,7 +31,8 @@
 //!   same "commit on focus change" behavior as the IBus backend.
 
 use super::super::engine_bridge::{
-    is_break_keysym, is_modifier_keysym, keysym_to_char, EngineBridge, ImeOp,
+    is_break_keysym, is_modifier_keysym, is_shortcut_modifier_keysym, keysym_to_char,
+    EngineBridge, ImeOp,
 };
 use super::super::learning_sync::{self, LearningWiring};
 use super::super::macro_sync;
@@ -358,7 +359,9 @@ impl ImeV1State {
                 || s.mod_name_is_active(xkb::MOD_NAME_ALT, xkb::STATE_MODS_EFFECTIVE)
                 || s.mod_name_is_active(xkb::MOD_NAME_LOGO, xkb::STATE_MODS_EFFECTIVE)
         });
-        if combo {
+        // The bare Ctrl/Alt/Super press is not in the xkb state yet (the
+        // Modifiers event follows the key) — match its keysym too.
+        if combo || is_shortcut_modifier_keysym(keysym) {
             let outcome = self.bridge.flush_pending();
             self.commit_ops(outcome.ops);
             self.committed_word.clear();

@@ -7,7 +7,9 @@
 //! BEFORE a forwarded separator key, so the committed word always lands
 //! first in the app.
 
-use super::super::engine_bridge::{is_break_keysym, is_modifier_keysym, keysym_to_char};
+use super::super::engine_bridge::{
+    is_break_keysym, is_modifier_keysym, is_shortcut_modifier_keysym, keysym_to_char,
+};
 use super::candidate_render::PAGE_SIZE as CANDIDATE_PAGE_SIZE;
 use super::ImeState;
 use wayland_client::protocol::{wl_registry, wl_seat};
@@ -267,8 +269,10 @@ impl ImeState {
             return;
         }
 
-        // Shortcuts: commit the pending word, then let the combo through.
-        if ctrl || alt || logo {
+        // Shortcuts — and the bare Ctrl/Alt/Super press itself, which the xkb
+        // state does not reflect until the Modifiers event that follows it:
+        // commit the pending word, then let the key through.
+        if ctrl || alt || logo || is_shortcut_modifier_keysym(keysym) {
             let outcome = self.bridge.flush_pending();
             self.commit_ops(outcome.ops);
             self.committed_word.clear();

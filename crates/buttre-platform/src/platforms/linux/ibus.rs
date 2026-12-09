@@ -19,7 +19,10 @@
 //! - `delete_surrounding_text` is deliberately absent: in the preedit model
 //!   the composition is not yet real text (debug report B1).
 
-use super::engine_bridge::{is_break_keysym, is_modifier_keysym, keysym_to_char, EngineBridge};
+use super::engine_bridge::{
+    is_break_keysym, is_modifier_keysym, is_shortcut_modifier_keysym, keysym_to_char,
+    EngineBridge,
+};
 use super::ibus_props;
 use super::learning_sync::LearningWiring;
 use super::method_sync;
@@ -290,9 +293,10 @@ impl ButtreEngine {
         // update) before processing this key.
         self.sync_use_preedit(&ctx).await;
 
-        // Shortcuts (Ctrl+C, Alt+F4, …): commit the pending word so it isn't
-        // lost, then let the app receive the combo.
-        if is_control_combo(state) {
+        // Shortcuts (Ctrl+C, Alt+F4, …) and the bare Ctrl/Alt/Super press that
+        // starts one: commit the pending word so it isn't lost, then let the
+        // app receive the key.
+        if is_control_combo(state) || is_shortcut_modifier_keysym(keyval) {
             let outcome = self.bridge.lock().unwrap().flush_pending();
             self.emit_ops(&ctx, outcome.ops).await;
             return false;

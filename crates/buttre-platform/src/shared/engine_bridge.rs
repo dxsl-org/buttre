@@ -955,6 +955,15 @@ pub fn is_modifier_keysym(keysym: u32) -> bool {
     matches!(keysym, 0xFFE1..=0xFFEE | 0xFE01..=0xFE0F)
 }
 
+/// True for the modifiers that start a shortcut — Ctrl, Alt, Meta, Super,
+/// Hyper (left/right). Their bare press commits the pending word: clients
+/// drop a visible preedit once such a key reaches them unfiltered, while the
+/// engine still holds the word, so it reappeared only on the NEXT key. Shift,
+/// the lock keys and AltGr (ISO_Level3_Shift) are excluded — they type text.
+pub fn is_shortcut_modifier_keysym(keysym: u32) -> bool {
+    matches!(keysym, 0xFFE3 | 0xFFE4 | 0xFFE7..=0xFFEE)
+}
+
 /// True for non-printable keys that end the composition and pass through
 /// (navigation, Tab, Escape, Delete, …). Printable separators (space,
 /// punctuation) are NOT classified here — the engine pipeline decides those.
