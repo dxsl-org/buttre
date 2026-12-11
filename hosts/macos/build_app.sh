@@ -43,7 +43,7 @@ SIGNING_IDENTITY="${SIGNING_IDENTITY:--}"
 
 echo "==> Building universal engine dylib + settings helper..."
 rustup target add aarch64-apple-darwin x86_64-apple-darwin >/dev/null 2>&1 || true
-# `--bin buttre` is the settings helper (`buttre --config`, the Slint window)
+# `--bin buttre` is the settings helper (`buttre --config`, the Lipos config window)
 # that the input menu's "Cấu hình buttre…" item spawns.
 cargo build -p buttre-platform --lib --bin buttre --release --target aarch64-apple-darwin
 cargo build -p buttre-platform --lib --bin buttre --release --target x86_64-apple-darwin

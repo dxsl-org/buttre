@@ -305,7 +305,7 @@ toàn bộ từ đang gõ từ đầu, nên không có trạng thái ẩn nào l
 | [`buttre-engine`](crates/buttre-engine) | Pipeline gõ 7 tầng: biến đổi phím, đặt dấu, kiểm tra âm tiết, Nôm |
 | [`buttre-core`](crates/buttre-core) | Bảng kiểu gõ, bàn phím TOML, cấu hình, dữ liệu dùng chung |
 | [`buttre-platform`](crates/buttre-platform) | Tích hợp hệ điều hành: TSF và Hook (Windows), IMKit (macOS), IBus và Wayland (Linux), tray |
-| [`buttre-config`](crates/buttre-config) | Cửa sổ Cấu hình (Slint) |
+| [`buttre-config`](crates/buttre-config) | Cửa sổ Cấu hình (Lipos) |
 | [`buttre-ffi`](crates/buttre-ffi) | C ABI cho addon fcitx5 |
 | [`buttre-autostart`](crates/buttre-autostart) | Tự khởi động cùng hệ điều hành |
 | [`addons/fcitx5-buttre`](addons/fcitx5-buttre) | Addon C++ cho fcitx5 |

@@ -554,7 +554,7 @@ impl ButtreEngine {
 impl ButtreEngine {
     /// Open the settings window from the property menu's "Cấu hình" item by
     /// spawning this same binary with `--config` (the arg dispatch in `main`
-    /// runs the Slint window). A separate PROCESS, exactly like the tray's
+    /// runs the config window). A separate PROCESS, exactly like the tray's
     /// "Cấu hình" handler — the config window owns a winit event loop that must
     /// never share this process. Non-blocking; failure is logged, never fatal.
     fn open_config_window() {
