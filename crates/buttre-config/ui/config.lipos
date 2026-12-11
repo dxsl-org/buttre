@@ -240,11 +240,13 @@ component ConfigWindow {
                         Space { width: 1px; height: 8px; }
                         Text { text: "TÀI LIỆU & MÃ NGUỒN:"; font_weight: bold; }
                         TouchArea {
+                            mouse_cursor: pointer;
                             tapped => { open_url("https://github.com/dxsl-org/buttre"); }
                             Text { text: "github.com/dxsl-org/buttre"; color: #0000ee; }
                         }
                         Text { text: "BÁO LỖI:"; font_weight: bold; }
                         TouchArea {
+                            mouse_cursor: pointer;
                             tapped => { open_url("https://github.com/dxsl-org/buttre/issues"); }
                             Text { text: "github.com/dxsl-org/buttre/issues"; color: #0000ee; }
                         }
