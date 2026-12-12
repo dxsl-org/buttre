@@ -1,5 +1,5 @@
 //! "Từ đã học" tab adapter: converts `LearningFile::user_attested` to/from
-//! the Slint table row model. Deletion/clear rebuild the FULL
+//! the config window's row model. Deletion/clear rebuild the FULL
 //! `LearningFile` and round-trip `prefs` untouched — a syllable-table edit
 //! must never silently drop the separate preference-memory table.
 

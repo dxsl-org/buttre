@@ -10,7 +10,7 @@ workspace = true
 
 [lib]
 # A library, not a binary: `buttre-platform`'s `--config` arg-dispatch arm
-# calls `buttre_config::run()`. Keeps the winit-0.30 (Slint) dependency out
+# calls `buttre_config::run()`. Keeps the winit-0.30 (Lipos) dependency out
 # of every OTHER buttre-platform code path — only the thin arg-dispatch arm
 # links it, never coexisting with the tray's own winit-0.29 event loop.
 crate-type = ["lib"]
@@ -20,30 +20,14 @@ anyhow = { workspace = true }
 dirs = { workspace = true }
 toml = { workspace = true }
 single-instance = "0.3"
-# Explicit backend/renderer only — the default feature set pulls in an
-# optional Qt backend (`i-slint-backend-qt`) that this project deliberately
-# does not depend on (no Qt install requirement on any build/CI machine).
-slint = { version = "1.9", default-features = false, features = [
-    "std",
-    "compat-1-2",
-    "backend-winit",
-    "renderer-femtovg",
-] }
+# Lipos: the UI (`ui/config.lipos`) and its desktop window (winit + softbuffer,
+# CPU-rendered on every OS — no GPU, no Qt). Pinned to a commit until Lipos
+# 0.3.0 is on crates.io; then `version = "0.3"`.
+lipos = { git = "https://github.com/dxsl-org/lipos", rev = "6263b6db672c693275fc64949d1df6fc853a5baa" }
+lipos-winit = { git = "https://github.com/dxsl-org/lipos", rev = "6263b6db672c693275fc64949d1df6fc853a5baa" }
 buttre-core = { path = "../buttre-core" }
 buttre-engine = { path = "../buttre-engine" }
 buttre-autostart = { path = "../buttre-autostart" }
 
-# Direct winit access for centering the window on open — Slint exposes
-# window positioning but no display geometry, and mixing Win32 metrics with
-# winit coordinates breaks under DPI virtualization. Version must track the
-# `slint` release above (same workspace upstream).
-i-slint-backend-winit = "1.9"
-
-# Linux renders the window on the CPU (`run()` selects it): FemtoVG over
-# Mesa's software GL (VMs, machines without GPU drivers) drew the UI into a
-# corner of a black frame. One small dialog needs no GPU.
-[target.'cfg(target_os = "linux")'.dependencies]
-slint = { version = "1.9", default-features = false, features = ["renderer-software"] }
-
 [build-dependencies]
-slint-build = "1.9"
+lipos-build = { git = "https://github.com/dxsl-org/lipos", rev = "6263b6db672c693275fc64949d1df6fc853a5baa" }

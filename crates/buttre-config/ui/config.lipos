@@ -1,0 +1,262 @@
+// Cửa sổ cấu hình buttre, viết bằng Lipos `.lipos` (thay `config.slint`).
+//
+// Hợp đồng với `src/lib.rs` giữ nguyên bản Slint:
+// - mỗi thay đổi của NGƯỜI DÙNG ở tab "Chung" gọi `save_settings()` (lưu ngay,
+//   không có nút Lưu); Rust đặt property từ đĩa (vòng poll 1 s) thì KHÔNG gọi;
+// - `save_macro(..) -> bool`: Rust đặt `macro_form_message`/`_is_error` trước
+//   khi trả về; form chỉ xóa khi `true`;
+// - "Đóng" chỉ đóng cửa sổ: mọi thiết lập đã tự lưu.
+
+struct LearnedWordRow { word: string, count: int }
+struct MacroRow { trigger: string, expand: string, enabled: bool }
+
+component ConfigWindow {
+    // Ánh xạ `buttre_core::state::Settings` (xem `apply_settings_to_window`).
+    pub property <bool> autostart;
+    // Trên nền tảng OS-sở-hữu (ADR-0003) checkbox autostart bị ẩn.
+    pub property <bool> show_autostart: true;
+    pub property <bool> raw_backspace;
+    pub property <bool> strict_spelling;
+    pub property <bool> learning_enabled: true;
+    pub property <bool> shorthand_enabled;
+    // ON = gõ thẳng = `Settings.use_preedit == false` (đảo ở rìa UI).
+    pub property <bool> use_preedit_off;
+    // Windows (Hook lẫn TSF) bỏ qua `use_preedit`: ẩn checkbox ở đó.
+    pub property <bool> show_no_preedit: true;
+    callback save_settings();
+    callback close_window();
+    // Mỗi giây: Rust đọc lại settings.toml (tray/IBus có thể đã đổi nó).
+    callback poll();
+
+    // ── Từ đã học ────────────────────────────────────────────────────────
+    pub property <[LearnedWordRow]> learned_words;
+    callback delete_learned_word(word: string);
+    callback clear_learned_words();
+    callback open_learning_file();
+
+    // ── Gõ tắt ───────────────────────────────────────────────────────────
+    pub property <[MacroRow]> macro_rows;
+    // (trigger cũ, trigger mới, thay bằng, bật) -> thành công. Thêm nếu
+    // trigger cũ rỗng, ngược lại sửa dòng có trigger hiện tại = trigger cũ.
+    callback save_macro(old: string, trigger: string, expand: string, enabled: bool) -> bool;
+    callback delete_macro(trigger: string);
+    callback open_macros_file();
+    pub property <string> macro_form_message;
+    pub property <bool> macro_form_is_error;
+
+    // ── Giới thiệu ───────────────────────────────────────────────────────
+    pub property <string> version;
+    callback open_url(url: string);
+
+    pub property <int> tab;
+    // Trạng thái riêng của form thêm/sửa gõ tắt (Rust không đụng tới).
+    // `editing_trigger` rỗng = thêm mới; khác rỗng = đang sửa dòng đó.
+    property <string> editing_trigger;
+    property <string> form_trigger;
+    property <string> form_expand;
+    property <bool> form_enabled: true;
+
+    fn reset_form() {
+        editing_trigger = "";
+        form_trigger = "";
+        form_expand = "";
+        form_enabled = true;
+    }
+
+    Timer { interval: 1s; triggered => { poll(); } }
+
+    FlexColumn {
+        padding: 12px;
+        gap: 8px;
+        width: fill;
+        height: fill;
+
+        // Tên app nằm TRÊN thanh tab để tab nào cũng thấy.
+        Text { text: "buttre — Bộ Gõ Tiếng Việt"; font_weight: bold; font_size: 16px; }
+        Text { text: "Phiên bản: \{version}"; color: #808080; }
+
+        TabWidget {
+            grow: 1;
+            current @= tab;
+            Tab {
+                title: "Chung";
+                Column {
+                    padding: 8px;
+                    gap: 6px;
+                    if show_autostart {
+                        Checkbox {
+                            label: "Tự động khởi động cùng hệ điều hành";
+                            checked @= autostart;
+                            toggled(on) => { save_settings(); }
+                        }
+                    }
+                    Checkbox {
+                        label: "Xóa lùi theo phím thô (thay vì theo ký tự hiển thị)";
+                        checked @= raw_backspace;
+                        toggled(on) => { save_settings(); }
+                    }
+                    Checkbox {
+                        label: "Kiểm soát gắt gao chính tả tiếng Việt (tắt = gõ thoáng kiểu Unikey)";
+                        checked @= strict_spelling;
+                        toggled(on) => { save_settings(); }
+                    }
+                    Checkbox {
+                        label: "Học thông minh (ghi nhớ âm tiết lạ + lựa chọn của bạn)";
+                        checked @= learning_enabled;
+                        toggled(on) => { save_settings(); }
+                    }
+                    Checkbox {
+                        label: "Gõ tắt (macros.toml)";
+                        checked @= shorthand_enabled;
+                        toggled(on) => { save_settings(); }
+                    }
+                    if show_no_preedit {
+                        Checkbox {
+                            label: "Gõ thẳng không gạch chân — Telex/VNI (chỉ app hỗ trợ; terminal vẫn gạch chân)";
+                            checked @= use_preedit_off;
+                            toggled(on) => { save_settings(); }
+                        }
+                    }
+                }
+            }
+            Tab {
+                title: "Từ đã học";
+                FlexColumn {
+                    padding: 8px;
+                    gap: 6px;
+                    ScrollArea {
+                        grow: 1;
+                        Column {
+                            gap: 2px;
+                            for row in learned_words {
+                                FlexRow {
+                                    gap: 8px;
+                                    align_items: center;
+                                    Text { text: row.word; grow: 1; }
+                                    Text { text: "\{row.count}x"; color: #808080; }
+                                    Button { text: "Xóa"; clicked => { delete_learned_word(row.word); } }
+                                }
+                            }
+                        }
+                    }
+                    if learned_words.length == 0 { Text { text: "Chưa học từ nào."; color: #808080; } }
+                    Row {
+                        gap: 8px;
+                        Button { text: "Quên tất cả"; clicked => { clear_learned_words(); } }
+                        Button { text: "Mở tệp gốc"; clicked => { open_learning_file(); } }
+                    }
+                }
+            }
+            Tab {
+                title: "Gõ tắt";
+                FlexColumn {
+                    padding: 8px;
+                    gap: 6px;
+                    ScrollArea {
+                        grow: 1;
+                        Column {
+                            gap: 2px;
+                            for row in macro_rows {
+                                // Dòng bị tắt mờ đi và có nhãn "tắt"; cờ bật/tắt
+                                // chỉ sửa qua form ("Sửa").
+                                FlexRow {
+                                    gap: 8px;
+                                    align_items: center;
+                                    Text { text: row.trigger; grow: 1; opacity: row.enabled ? 1.0 : 0.45; }
+                                    Text { text: row.expand; grow: 2; overflow: elide; opacity: row.enabled ? 1.0 : 0.45; }
+                                    if !row.enabled { Text { text: "tắt"; color: #808080; } }
+                                    // "Sửa" thay "✎": font Inter đi kèm không có glyph ✎.
+                                    Button {
+                                        text: "Sửa";
+                                        clicked => {
+                                            editing_trigger = row.trigger;
+                                            form_trigger = row.trigger;
+                                            form_expand = row.expand;
+                                            form_enabled = row.enabled;
+                                        }
+                                    }
+                                    Button { text: "×"; clicked => { delete_macro(row.trigger); } }
+                                }
+                            }
+                        }
+                    }
+                    if macro_rows.length == 0 { Text { text: "Chưa có gõ tắt nào."; color: #808080; } }
+                    Divider { }
+                    Text {
+                        text: editing_trigger == "" ? "Thêm gõ tắt mới:" : "Đang sửa \"\{editing_trigger}\":";
+                        font_weight: bold;
+                    }
+                    FlexRow {
+                        gap: 8px;
+                        align_items: center;
+                        TextEdit { placeholder: "gõ tắt (vd. vn)"; text @= form_trigger; width: 120px; }
+                        TextEdit { placeholder: "thay bằng (vd. Việt Nam)"; text @= form_expand; grow: 1; }
+                        Checkbox { label: "Bật"; checked @= form_enabled; }
+                        Button {
+                            text: editing_trigger == "" ? "Thêm" : "Lưu";
+                            clicked => {
+                                if save_macro(editing_trigger, form_trigger, form_expand, form_enabled) {
+                                    reset_form();
+                                }
+                            }
+                        }
+                        if editing_trigger != "" { Button { text: "Hủy"; clicked => { reset_form(); } } }
+                    }
+                    if macro_form_message != "" {
+                        Text {
+                            text: macro_form_message;
+                            color: macro_form_is_error ? #d00000 : #ff8c00;
+                            wrap: word_wrap;
+                        }
+                    }
+                }
+            }
+            Tab {
+                title: "Giới thiệu";
+                ScrollArea {
+                    Column {
+                        padding: 8px;
+                        gap: 6px;
+                        Text { text: "Giấy phép: GPL 3.0"; }
+                        Text { text: "Chuẩn mã: NFC (Unicode dựng sẵn)"; }
+                        Space { width: 1px; height: 8px; }
+                        Text { text: "KIỂU GÕ & PHÍM TẮT:"; font_weight: bold; }
+                        Text {
+                            text: "• Ctrl+Shift+Space  →  Bật/Tắt tiếng Việt\n• Ctrl+Shift+1 → Telex\n• Ctrl+Shift+2 → VNI\n• Ctrl+Shift+3 → Nôm\n• Ctrl+Shift+4 → ...\n• Ctrl+Shift+Z → Đảo từ vừa gõ giữa nguyên văn/bỏ dấu";
+                            wrap: word_wrap;
+                        }
+                        Space { width: 1px; height: 8px; }
+                        Text { text: "HỌC THÔNG MINH:"; font_weight: bold; }
+                        Text {
+                            text: "buttre ghi nhớ âm tiết lạ bạn gõ ≥3 lần và lựa chọn Ctrl+Shift+Z của bạn vào learning.toml. Xem/sửa ở tab \"Từ đã học\". Bật/tắt ở tab \"Chung\".";
+                            wrap: word_wrap;
+                        }
+                        Space { width: 1px; height: 8px; }
+                        Text { text: "GÕ TẮT:"; font_weight: bold; }
+                        Text {
+                            text: "Tự định nghĩa chuỗi gõ tắt (vd. vn → Việt Nam) ở tab \"Gõ tắt\". Chỉ nổ khi gõ đúng nguyên cả từ. Đảo lại: Ctrl+Shift+Z. Bật/tắt ở tab \"Chung\".";
+                            wrap: word_wrap;
+                        }
+                        Space { width: 1px; height: 8px; }
+                        Text { text: "TÀI LIỆU & MÃ NGUỒN:"; font_weight: bold; }
+                        TouchArea {
+                            mouse_cursor: pointer;
+                            tapped => { open_url("https://github.com/dxsl-org/buttre"); }
+                            Text { text: "github.com/dxsl-org/buttre"; color: #0000ee; }
+                        }
+                        Text { text: "BÁO LỖI:"; font_weight: bold; }
+                        TouchArea {
+                            mouse_cursor: pointer;
+                            tapped => { open_url("https://github.com/dxsl-org/buttre/issues"); }
+                            Text { text: "github.com/dxsl-org/buttre/issues"; color: #0000ee; }
+                        }
+                    }
+                }
+            }
+        }
+        FlexRow {
+            justify: end;
+            Button { text: "Đóng"; clicked => { close_window(); } }
+        }
+    }
+}

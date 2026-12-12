@@ -466,7 +466,7 @@ fn main() -> Result<()> {
         }
     }
 
-    // `--config`: launch the native Slint config window as a separate
+    // `--config`: launch the native config window (Lipos) as a separate
     // process sharing this same binary — mirrors the `--ibus`/`--ime`
     // dispatch above. Checked BEFORE the tray's single-instance lock below:
     // the config window has its OWN single-instance lock (`buttre-config`'s

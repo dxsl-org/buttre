@@ -47,7 +47,7 @@ pub struct MenuItems {
     pub vni_item: MethodMenuItem,
     pub nom_item: MethodMenuItem, // Unified Nôm method
     pub custom_items: Vec<(MethodMetadata, MethodMenuItem)>,
-    /// Root-level "Cấu hình…": spawns `buttre --config` (the Slint config
+    /// Root-level "Cấu hình…": spawns `buttre --config` (the config
     /// window, a separate process — see `buttre_config`'s crate doc). Owns
     /// everything the tray used to expose directly: Học thông minh, Tự động
     /// khởi động, Gõ tắt, Từ đã học, Quản lý gõ tắt, and Hướng dẫn (now the
