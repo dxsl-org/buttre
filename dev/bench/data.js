@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796861616392,
+  "lastUpdate": 1797058478493,
   "repoUrl": "https://github.com/dxsl-org/buttre",
   "entries": {
     "buttre Benchmarks": [
@@ -17301,6 +17301,310 @@ window.BENCHMARK_DATA = {
           {
             "name": "lookup_method/Match/uw",
             "value": 1.1078251088967683,
+            "unit": "ns"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "tpquoc@gmail.com",
+            "name": "lungmat8",
+            "username": "lungmat8"
+          },
+          "committer": {
+            "email": "tpquoc@gmail.com",
+            "name": "lungmat8",
+            "username": "lungmat8"
+          },
+          "distinct": true,
+          "id": "c20a9229fe28a78eb30f4e575fa700331643e102",
+          "message": "ci: Dependency Review và smoke Wayland xanh lại\n\ndeny.toml: ngoại lệ Unlicense cho riêng ksni (tray Linux); bỏ qua các advisory unmaintained mới không có bản nâng an toàn (zvariant, zbus_names, zvariant_derive, pin-utils, humantime). Cargo.lock: serde_json 1.0.157, url 2.5.9, tokio 1.54.2 vá RUSTSEC-2026-0649/0650/0659, 0592, 0386.\n\nci-wayland-smoke.sh chạy lại chính nó trong một session bus riêng (dbus-run-session), HOME riêng và không có biến IM: bước smoke IBus trước đó để ibus-daemon chạy tiếp, nên `buttre --ime` thấy IBus phục vụ phiên và tự thoát. CI cài thêm dbus-bin.\n\nSigned-off-by: lungmat8 <tpquoc@gmail.com>",
+          "timestamp": "2026-12-12T13:39:49+07:00",
+          "tree_id": "9beee760232c71a9024afa184322529c2b2c0553",
+          "url": "https://github.com/dxsl-org/buttre/commit/c20a9229fe28a78eb30f4e575fa700331643e102"
+        },
+        "date": 1797058477937,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "compose_telex/nguwowif",
+            "value": 1284.7454077793636,
+            "unit": "ns"
+          },
+          {
+            "name": "compose_telex/tuongwf",
+            "value": 1035.327340655368,
+            "unit": "ns"
+          },
+          {
+            "name": "compose_telex/dduwowcj",
+            "value": 1336.7448658903345,
+            "unit": "ns"
+          },
+          {
+            "name": "compose_telex/thuongwf",
+            "value": 1108.3531492834838,
+            "unit": "ns"
+          },
+          {
+            "name": "compose_telex/aa",
+            "value": 445.25663615543067,
+            "unit": "ns"
+          },
+          {
+            "name": "compose_telex/awf",
+            "value": 624.3960868155045,
+            "unit": "ns"
+          },
+          {
+            "name": "compose_telex/a",
+            "value": 58.34162701648133,
+            "unit": "ns"
+          },
+          {
+            "name": "compose_vni/ngu7o72i",
+            "value": 1244.8414421214873,
+            "unit": "ns"
+          },
+          {
+            "name": "compose_vni/tuo7ng1",
+            "value": 788.597803329626,
+            "unit": "ns"
+          },
+          {
+            "name": "compose_vni/ddu7o7c5",
+            "value": 1347.3316013840754,
+            "unit": "ns"
+          },
+          {
+            "name": "compose_vni/thu7o7ng1",
+            "value": 1260.834797887646,
+            "unit": "ns"
+          },
+          {
+            "name": "compose_vni/a6",
+            "value": 365.36940512216773,
+            "unit": "ns"
+          },
+          {
+            "name": "compose_vni/a8f",
+            "value": 1110.2485093400194,
+            "unit": "ns"
+          },
+          {
+            "name": "compose_vni/a",
+            "value": 58.65607210005553,
+            "unit": "ns"
+          },
+          {
+            "name": "executor_telex_word/nguwowif",
+            "value": 13054.323381712817,
+            "unit": "ns"
+          },
+          {
+            "name": "executor_telex_word/tuongwf",
+            "value": 10330.408051688073,
+            "unit": "ns"
+          },
+          {
+            "name": "executor_telex_word/thuowngf",
+            "value": 10622.30732852485,
+            "unit": "ns"
+          },
+          {
+            "name": "executor_keystroke_latency/plain_letter",
+            "value": 701.4098577073764,
+            "unit": "ns"
+          },
+          {
+            "name": "executor_keystroke_latency/transform_trigger",
+            "value": 714.4308439091809,
+            "unit": "ns"
+          },
+          {
+            "name": "executor_keystroke_latency/tone_trigger",
+            "value": 503.21686740230416,
+            "unit": "ns"
+          },
+          {
+            "name": "executor_keystroke_latency/space_passthrough",
+            "value": 192.21430428636495,
+            "unit": "ns"
+          },
+          {
+            "name": "vni_real_words/viet",
+            "value": 8395.686002180011,
+            "unit": "ns"
+          },
+          {
+            "name": "vni_real_words/nguoi",
+            "value": 10860.60785075623,
+            "unit": "ns"
+          },
+          {
+            "name": "vni_real_words/thuong",
+            "value": 10540.16423670632,
+            "unit": "ns"
+          },
+          {
+            "name": "vni_real_words/truong",
+            "value": 12282.908783018109,
+            "unit": "ns"
+          },
+          {
+            "name": "vni_real_words/ban",
+            "value": 6337.091089294792,
+            "unit": "ns"
+          },
+          {
+            "name": "vni_real_words/toi",
+            "value": 7406.192540932436,
+            "unit": "ns"
+          },
+          {
+            "name": "vni_real_words/co",
+            "value": 5852.454504394054,
+            "unit": "ns"
+          },
+          {
+            "name": "vni_real_words/la",
+            "value": 6170.2137111439715,
+            "unit": "ns"
+          },
+          {
+            "name": "vni_real_words/mot",
+            "value": 7729.873971068749,
+            "unit": "ns"
+          },
+          {
+            "name": "vni_real_words/khong",
+            "value": 7763.323327231142,
+            "unit": "ns"
+          },
+          {
+            "name": "vni_keystroke_latency/letter_a",
+            "value": 142.40885860154555,
+            "unit": "ns"
+          },
+          {
+            "name": "vni_keystroke_latency/transform_6",
+            "value": 53.27808455187302,
+            "unit": "ns"
+          },
+          {
+            "name": "vni_keystroke_latency/tone_1",
+            "value": 53.51275981815658,
+            "unit": "ns"
+          },
+          {
+            "name": "vni_keystroke_latency/already_transformed",
+            "value": 196.11745270055857,
+            "unit": "ns"
+          },
+          {
+            "name": "vni_keystroke_latency/space",
+            "value": 65.15445647611173,
+            "unit": "ns"
+          },
+          {
+            "name": "vni_sentence/simple_sentence",
+            "value": 19604.654818856216,
+            "unit": "ns"
+          },
+          {
+            "name": "vni_sentence/learning_sentence",
+            "value": 18331.183654096752,
+            "unit": "ns"
+          },
+          {
+            "name": "vni_worst_case/complex_word",
+            "value": 8579.12703744847,
+            "unit": "ns"
+          },
+          {
+            "name": "vni_worst_case/windows_10",
+            "value": 8193.050290870302,
+            "unit": "ns"
+          },
+          {
+            "name": "vni_allocations/new_executor",
+            "value": 4931.157281366216,
+            "unit": "ns"
+          },
+          {
+            "name": "vni_allocations/reset_executor",
+            "value": 15.57021048414963,
+            "unit": "ns"
+          },
+          {
+            "name": "lookup_method/HashMap/aa",
+            "value": 168.48714720421015,
+            "unit": "ns"
+          },
+          {
+            "name": "lookup_method/Match/aa",
+            "value": 1.3711995032527589,
+            "unit": "ns"
+          },
+          {
+            "name": "lookup_method/HashMap/aw",
+            "value": 175.08760710187724,
+            "unit": "ns"
+          },
+          {
+            "name": "lookup_method/Match/aw",
+            "value": 1.253374535549134,
+            "unit": "ns"
+          },
+          {
+            "name": "lookup_method/HashMap/dd",
+            "value": 179.3234843643995,
+            "unit": "ns"
+          },
+          {
+            "name": "lookup_method/Match/dd",
+            "value": 1.1883625259431185,
+            "unit": "ns"
+          },
+          {
+            "name": "lookup_method/HashMap/ee",
+            "value": 169.6953246585227,
+            "unit": "ns"
+          },
+          {
+            "name": "lookup_method/Match/ee",
+            "value": 1.165505565754444,
+            "unit": "ns"
+          },
+          {
+            "name": "lookup_method/HashMap/oo",
+            "value": 171.2098498953445,
+            "unit": "ns"
+          },
+          {
+            "name": "lookup_method/Match/oo",
+            "value": 1.283984382447703,
+            "unit": "ns"
+          },
+          {
+            "name": "lookup_method/HashMap/ow",
+            "value": 181.47320968971258,
+            "unit": "ns"
+          },
+          {
+            "name": "lookup_method/Match/ow",
+            "value": 1.2936496944718452,
+            "unit": "ns"
+          },
+          {
+            "name": "lookup_method/HashMap/uw",
+            "value": 170.2635705813304,
+            "unit": "ns"
+          },
+          {
+            "name": "lookup_method/Match/uw",
+            "value": 1.220953393555099,
             "unit": "ns"
           }
         ]
