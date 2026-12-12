@@ -40,7 +40,10 @@ fn a_user_toggle_saves_once_and_a_programmatic_set_never_saves() {
     // Focus order: the tab titles, then the first checkbox (autostart).
     tab(&mut h, 2);
     h.press(KeyCode::Enter);
-    assert!(!window.autostart.value(), "Enter toggled the focused checkbox");
+    assert!(
+        !window.autostart.value(),
+        "Enter toggled the focused checkbox"
+    );
     assert_eq!(*saves.borrow(), 1, "one user change, one save");
 }
 
@@ -51,7 +54,10 @@ fn hidden_checkboxes_are_skipped() {
     let mut h = Harness::new(window.clone(), SIZE);
     tab(&mut h, 2);
     h.press(KeyCode::Enter);
-    assert!(window.raw_backspace.value(), "the first checkbox is raw backspace now");
+    assert!(
+        window.raw_backspace.value(),
+        "the first checkbox is raw backspace now"
+    );
 }
 
 #[test]
@@ -79,7 +85,12 @@ fn the_macro_form_clears_only_when_the_save_succeeds() {
     *accept.borrow_mut() = true;
     h.press(KeyCode::Enter);
     h.press(KeyCode::Enter);
-    let add = (String::new(), "vn".to_string(), "Việt Nam".to_string(), true);
+    let add = (
+        String::new(),
+        "vn".to_string(),
+        "Việt Nam".to_string(),
+        true,
+    );
     let cleared = (String::new(), String::new(), String::new(), true);
     assert_eq!(
         *calls.borrow(),
@@ -112,7 +123,12 @@ fn editing_a_row_fills_the_form_with_it() {
     h.press(KeyCode::Enter);
     assert_eq!(
         *calls.borrow(),
-        [("hn".to_string(), "hn".to_string(), "Hà Nội".to_string(), false)]
+        [(
+            "hn".to_string(),
+            "hn".to_string(),
+            "Hà Nội".to_string(),
+            false
+        )]
     );
 }
 
