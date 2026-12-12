@@ -39,6 +39,16 @@ ignore = [
     "RUSTSEC-2024-0370",
     # ttf-parser (via winit's Wayland CSD font rendering): unmaintained.
     "RUSTSEC-2026-0192",
+    # zvariant, zbus_names, zvariant_derive (zbus 3 for IBus/D-Bus in
+    # buttre-platform, zbus 5 via ksni): unmaintained, no safe
+    # upgrade; zbus is the only D-Bus stack the IBus engine and tray use.
+    "RUSTSEC-2026-0370",
+    "RUSTSEC-2026-0371",
+    "RUSTSEC-2026-0372",
+    # pin-utils (via futures-util, glib/gio): unmaintained.
+    "RUSTSEC-2026-0441",
+    # humantime (via env_logger in the buttre-test dev tool): unmaintained.
+    "RUSTSEC-2026-0542",
 ]
 
 [licenses]
@@ -70,6 +80,9 @@ exceptions = [
     # libFuzzer's C++ runtime carries the NCSA license (permissive,
     # OSI-approved); the crate is a fuzz-target-only dependency, never shipped.
     { allow = ["MIT", "Apache-2.0", "NCSA"], crate = "libfuzzer-sys" },
+    # ksni (the Linux StatusNotifierItem tray) is released under the
+    # Unlicense (public-domain dedication, OSI approved); scoped to it.
+    { allow = ["Unlicense"], crate = "ksni" },
 ]
 # Require confidence threshold for license detection
 confidence-threshold = 0.8
