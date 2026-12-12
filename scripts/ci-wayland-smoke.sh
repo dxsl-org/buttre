@@ -9,8 +9,8 @@
 # Typed input through the grab needs a focused text-input client — that is
 # the interactive test / real-hardware territory, not this smoke.
 #
-# Requirements: sway, and a built buttre binary (BUTTRE_BIN, default
-# target/debug/buttre).
+# Requirements: sway, dbus-run-session, and a built buttre binary
+# (BUTTRE_BIN, default target/debug/buttre).
 set -u
 BIN="${BUTTRE_BIN:-target/debug/buttre}"
 
@@ -19,6 +19,24 @@ die() { say "FAIL: $*"; exit 1; }
 
 [ -x "$BIN" ] || die "buttre binary not found at $BIN"
 command -v sway >/dev/null || die "sway not installed"
+
+# `buttre --ime` stands down when IBus or fcitx5 serves the session, judged
+# from the session bus, IBus's address file under $HOME and the IM
+# environment. The IBus smoke before this one in CI leaves its ibus-daemon
+# running (and a developer machine runs one anyway), so the contract above —
+# a session no framework serves — needs its own session bus, a private HOME
+# and no IM variables. Re-run this script once inside that.
+if [ -z "${BUTTRE_SMOKE_HOME:-}" ]; then
+    command -v dbus-run-session >/dev/null || die "dbus-run-session not installed"
+    home=$(mktemp -d /tmp/buttre-wayland-smoke-home.XXXXXX)
+    exec env -u XMODIFIERS -u GTK_IM_MODULE -u QT_IM_MODULE -u QT_IM_MODULES \
+        -u INPUT_METHOD -u IBUS_ADDRESS -u XDG_CURRENT_DESKTOP -u XDG_DATA_HOME \
+        HOME="$home" XDG_CONFIG_HOME="$home/.config" BUTTRE_SMOKE_HOME="$home" \
+        dbus-run-session -- bash "$0" "$@"
+fi
+case "$BUTTRE_SMOKE_HOME" in
+    /tmp/buttre-wayland-smoke-home.*) trap 'rm -rf "$BUTTRE_SMOKE_HOME"' EXIT ;;
+esac
 
 pkill -x sway 2>/dev/null
 pkill -f "buttre --ime" 2>/dev/null
