@@ -23,11 +23,11 @@ single-instance = "0.3"
 # Lipos: the UI (`ui/config.lipos`) and its desktop window (winit + softbuffer,
 # CPU-rendered on every OS — no GPU, no Qt). Pinned to a commit until Lipos
 # 0.3.0 is on crates.io; then `version = "0.3"`.
-lipos = { git = "https://github.com/dxsl-org/lipos", rev = "d096a09e88af5074e794d6d2bced3040958fd409" }
-lipos-winit = { git = "https://github.com/dxsl-org/lipos", rev = "d096a09e88af5074e794d6d2bced3040958fd409" }
+lipos = { git = "https://github.com/dxsl-org/lipos", rev = "a41697f7b75679823f62f05006a337a91ad766d9" }
+lipos-winit = { git = "https://github.com/dxsl-org/lipos", rev = "a41697f7b75679823f62f05006a337a91ad766d9" }
 buttre-core = { path = "../buttre-core" }
 buttre-engine = { path = "../buttre-engine" }
 buttre-autostart = { path = "../buttre-autostart" }
 
 [build-dependencies]
-lipos-build = { git = "https://github.com/dxsl-org/lipos", rev = "d096a09e88af5074e794d6d2bced3040958fd409" }
+lipos-build = { git = "https://github.com/dxsl-org/lipos", rev = "a41697f7b75679823f62f05006a337a91ad766d9" }
