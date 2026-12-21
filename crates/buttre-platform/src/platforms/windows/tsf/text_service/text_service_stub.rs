@@ -1967,6 +1967,39 @@ pub fn enable_edit_hwnd_commit_on_kill_focus(hwnd: HWND) -> bool {
     true
 }
 
+/// Find a descendant Win32 `"Edit"` control on the current thread.
+///
+/// Explorer's TSF view is often `DirectUIHWND`/`SysListView32`, not the inline
+/// editor itself. Looking only at the view HWND therefore misses the control
+/// whose `WM_KILLFOCUS` cancels the IME composition. This depth-first walk stays
+/// on the owning GUI thread and avoids class-name assumptions about Explorer.
+fn find_same_thread_edit_descendant(hwnd: HWND) -> Option<HWND> {
+    use windows::Win32::UI::WindowsAndMessaging::{GetWindow, GW_CHILD, GW_HWNDNEXT};
+
+    if is_same_thread_edit_control(hwnd) {
+        return Some(hwnd);
+    }
+    // SAFETY: `GetWindow` accepts the live HWND returned by TSF and returns
+    // sibling/child handles; the loop follows the finite window tree.
+    unsafe {
+        let mut child = GetWindow(hwnd, GW_CHILD).ok();
+        while let Some(child_hwnd) = child {
+            if child_hwnd.is_invalid() {
+                break;
+            }
+            if let Some(edit) = find_same_thread_edit_descendant(child_hwnd) {
+                return Some(edit);
+            }
+            child = GetWindow(child_hwnd, GW_HWNDNEXT).ok();
+        }
+    }
+    None
+}
+
+fn enable_edit_commit_for_view(hwnd: HWND) -> bool {
+    find_same_thread_edit_descendant(hwnd).is_some_and(enable_edit_hwnd_commit_on_kill_focus)
+}
+
 /// Probe `context`'s active view window and the thread's focused window,
 /// enabling `EIMES_COMPLETECOMPSTRKILLFOCUS` if either is a Win32 `"Edit"`.
 fn enable_edit_commit_on_kill_focus(context: &ITfContext) {
@@ -1983,13 +2016,13 @@ fn enable_edit_commit_on_kill_focus(context: &ITfContext) {
         (view, focus)
     };
     if let Some(hwnd) = view_window {
-        if enable_edit_hwnd_commit_on_kill_focus(hwnd) {
+        if enable_edit_commit_for_view(hwnd) {
             return;
         }
     }
     if let Some(hwnd) = focus_window {
         if Some(hwnd) != view_window {
-            let _ = enable_edit_hwnd_commit_on_kill_focus(hwnd);
+            let _ = enable_edit_commit_for_view(hwnd);
         }
     }
 }

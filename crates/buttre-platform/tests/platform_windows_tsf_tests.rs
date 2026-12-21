@@ -1107,7 +1107,8 @@ mod explorer_edit_cuas_tests {
         let _com = ComStaGuard::init();
         let tsf = ThreadMgrGuard::activate();
         let (_parent, edit, _button) = create_hidden_parent_with_children();
-        let (dm, ctx, store) = create_store_context(&tsf, true, edit);
+        let parent = _parent.0;
+        let (dm, ctx, store) = create_store_context(&tsf, true, parent);
 
         assert!(
             is_transitory_context(&ctx),
@@ -1187,8 +1188,9 @@ mod explorer_edit_cuas_tests {
     fn transitory_enter_and_tab_eat_while_composing_and_commit_synchronously() {
         let _com = ComStaGuard::init();
         let tsf = ThreadMgrGuard::activate();
-        let (_parent, edit, _button) = create_hidden_parent_with_children();
-        let (dm, ctx, store) = create_store_context(&tsf, true, edit);
+        let (_parent, _edit, _button) = create_hidden_parent_with_children();
+        let parent = _parent.0;
+        let (dm, ctx, store) = create_store_context(&tsf, true, parent);
 
         let service: ComObject<TextService> = TextService::new_for_test(
             VietnameseEngine::new_with_macros(VietnameseMode::Telex, vn_macro_store()),
