@@ -4,6 +4,10 @@ Tất cả thay đổi đáng chú ý của buttre được ghi lại tại đâ
 
 ## [Unreleased]
 
+## [0.9.15-beta] — 2026-12-21
+
+- windows (TSF): tạo thư mục mới hoặc đổi tên file trong File Explorer vẫn mất chữ đang gạch chân khi nhấn Enter/Tab hoặc click chuột ở bản 0.9.14-beta — ô nhập `Edit` của Explorer nằm trong control con của view (`DirectUIHWND`/`SysListView32`) nên trước đây không được bật cờ tự chốt chữ khi mất focus. Giờ bộ gõ dò cả các control con nên chữ đang gõ được giữ lại
+
 ## [0.9.14-beta] — 2026-12-21
 
 - windows (TSF): sửa mất chữ đang gạch chân khi tạo hoặc đổi tên file/thư mục trong File Explorer, Desktop và hộp thoại Open/Save Win32 — trên ô nhập `Edit` chạy qua lớp tương thích CUAS/IMM32, nhấn Enter/Tab trước đây kết thúc ô nhập trước khi chuỗi vừa chốt kịp đến control, còn click chuột ra ngoài bị control tự hủy vùng gõ dở. Giờ Enter/Tab trên context tạm chốt chữ đồng bộ rồi mới phát lại phím, và ô `Edit` được bật cờ tự chốt khi mất focus (kèm gõ tắt/sửa cuối từ và thu thập từ học)
