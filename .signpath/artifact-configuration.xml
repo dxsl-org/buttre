@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  SignPath artifact configuration for the Windows release of buttre.
+
+  SignPath keeps its own copy of this file: paste it into the project's
+  artifact configuration (slug: `windows-release`) on app.signpath.io, and
+  keep the two identical. A change here needs the same change there.
+
+  Input: the GitHub artifact uploaded by release.yml → build-windows (a ZIP
+  made by actions/upload-artifact, hence the <zip-file> root) holding
+    buttre-<version>-windows-x86_64.msi
+    buttre-<version>-windows-x86_64-hook.zip
+
+  Deep signing: every buttre binary inside both packages is signed first,
+  then the MSI itself. SignPath Foundation requires product name and product
+  version metadata on every signed binary; build.rs (embed_version_info)
+  writes ProductName "buttre" and ProductVersion MAJOR.MINOR.PATCH into the
+  exe and both DLLs, and release.yml passes the same MAJOR.MINOR.PATCH as
+  the `version` parameter.
+-->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <parameters>
+    <parameter name="version" required="true" />
+  </parameters>
+  <zip-file>
+    <msi-file path="buttre-*-windows-x86_64.msi">
+      <pe-file-set product-name="buttre" product-version="${version}">
+        <include path="**/buttre.exe" />
+        <include path="**/buttre_platform.dll" />
+        <include path="**/buttre_platform_x86.dll" />
+        <for-each>
+          <authenticode-sign />
+        </for-each>
+      </pe-file-set>
+      <authenticode-sign />
+    </msi-file>
+    <zip-file path="buttre-*-windows-x86_64-hook.zip">
+      <pe-file path="buttre.exe" product-name="buttre" product-version="${version}">
+        <authenticode-sign />
+      </pe-file>
+    </zip-file>
+  </zip-file>
+</artifact-configuration>

@@ -4,6 +4,9 @@ Tất cả thay đổi đáng chú ý của buttre được ghi lại tại đâ
 
 ## [Unreleased]
 
+- Windows: bản phát hành ký số qua SignPath Foundation khi kho đã cấu hình (MSI ký sâu cả `buttre.exe` và hai DLL bên trong, ZIP Hook ký `buttre.exe`); exe và DLL mang thông tin phiên bản (Properties → Details). Xem [docs/CODE_SIGNING.md](docs/CODE_SIGNING.md)
+- Mọi bản phát hành có `SHA256SUMS` và chứng thực nguồn gốc build của GitHub cho từng file (`gh attestation verify`)
+
 ## [0.9.13-beta] — 2026-12-10
 
 - Khmer: thêm lớp AltGr và Shift+AltGr theo chuẩn NiDA (ឝ ឞ ឯ ឱ ៖ ៈ, chữ số Lek Attak, ký hiệu âm lịch); trên macOS phím Option thay AltGr

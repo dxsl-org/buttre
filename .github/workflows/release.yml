@@ -17,6 +17,8 @@ on:
 
 permissions:
   contents: write
+  # SignPath downloads the unsigned workflow artifact with GITHUB_TOKEN.
+  actions: read
 
 env:
   CARGO_TERM_COLOR: always
@@ -25,9 +27,16 @@ env:
   BUTTRE_FONTS: ${{ github.event.inputs.fonts == 'false' && '0' || 'all' }}
 
 jobs:
+  # MSI + hook ZIP in one job: one SignPath signing request, one approval.
+  # Signed through SignPath Foundation when the repository has the SignPath
+  # settings (docs/CODE_SIGNING.md); without them it publishes unsigned, as
+  # before. No actions/cache here on purpose: SignPath origin verification
+  # wants the signed binaries built from source, not from a restored target/.
   build-windows:
-    name: Build Windows MSI
+    name: Build Windows MSI + hook ZIP
     runs-on: windows-latest
+    env:
+      SIGNPATH_ENABLED: ${{ secrets.SIGNPATH_API_TOKEN != '' && vars.SIGNPATH_ORGANIZATION_ID != '' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -35,14 +44,6 @@ jobs:
         with:
           # i686: the 32-bit text service for 32-bit applications (Zalo).
           targets: x86_64-pc-windows-msvc,i686-pc-windows-msvc
-
-      - uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target
-          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
 
       - name: Install WiX Toolset
         run: choco install wixtoolset -y
@@ -60,6 +61,9 @@ jobs:
             $v = '${{ github.ref_name }}' -replace '^v', ''
           }
           "version=$v" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          # The numeric MAJOR.MINOR.PATCH build.rs writes as ProductVersion
+          # into buttre.exe / buttre_platform*.dll (checked by SignPath).
+          "numeric=$($v -replace '-.*$', '')" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
 
       # Optional: a font that cannot be fetched or verified is skipped with a
       # warning and the MSI simply does not offer it.
@@ -70,11 +74,72 @@ jobs:
       - name: Build MSI
         run: ./installers/windows/build_installer.ps1 -Version ${{ steps.ver.outputs.version }}
 
-      - name: Rename MSI to standard filename
+      - name: Build hook ZIP
+        run: ./installers/windows/build_hook_zip.ps1 -Version ${{ steps.ver.outputs.version }}
+
+      - name: Stage unsigned packages
         shell: pwsh
         run: |
           $v = '${{ steps.ver.outputs.version }}'
-          Move-Item "target/wix/buttre-$v-x86_64.msi" "target/wix/buttre-$v-windows-x86_64.msi"
+          $cargoVersion = (cargo pkgid -p buttre-platform) -replace '.*#', ''
+          if ($cargoVersion -ne $v) {
+            Write-Output "::warning::Release version $v differs from Cargo.toml ($cargoVersion): the binaries carry $cargoVersion, so SignPath's product-version check will reject them."
+          }
+          New-Item -ItemType Directory -Force target/unsigned | Out-Null
+          Move-Item "target/wix/buttre-$v-x86_64.msi" "target/unsigned/buttre-$v-windows-x86_64.msi"
+          Move-Item "target/hook-zip/buttre-$v-windows-x86_64-hook.zip" "target/unsigned/"
+
+      - name: Upload unsigned packages
+        id: upload-unsigned
+        if: env.SIGNPATH_ENABLED == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-unsigned
+          path: target/unsigned/
+          if-no-files-found: error
+          retention-days: 7
+
+      # Waits for the manual approval on app.signpath.io (SignPath Foundation
+      # requires one per release) — approve within the timeout.
+      - name: Sign with SignPath
+        if: env.SIGNPATH_ENABLED == 'true'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'buttre' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG || 'release-signing' }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT_CONFIGURATION_SLUG || 'windows-release' }}
+          github-artifact-id: ${{ steps.upload-unsigned.outputs.artifact-id }}
+          parameters: |
+            version: "${{ steps.ver.outputs.numeric }}"
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: target/signed
+
+      - name: Select packages to publish
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force target/publish | Out-Null
+          if ($env:SIGNPATH_ENABLED -eq 'true') {
+            $msi = Get-ChildItem target/signed -Recurse -Filter '*.msi' | Select-Object -First 1
+            $sig = Get-AuthenticodeSignature $msi.FullName
+            if ($sig.Status -ne 'Valid') { throw "Signed MSI has signature status $($sig.Status)" }
+            Write-Output "MSI signed by: $($sig.SignerCertificate.Subject)"
+            Get-ChildItem target/signed -Recurse -File | Copy-Item -Destination target/publish
+          } else {
+            Write-Output '::warning::SignPath is not configured (SIGNPATH_API_TOKEN / SIGNPATH_ORGANIZATION_ID) — publishing UNSIGNED Windows packages. See docs/CODE_SIGNING.md.'
+            Copy-Item target/unsigned/* target/publish
+          }
+          Get-ChildItem target/publish
+
+      - name: Keep packages for checksums
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-windows
+          path: target/publish/
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Upload to release
         uses: softprops/action-gh-release@v2
@@ -82,13 +147,16 @@ jobs:
           tag_name: ${{ github.event_name == 'workflow_dispatch' && format('v{0}', github.event.inputs.version) || github.ref_name }}
           name: buttre ${{ steps.ver.outputs.version }}
           draft: ${{ github.event_name == 'workflow_dispatch' }}
-          files: target/wix/buttre-${{ steps.ver.outputs.version }}-windows-x86_64.msi
+          files: |
+            target/publish/buttre-${{ steps.ver.outputs.version }}-windows-x86_64.msi
+            target/publish/buttre-${{ steps.ver.outputs.version }}-windows-x86_64-hook.zip
           body: |
             ## buttre v${{ steps.ver.outputs.version }}
 
             See [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/main/CHANGELOG.md) for details.
 
-            **Windows**: Run the MSI installer. SmartScreen may warn on first run (unsigned build) — click "More info → Run anyway". The feature tree also offers **Phông chữ Nôm**: Nom Na Tong (ticked) and Jigmo (full CJK Ext B–J, unticked).
+            **Verify a download**: compare with `SHA256SUMS` (`sha256sum -c SHA256SUMS --ignore-missing`), or check its build provenance: `gh attestation verify <file> --repo ${{ github.repository }}`.
+            **Windows**: Run the MSI installer ([Code signing policy](https://github.com/${{ github.repository }}/blob/main/docs/CODE_SIGNING.md)). The feature tree also offers **Phông chữ Nôm**: Nom Na Tong (ticked) and Jigmo (full CJK Ext B–J, unticked).
             **Linux**: `sudo dpkg -i buttre-*-linux-x86_64.deb` (Debian/Ubuntu) or `sudo dnf install buttre-*-linux-x86_64.rpm` (Fedora/RHEL). Dùng fcitx5? Cài thêm `sudo dpkg -i fcitx5-buttre-*.deb` để có menu kiểu gõ ngay trên panel fcitx5 (Fedora: build addon từ source — xem addons/fcitx5-buttre). Phông chữ Nôm (tùy chọn): `sudo apt install ./buttre-fonts-nomnatong_*_all.deb` (khuyên dùng) và/hoặc `buttre-fonts-jigmo_*_all.deb`; Fedora: `sudo dnf install buttre-fonts-*.noarch.rpm`.
             **macOS**: double-click `buttre-*-macos.pkg` (signed + notarized); **Customize** picks the keyboards to add — Telex, VNI, Chữ Nôm by default — and the Nôm fonts (Nom Na Tong selected, Jigmo not). Without the pkg: `buttre-*-macos-app.zip` holds the same `Buttre.app` + `install.sh` — unzip, run `./install.sh` as your user. `buttre-*-macos-universal.zip` is the bare engine dylib for developers.
 
@@ -177,45 +245,17 @@ jobs:
             target/debian/fcitx5-buttre-*.deb
             target/fonts-pkg/buttre-fonts-*
 
-  build-windows-hook:
-    name: Build Windows hook ZIP
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: dtolnay/rust-toolchain@stable
+      - name: Keep packages for checksums
+        uses: actions/upload-artifact@v4
         with:
-          targets: x86_64-pc-windows-msvc
-
-      - uses: actions/cache@v4
-        with:
+          name: release-linux
           path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target
-          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
-
-      - name: Resolve version
-        id: ver
-        shell: pwsh
-        run: |
-          if ('${{ github.event_name }}' -eq 'workflow_dispatch') {
-            $v = '${{ github.event.inputs.version }}'
-          } else {
-            $v = '${{ github.ref_name }}' -replace '^v', ''
-          }
-          "version=$v" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
-
-      - name: Build hook ZIP
-        run: ./installers/windows/build_hook_zip.ps1 -Version ${{ steps.ver.outputs.version }}
-
-      - name: Upload to release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ github.event_name == 'workflow_dispatch' && format('v{0}', github.event.inputs.version) || github.ref_name }}
-          name: buttre ${{ steps.ver.outputs.version }}
-          draft: ${{ github.event_name == 'workflow_dispatch' }}
-          files: target/hook-zip/buttre-${{ steps.ver.outputs.version }}-windows-x86_64-hook.zip
+            target/debian/buttre-${{ steps.ver.outputs.version }}-linux-x86_64.deb
+            target/generate-rpm/buttre-${{ steps.ver.outputs.version }}-linux-x86_64.rpm
+            target/debian/fcitx5-buttre-*.deb
+            target/fonts-pkg/buttre-fonts-*
+          if-no-files-found: error
+          retention-days: 7
 
   build-macos:
     name: Build macOS dylib artifact
@@ -254,6 +294,14 @@ jobs:
           name: buttre ${{ steps.ver.outputs.version }}
           draft: ${{ github.event_name == 'workflow_dispatch' }}
           files: target/macos/buttre-${{ steps.ver.outputs.version }}-macos-universal.zip
+
+      - name: Keep packages for checksums
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-macos-dylib
+          path: target/macos/buttre-${{ steps.ver.outputs.version }}-macos-universal.zip
+          if-no-files-found: error
+          retention-days: 7
 
   # Signed + notarized IMKit host (Buttre.app). Needs the Apple secrets
   # (see hosts/macos/README.md "CI signing"); without them the job fails
@@ -398,6 +446,77 @@ jobs:
             target/macos-app/buttre-${{ steps.ver.outputs.version }}-macos-app.zip
             target/macos-app/buttre-${{ steps.ver.outputs.version }}-macos.pkg
 
+      # The .pkg is a glob for the same reason: absent without the installer
+      # certificate; the app zip is always there.
+      - name: Keep packages for checksums
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-macos-app
+          path: |
+            target/macos-app/buttre-${{ steps.ver.outputs.version }}-macos-app.zip
+            target/macos-app/buttre-*-macos.pkg
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Delete signing keychain
         if: always()
         run: security delete-keychain "$RUNNER_TEMP/buttre-signing.keychain-db" || true
+
+  # Runs after every package is final (the Windows ones already signed):
+  # one SHA256SUMS for the whole release, plus a GitHub build-provenance
+  # attestation for each file — `gh attestation verify <file> --repo
+  # dxsl-org/buttre` proves it was built by this workflow from this repo.
+  # A failed build job skips this one, so a partial release gets no SUMS.
+  checksums:
+    name: Checksums + build provenance
+    runs-on: ubuntu-latest
+    needs: [build-windows, build-linux, build-macos, build-macos-app]
+    # Job-level permissions replace the workflow's, so contents: write again.
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - name: Resolve version
+        id: ver
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "version=${{ github.event.inputs.version }}" >> $GITHUB_OUTPUT
+          else
+            echo "version=${GITHUB_REF_NAME#v}" >> $GITHUB_OUTPUT
+          fi
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          path: downloaded
+          merge-multiple: true
+
+      # upload-artifact keeps the paths below the common ancestor (the Linux
+      # artifact holds debian/, generate-rpm/, fonts-pkg/): flatten, since
+      # the release itself is flat.
+      - name: Write SHA256SUMS
+        run: |
+          set -euo pipefail
+          mkdir dist
+          find downloaded -type f -exec mv -n -t dist {} +
+          if [ "$(find downloaded -type f | wc -l)" -ne 0 ]; then
+            echo "::error::Two packages share a file name"; exit 1
+          fi
+          cd dist
+          sha256sum -- * > ../SHA256SUMS
+          mv ../SHA256SUMS .
+          cat SHA256SUMS
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: dist/*
+
+      - name: Upload to release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event_name == 'workflow_dispatch' && format('v{0}', github.event.inputs.version) || github.ref_name }}
+          name: buttre ${{ steps.ver.outputs.version }}
+          draft: ${{ github.event_name == 'workflow_dispatch' }}
+          files: dist/SHA256SUMS

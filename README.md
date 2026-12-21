@@ -75,7 +75,9 @@ CachyOS (KDE Plasma), sway và Hyprland — với cả IBus lẫn fcitx5. Chi ti
 
 ## Cài đặt
 
-Tải bản mới nhất ở trang [Releases](https://github.com/dxsl-org/buttre/releases).
+Tải bản mới nhất ở trang [Releases](https://github.com/dxsl-org/buttre/releases). Mỗi bản phát
+hành có `SHA256SUMS` và chứng thực nguồn gốc build (`gh attestation verify <file> --repo
+dxsl-org/buttre`) — xem [Code signing policy](docs/CODE_SIGNING.md).
 
 ### Windows
 
@@ -326,6 +328,7 @@ Các quyết định kiến trúc quan trọng được ghi trong [docs/adr/](do
 | [docs/PIPELINE_ARCHITECTURE.md](docs/PIPELINE_ARCHITECTURE.md) | Pipeline xử lý phím |
 | [docs/01-architecture.md](docs/01-architecture.md) | Kiến trúc hệ thống |
 | [docs/02-coding-guide.md](docs/02-coding-guide.md) | Quy ước code |
+| [docs/CODE_SIGNING.md](docs/CODE_SIGNING.md) | Code signing policy: ký số, quyền riêng tư, kiểm tra file tải về |
 | [CHANGELOG.md](CHANGELOG.md) | Lịch sử thay đổi |
 
 ---

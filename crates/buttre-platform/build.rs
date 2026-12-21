@@ -106,11 +106,77 @@ fn main() {
             );
         }
 
+        embed_version_info(Path::new(&out_dir));
+
         let def_path = Path::new(&manifest_dir).join("buttre_platform.def");
         if def_path.exists() {
             println!("cargo:rerun-if-changed={}", def_path.display());
             println!("cargo:rustc-cdylib-link-arg=/DEF:{}", def_path.display());
             println!("Using DEF file for DLL exports: {}", def_path.display());
         }
+    }
+}
+
+/// Embeds a `VERSIONINFO` resource in `buttre.exe` AND `buttre_platform.dll`.
+///
+/// Code signing (SignPath Foundation) requires every signed binary to carry
+/// product name and product version metadata, enforced by the artifact
+/// configuration (`.signpath/artifact-configuration.xml`). The resource is
+/// generated from the crate version so it can never drift from Cargo.toml.
+///
+/// `compile_for_everything` links it into the cdylib too — plain `compile`
+/// links only into binaries when the crate has one. The icon resource stays
+/// bins-only; the two use different resource types, so the exe holds both.
+/// One resource serves the exe and the DLL, hence `FILETYPE` VFT_UNKNOWN.
+///
+/// `PRODUCTVERSION` is the numeric `MAJOR.MINOR.PATCH`, the same value the MSI
+/// gets as its ProductVersion (`build_installer.ps1` strips the pre-release
+/// suffix), so the signing policy can require one product version per build;
+/// the full SemVer (with `-beta`) is kept in the `FileVersion` string.
+fn embed_version_info(out_dir: &Path) {
+    let major = env::var("CARGO_PKG_VERSION_MAJOR").unwrap_or_else(|_| "0".into());
+    let minor = env::var("CARGO_PKG_VERSION_MINOR").unwrap_or_else(|_| "0".into());
+    let patch = env::var("CARGO_PKG_VERSION_PATCH").unwrap_or_else(|_| "0".into());
+    let full = env::var("CARGO_PKG_VERSION").unwrap_or_else(|_| "0.0.0".into());
+    let numeric = format!("{major}.{minor}.{patch}");
+
+    // ASCII only: rc.exe reads the script in the ANSI code page.
+    let rc = format!(
+        r#"1 VERSIONINFO
+FILEVERSION {major},{minor},{patch},0
+PRODUCTVERSION {major},{minor},{patch},0
+FILEFLAGSMASK 0x3fL
+FILEFLAGS 0x0L
+FILEOS 0x40004L
+FILETYPE 0x0L
+FILESUBTYPE 0x0L
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904b0"
+        BEGIN
+            VALUE "CompanyName", "DXSL"
+            VALUE "FileDescription", "buttre Vietnamese input method"
+            VALUE "FileVersion", "{full}"
+            VALUE "LegalCopyright", "DXSL Team, GPL-3.0"
+            VALUE "ProductName", "buttre"
+            VALUE "ProductVersion", "{numeric}"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END
+"#
+    );
+
+    let rc_path = out_dir.join("buttre-version.rc");
+    match fs::write(&rc_path, rc) {
+        Ok(()) => {
+            embed_resource::compile_for_everything(&rc_path, embed_resource::NONE);
+            println!("Embedded VERSIONINFO {numeric} ({full})");
+        }
+        Err(e) => println!("cargo:warning=Failed to write {}: {e}", rc_path.display()),
     }
 }
