@@ -3,7 +3,7 @@
 **Bộ gõ tiếng Việt mã nguồn mở, viết bằng Rust, chạy trên Windows, macOS và Linux.**
 
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-brightgreen.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.9.13--beta-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.9.14--beta-blue.svg)](CHANGELOG.md)
 [![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg)](#nền-tảng-hỗ-trợ)
 
 buttre gõ Telex, VNI, Chữ Nôm và chữ của nhiều dân tộc thiểu số Việt Nam. Bộ gõ tích hợp

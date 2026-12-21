@@ -4,6 +4,10 @@ Tất cả thay đổi đáng chú ý của buttre được ghi lại tại đâ
 
 ## [Unreleased]
 
+## [0.9.14-beta] — 2026-12-21
+
+- windows (TSF): sửa mất chữ đang gạch chân khi tạo hoặc đổi tên file/thư mục trong File Explorer, Desktop và hộp thoại Open/Save Win32 — trên ô nhập `Edit` chạy qua lớp tương thích CUAS/IMM32, nhấn Enter/Tab trước đây kết thúc ô nhập trước khi chuỗi vừa chốt kịp đến control, còn click chuột ra ngoài bị control tự hủy vùng gõ dở. Giờ Enter/Tab trên context tạm chốt chữ đồng bộ rồi mới phát lại phím, và ô `Edit` được bật cờ tự chốt khi mất focus (kèm gõ tắt/sửa cuối từ và thu thập từ học)
+- cửa sổ Cấu hình (`buttre --config`): chuyển từ Slint sang Lipos — vẽ bằng CPU trên mọi hệ điều hành (không cần GPU hay Qt), chữ và dấu tick nét theo DPI, bỏ toàn bộ cây phụ thuộc Slint
 - Windows: bản phát hành ký số qua SignPath Foundation khi kho đã cấu hình (MSI ký sâu cả `buttre.exe` và hai DLL bên trong, ZIP Hook ký `buttre.exe`); exe và DLL mang thông tin phiên bản (Properties → Details). Xem [docs/CODE_SIGNING.md](docs/CODE_SIGNING.md)
 - Mọi bản phát hành có `SHA256SUMS` và chứng thực nguồn gốc build của GitHub cho từng file (`gh attestation verify`)
 
