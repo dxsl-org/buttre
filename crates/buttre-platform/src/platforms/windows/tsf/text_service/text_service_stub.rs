@@ -167,6 +167,137 @@ impl TextService {
         }
     }
 
+    /// Construct a `TextService` with an explicit engine and TSF client ID,
+    /// without reading `%APPDATA%` or touching global compartments/claims.
+    /// Used by hermetic integration tests (`platform_windows_tsf_tests.rs`).
+    #[doc(hidden)]
+    pub fn new_for_test(engine: VietnameseEngine, client_id: u32) -> Self {
+        dll_add_ref();
+        Self {
+            composition: Composition::new(),
+            pending_edit: RefCell::new(Weak::new()),
+            last_text: RefCell::new(HSTRING::new()),
+            thread_mgr: RefCell::new(None),
+            client_id: Cell::new(client_id),
+            da_atom_input: Cell::new(0),
+            da_atom_converted: Cell::new(0),
+            keystroke_tid: Cell::new(0),
+            thread_cookies: RefCell::new(Vec::new()),
+            keyboard_openclose_cookie: Cell::new(TF_INVALID_COOKIE),
+            buttre_enabled: Cell::new(true),
+            enabled_cookie: Cell::new(TF_INVALID_COOKIE),
+            mode_button: RefCell::new(None),
+            key_busy: Cell::new(false),
+            vietnamese_engine: Rc::new(RefCell::new(engine)),
+            candidate_panel: RefCell::new(None),
+            last_panel_pos: Cell::new((100, 100)),
+            edit_cookies: RefCell::new(Vec::new()),
+        }
+    }
+
+    /// Commit the open composition atomically in a single synchronous
+    /// [`CommitText`] session (`CommitMode::Replace`), collect personal
+    /// learning, and reset the engine.
+    ///
+    /// Used when a transitory CUAS/IMM32 context (`TF_SS_TRANSITORY`) receives
+    /// `VK_RETURN` or `VK_TAB` mid-composition: writing the final result text
+    /// and closing the composition in one synchronous `CommitText` session
+    /// ensures CUAS queues `WM_IME_COMPOSITION(GCS_RESULTSTR)` ahead of the
+    /// key event replayed via `SendInput`.
+    #[doc(hidden)]
+    pub fn commit_open_composition_sync(&self, context: &ITfContext, sink: ITfCompositionSink) {
+        if self.composition.is_started() {
+            let final_text = {
+                let engine = self.vietnamese_engine.borrow();
+                engine.boundary_repair().unwrap_or_else(|| {
+                    let buf = engine.buffer_content();
+                    if buf.is_empty() {
+                        self.last_text.borrow().to_string_lossy()
+                    } else {
+                        buf
+                    }
+                })
+            };
+            if let Err(e) =
+                self.commit_text_with(context, &final_text, CommitMode::Replace, sink, true)
+            {
+                debug!("Failed to commit open composition synchronously: {:?}", e);
+            }
+            self.vietnamese_engine
+                .borrow_mut()
+                .collect_pending_learning();
+        }
+        self.vietnamese_engine.borrow_mut().reset();
+        self.hide_candidates();
+    }
+
+    /// Hermetic test driver: feed one character through the engine and apply
+    /// resulting composition/commit actions synchronously to `context`.
+    #[doc(hidden)]
+    pub fn feed_char_for_test(&self, context: &ITfContext, sink: &ITfCompositionSink, ch: char) {
+        use buttre_core::types::Action;
+
+        let actions = self.vietnamese_engine.borrow_mut().process_key(ch);
+        let mut confirmed: Option<String> = None;
+        for action in actions {
+            if !matches!(action, Action::Commit(_)) {
+                if let Some(word) = confirmed.take() {
+                    let _ = self.commit_text_with(
+                        context,
+                        &word,
+                        CommitMode::Replace,
+                        sink.clone(),
+                        true,
+                    );
+                }
+            }
+            match action {
+                Action::Replace { text, .. } => {
+                    let len = text.chars().count();
+                    let _ = self.write_text_with(context, &text, len, sink.clone(), true);
+                }
+                Action::UpdateComposition { text, cursor } => {
+                    let _ = self.write_text_with(context, &text, cursor, sink.clone(), true);
+                }
+                Action::ConfirmComposition(text) => {
+                    confirmed = Some(text);
+                    self.vietnamese_engine.borrow_mut().reset();
+                    self.hide_candidates();
+                }
+                Action::Commit(text) => {
+                    match confirmed.take() {
+                        Some(word) => {
+                            let _ = self.commit_text_with(
+                                context,
+                                &(word + &text),
+                                CommitMode::Replace,
+                                sink.clone(),
+                                true,
+                            );
+                        }
+                        None => {
+                            let _ = self.commit_text_with(
+                                context,
+                                &text,
+                                CommitMode::Append,
+                                sink.clone(),
+                                true,
+                            );
+                        }
+                    }
+                    self.vietnamese_engine.borrow_mut().reset();
+                    self.hide_candidates();
+                }
+                Action::ShowCandidates { .. } => self.refresh_candidates(context),
+                Action::HideCandidates => self.hide_candidates(),
+                Action::DoNothing => {}
+            }
+        }
+        if let Some(word) = confirmed.take() {
+            let _ = self.commit_text_with(context, &word, CommitMode::Replace, sink.clone(), true);
+        }
+    }
+
     /// Is `selection` outside the open composition?
     ///
     /// The question that separates "the user moved the caret away" from "our own
@@ -283,6 +414,9 @@ impl TextService {
         sync: bool,
     ) -> Result<()> {
         debug!("TextService::write_text: {}", text);
+        if !self.composition.is_started() {
+            enable_edit_commit_on_kill_focus(context);
+        }
         let cursor = utf16_offset(text, cursor);
         let text = HSTRING::from(text);
 
@@ -335,14 +469,31 @@ impl TextService {
         mode: CommitMode,
         sink: ITfCompositionSink,
     ) -> Result<()> {
+        self.commit_text_with(context, text, mode, sink, false)
+    }
+
+    /// [`Self::commit_text`], optionally synchronous — see
+    /// [`Self::request_session`].
+    fn commit_text_with(
+        &self,
+        context: &ITfContext,
+        text: &str,
+        mode: CommitMode,
+        sink: ITfCompositionSink,
+        sync: bool,
+    ) -> Result<()> {
         debug!(
-            "TextService::commit_text: {} char(s), {:?}",
+            "TextService::commit_text: {} char(s), {:?}, sync={}",
             text.chars().count(),
-            mode
+            mode,
+            sync
         );
         // Same bookkeeping as `end_composition`: the next write targets a NEW
         // composition, and the open one is this session's to end.
+        // A write still queued must land first, so a synchronous commit cannot
+        // jump ahead of an asynchronous `SetCompositionString`.
         let write_queued = self.pending_edit.borrow().upgrade().is_some();
+        let sync = sync && !write_queued;
         *self.pending_edit.borrow_mut() = Weak::new();
         let captured = self.composition.take();
         // Characters a silently-dead composition left committed. Only when no
@@ -365,7 +516,7 @@ impl TextService {
             recover,
         );
         let session_interface: ITfEditSession = session.into();
-        self.request_session(context, &session_interface, false)
+        self.request_session(context, &session_interface, sync)
     }
 
     /// Helper to end composition via EndComposition edit session
@@ -1113,6 +1264,23 @@ impl TextService_Impl {
         self.this.hide_candidates();
     }
 
+    /// Commit the open composition atomically in a single synchronous
+    /// [`CommitText`] session (`CommitMode::Replace`), collect personal
+    /// learning, and reset the engine.
+    ///
+    /// Used when a transitory CUAS/IMM32 context (`TF_SS_TRANSITORY`) receives
+    /// `VK_RETURN` or `VK_TAB` mid-composition: writing the final result text
+    /// and closing the composition in one synchronous `CommitText` session
+    /// ensures CUAS queues `WM_IME_COMPOSITION(GCS_RESULTSTR)` ahead of the
+    /// key event replayed via `SendInput`.
+    fn commit_open_composition_sync(&self, context: &ITfContext) {
+        let sink: ITfCompositionSink = {
+            let r: InterfaceRef<'_, ITfCompositionSink> = self.as_interface_ref();
+            r.to_owned()
+        };
+        self.this.commit_open_composition_sync(context, sink);
+    }
+
     /// Feed one typed character to the engine and apply its actions to the
     /// document. The key is already claimed: returns `BOOL(1)` once the text
     /// is on screen, `BOOL(0)` only when writing to the document failed.
@@ -1405,15 +1573,47 @@ impl ITfTextEditSink_Impl for TextService_Impl {
 }
 
 impl ITfCompositionSink_Impl for TextService_Impl {
-    fn OnCompositionTerminated(
-        &self,
-        _ec: u32,
-        _composition: Ref<'_, ITfComposition>,
-    ) -> Result<()> {
-        debug!("OnCompositionTerminated: resetting engine");
-        self.this.composition.clear();
-        self.this.last_text.replace(HSTRING::new());
-        self.this.vietnamese_engine.borrow_mut().reset();
+    fn OnCompositionTerminated(&self, ec: u32, composition: Ref<'_, ITfComposition>) -> Result<()> {
+        debug!("OnCompositionTerminated: ec={ec}, resetting engine");
+        // When the host completes a composition externally (e.g. Win32 `"Edit"`
+        // sending `CPS_COMPLETE` on `WM_KILLFOCUS` once
+        // `EIMES_COMPLETECOMPSTRKILLFOCUS` is set, or a native TSF host calling
+        // `TerminateComposition`), apply any word-boundary repair (such as VNI
+        // `"nhat6"` -> `"nhật"` or shorthand `"vn"` -> `"Việt Nam"`) while TSF
+        // still grants us the write edit cookie `ec`.
+        //
+        // Every `RefCell` access below uses `try_borrow*`: this callback can be
+        // re-entered from inside a host/COM call, and a `RefCell` panic under
+        // release `panic = "abort"` would abort the host application.
+        if ec != 0 {
+            let repaired = self
+                .this
+                .vietnamese_engine
+                .try_borrow()
+                .ok()
+                .and_then(|engine| engine.boundary_repair());
+            if let (Some(repaired), Some(comp)) = (repaired, (*composition).as_ref()) {
+                // SAFETY: `ec` is the write cookie TSF supplied for this
+                // termination callback; `comp` is the terminating composition.
+                unsafe {
+                    if let Ok(range) = comp.GetRange() {
+                        let _ = range.SetText(ec, 0, &HSTRING::from(&repaired));
+                    }
+                }
+            }
+        }
+        if let Ok(mut pending) = self.this.pending_edit.try_borrow_mut() {
+            *pending = Weak::new();
+        }
+        if let Ok(mut slot) = self.this.composition.inner().try_borrow_mut() {
+            *slot = None;
+        }
+        if let Ok(mut last) = self.this.last_text.try_borrow_mut() {
+            *last = HSTRING::new();
+        }
+        if let Ok(mut engine) = self.this.vietnamese_engine.try_borrow_mut() {
+            engine.reset();
+        }
         // The popup describes a composition the application just tore down.
         self.this.hide_candidates();
         Ok(())
@@ -1477,22 +1677,18 @@ impl ITfThreadMgrEventSink_Impl for TextService_Impl {
             debug!("OnSetFocus: focus left the composing document, ending composition");
             // SAFETY: GetBase is a plain COM call on the document manager TSF
             // just handed us as the previously focused one.
-            unsafe {
-                if let Ok(prev) = pdimprevfocus.ok() {
-                    if let Ok(context) = prev.GetBase() {
-                        let _ = self.this.end_composition(&context);
-                    }
-                }
+            let prev_context = unsafe { pdimprevfocus.ok().and_then(|prev| prev.GetBase()).ok() };
+            if let Some(context) = prev_context {
+                // Finalize synchronously (including `boundary_repair` and
+                // learning collection) before the losing control finishes
+                // handling focus loss.
+                self.finalize_composition(&context, true);
+            } else {
+                self.this.composition.clear();
+                self.this.last_text.replace(HSTRING::new());
+                self.this.vietnamese_engine.borrow_mut().reset();
+                self.this.hide_candidates();
             }
-            {
-                // Focus loss finalizes the composed text into the document
-                // too — acceptance by the same standard as every other
-                // end_composition path here. Collect before reset.
-                let mut engine = self.this.vietnamese_engine.borrow_mut();
-                engine.collect_pending_learning();
-                engine.reset();
-            }
-            self.this.hide_candidates();
         } else if moved_away {
             // Suggestions continue text in the document focus just left.
             self.this.dismiss_suggestions();
@@ -1631,6 +1827,7 @@ impl ITfCompartmentEventSink_Impl for TextService_Impl {
 const VK_WORD_TOGGLE: u16 = 0x5A; // 'Z'
 
 const VK_BACK: u16 = 0x08;
+const VK_TAB: u16 = 0x09;
 const VK_RETURN: u16 = 0x0D;
 const VK_ESCAPE: u16 = 0x1B;
 const VK_SPACE: u16 = 0x20;
@@ -1640,6 +1837,15 @@ const VK_UP: u16 = 0x26;
 const VK_DOWN: u16 = 0x28;
 const VK_DIGIT_1: u16 = 0x31;
 const VK_DIGIT_9: u16 = 0x39;
+
+/// Win32 `"Edit"` control IME status messages (`winuser.h`).
+const EM_SETIMESTATUS: u32 = 0x00D8;
+const EM_GETIMESTATUS: u32 = 0x00D9;
+/// `wParam` for `EM_GETIMESTATUS` / `EM_SETIMESTATUS`: composition-string flags.
+const EMSIS_COMPOSITIONSTRING: usize = 0x0001;
+/// Complete (commit) the active composition string on `WM_KILLFOCUS` instead of
+/// cancelling (`CPS_CANCEL`) it. Off (`0`) by default on Win32 `"Edit"`.
+const EIMES_COMPLETECOMPSTRKILLFOCUS: usize = 0x0004;
 
 /// Clears `TextService::key_busy` when `OnKeyDown` returns, on every path.
 struct KeyBusyGuard<'a>(&'a Cell<bool>);
@@ -1672,6 +1878,198 @@ fn candidate_owner(context: &ITfContext) -> Option<HWND> {
             let focus = windows::Win32::UI::Input::KeyboardAndMouse::GetFocus();
             (!focus.is_invalid()).then_some(focus)
         })
+    }
+}
+
+/// Case-insensitive UTF-16 match for the Win32 `"Edit"` base window class
+/// (4 units — excludes `"RichEdit20W"`, `"RICHEDIT50W"`, `"RichEditD2DPT"`).
+fn is_edit_class_utf16(units: &[u16]) -> bool {
+    units.len() == 4
+        && matches!(units[0], 0x45 | 0x65) // 'E' | 'e'
+        && matches!(units[1], 0x44 | 0x64) // 'D' | 'd'
+        && matches!(units[2], 0x49 | 0x69) // 'I' | 'i'
+        && matches!(units[3], 0x54 | 0x74) // 'T' | 't'
+}
+
+/// True when `hwnd` is a live Win32 `"Edit"` control owned by the current
+/// thread. Uses `RealGetWindowClassW` so superclassed `"Edit"` controls match
+/// while non-`"Edit"` controls never receive `EM_SETIMESTATUS`.
+fn is_same_thread_edit_control(hwnd: HWND) -> bool {
+    use windows::Win32::System::Threading::GetCurrentThreadId;
+    use windows::Win32::UI::WindowsAndMessaging::{
+        GetWindowThreadProcessId, IsWindow, RealGetWindowClassW,
+    };
+
+    if hwnd.is_invalid() {
+        return false;
+    }
+    // SAFETY: `IsWindow`, `GetWindowThreadProcessId`, `GetCurrentThreadId` and
+    // `RealGetWindowClassW` accept any `HWND` without UB; `class_buf` is a
+    // stack-allocated UTF-16 slice passed with its exact capacity.
+    unsafe {
+        if !IsWindow(Some(hwnd)).as_bool() {
+            return false;
+        }
+        let window_tid = GetWindowThreadProcessId(hwnd, None);
+        if window_tid == 0 || window_tid != GetCurrentThreadId() {
+            return false;
+        }
+        let mut class_buf = [0u16; 32];
+        let len = RealGetWindowClassW(hwnd, &mut class_buf) as usize;
+        len > 0 && len <= class_buf.len() && is_edit_class_utf16(&class_buf[..len])
+    }
+}
+
+/// Enable `EIMES_COMPLETECOMPSTRKILLFOCUS` on `hwnd` when it is a same-thread
+/// Win32 `"Edit"` control. Returns `true` when `hwnd` matched `"Edit"`.
+///
+/// Win32 `"Edit"` (`comctl32` v6 — used by Explorer inline rename, Desktop
+/// `SysListView32`, and standard Open/Save dialogs) defaults its IME status to
+/// `0`, causing `Edit_OnKillFocus` to call `ImmNotifyIME(..., CPS_CANCEL, 0)`
+/// and wipe any underlined composition when the user clicks outside. Setting
+/// `EIMES_COMPLETECOMPSTRKILLFOCUS` makes `Edit_OnKillFocus` call
+/// `CPS_COMPLETE` instead, committing `GCS_RESULTSTR` synchronously before
+/// `EN_KILLFOCUS` reads the text.
+///
+/// Must be called outside any TSF edit session (no document lock held).
+#[doc(hidden)]
+pub fn enable_edit_hwnd_commit_on_kill_focus(hwnd: HWND) -> bool {
+    use windows::Win32::UI::WindowsAndMessaging::SendMessageW;
+
+    if !is_same_thread_edit_control(hwnd) {
+        return false;
+    }
+    // SAFETY: `is_same_thread_edit_control` confirmed `hwnd` is a live `"Edit"`
+    // control on the current thread, so `SendMessageW` is a fast intra-thread
+    // call with plain integer flags (`EMSIS_COMPOSITIONSTRING`, bitmask).
+    unsafe {
+        let current = SendMessageW(
+            hwnd,
+            EM_GETIMESTATUS,
+            Some(WPARAM(EMSIS_COMPOSITIONSTRING)),
+            Some(LPARAM(0)),
+        )
+        .0 as usize;
+        if (current & EIMES_COMPLETECOMPSTRKILLFOCUS) == 0 {
+            let next = (current | EIMES_COMPLETECOMPSTRKILLFOCUS) as isize;
+            let _ = SendMessageW(
+                hwnd,
+                EM_SETIMESTATUS,
+                Some(WPARAM(EMSIS_COMPOSITIONSTRING)),
+                Some(LPARAM(next)),
+            );
+            debug!(
+                "Enabled EIMES_COMPLETECOMPSTRKILLFOCUS on Edit hwnd={:?} ({:#x} -> {:#x})",
+                hwnd, current, next
+            );
+        }
+    }
+    true
+}
+
+/// Probe `context`'s active view window and the thread's focused window,
+/// enabling `EIMES_COMPLETECOMPSTRKILLFOCUS` if either is a Win32 `"Edit"`.
+fn enable_edit_commit_on_kill_focus(context: &ITfContext) {
+    // SAFETY: `GetActiveView`/`GetWnd` are plain COM calls on a live context;
+    // `GetFocus` has no preconditions and returns a null handle if unfocused.
+    let (view_window, focus_window) = unsafe {
+        let view = context
+            .GetActiveView()
+            .and_then(|v| v.GetWnd())
+            .ok()
+            .filter(|hwnd| !hwnd.is_invalid());
+        let focus = windows::Win32::UI::Input::KeyboardAndMouse::GetFocus();
+        let focus = (!focus.is_invalid()).then_some(focus);
+        (view, focus)
+    };
+    if let Some(hwnd) = view_window {
+        if enable_edit_hwnd_commit_on_kill_focus(hwnd) {
+            return;
+        }
+    }
+    if let Some(hwnd) = focus_window {
+        if Some(hwnd) != view_window {
+            let _ = enable_edit_hwnd_commit_on_kill_focus(hwnd);
+        }
+    }
+}
+
+/// True when `context` is a TSF transitory context (`TF_SS_TRANSITORY`), such
+/// as CUAS's `CAImmTextStore` bridge around Win32 `"Edit"` controls.
+///
+/// On a transitory context, ending a composition from `OnTestKeyDown` while
+/// returning `eaten = false` queues `WM_IME_COMPOSITION(GCS_RESULTSTR)` via
+/// `PostMessageW` *behind* the very `WM_KEYDOWN` that `GetMessageW` is
+/// returning — so controls that close on `VK_RETURN` or `VK_TAB` (Explorer
+/// inline rename, Win32 dialogs) destroy the control before the committed
+/// string is delivered.
+#[doc(hidden)]
+pub fn is_transitory_context(context: &ITfContext) -> bool {
+    // SAFETY: `GetStatus` fills a stack-allocated POD `TS_STATUS` without
+    // requiring an edit cookie.
+    unsafe {
+        context
+            .GetStatus()
+            .is_ok_and(|status| (status.dwStaticFlags & TF_SS_TRANSITORY) != 0)
+    }
+}
+
+/// Extract the 8-bit hardware scan code (bits 16..=23) and extended-key flag
+/// (bit 24, e.g. Numpad Enter) from a Win32 key-message `LPARAM`.
+fn decode_key_lparam(lparam: LPARAM) -> (u16, bool) {
+    let bits = lparam.0 as usize;
+    let raw_scan = ((bits >> 16) & 0xFF) as u16;
+    let is_extended = (bits & (1usize << 24)) != 0;
+    (raw_scan, is_extended)
+}
+
+/// Replay a single key press (`WM_KEYDOWN` + `WM_KEYUP`) via `SendInput`,
+/// preserving the original hardware scan code and extended-key bit from
+/// `lparam` (e.g. Numpad Enter) and tagging `BUTTRE_INJECTED` so the low-level
+/// hook backend ignores it if present.
+fn replay_key_press(vkey: u16, lparam: LPARAM) {
+    use crate::platforms::windows::common::input::BUTTRE_INJECTED;
+    use windows::Win32::UI::Input::KeyboardAndMouse::{
+        MapVirtualKeyW, SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYBD_EVENT_FLAGS,
+        KEYEVENTF_EXTENDEDKEY, KEYEVENTF_KEYUP, MAPVK_VK_TO_VSC, VIRTUAL_KEY,
+    };
+
+    let (raw_scan, is_extended) = decode_key_lparam(lparam);
+    // SAFETY: `MapVirtualKeyW` is a pure keymap lookup with no preconditions.
+    let scan = if raw_scan != 0 {
+        raw_scan
+    } else {
+        unsafe { MapVirtualKeyW(u32::from(vkey), MAPVK_VK_TO_VSC) as u16 }
+    };
+    let extended = if is_extended {
+        KEYEVENTF_EXTENDEDKEY
+    } else {
+        KEYBD_EVENT_FLAGS(0)
+    };
+
+    let make_input = |flags: KEYBD_EVENT_FLAGS| INPUT {
+        r#type: INPUT_KEYBOARD,
+        Anonymous: INPUT_0 {
+            ki: KEYBDINPUT {
+                wVk: VIRTUAL_KEY(vkey),
+                wScan: scan,
+                dwFlags: flags,
+                time: 0,
+                dwExtraInfo: BUTTRE_INJECTED,
+            },
+        },
+    };
+    let inputs = [make_input(extended), make_input(extended | KEYEVENTF_KEYUP)];
+    // SAFETY: `inputs` is a stack-allocated 2-element array of initialized
+    // `INPUT` structs and `cbSize` is `size_of::<INPUT>()`.
+    let sent = unsafe { SendInput(&inputs, std::mem::size_of::<INPUT>() as i32) };
+    if sent != inputs.len() as u32 {
+        debug!(
+            "SendInput replay for vkey={:#x} sent {}/{}",
+            vkey,
+            sent,
+            inputs.len()
+        );
     }
 }
 
@@ -1889,6 +2287,23 @@ fn claims_key(vkey: u16, engine_active: bool, composing: bool, candidates_open: 
         || (candidates_open && is_candidate_key(vkey))
 }
 
+/// Keys that a transitory context (`TF_SS_TRANSITORY`, i.e. CUAS/IMM32 `"Edit"`)
+/// must eat while composing, commit synchronously in `OnKeyDown`, and replay
+/// via `SendInput` so `WM_IME_COMPOSITION(GCS_RESULTSTR)` is processed by
+/// `Edit_WndProc` before the `WM_KEYDOWN` that closes or advances the control.
+///
+/// Excluded when `popup` already claims the key (Nôm candidate selection on
+/// `VK_RETURN`, where `Enter` picks the candidate and must not be replayed).
+fn needs_transitory_commit_replay(
+    vkey: u16,
+    engine_active: bool,
+    composing: bool,
+    popup: bool,
+    transitory: bool,
+) -> bool {
+    engine_active && composing && !popup && transitory && matches!(vkey, VK_RETURN | VK_TAB)
+}
+
 /// Must the open composition be committed before the application handles
 /// this (unclaimed) key?
 ///
@@ -1943,8 +2358,21 @@ impl ITfKeyEventSink_Impl for TextService_Impl {
             (!engine.candidates().is_empty(), engine.suggesting())
         };
         let popup = popup_claims(vkey, candidates_open, suggesting);
+        let transitory = engine_active
+            && composing
+            && !popup
+            && matches!(vkey, VK_RETURN | VK_TAB)
+            && (*pic).as_ref().is_some_and(is_transitory_context);
         // Ctrl/Alt chords belong to the application (except our own hotkeys).
-        let eaten = !should_ignore(vkey) && claims_key(vkey, engine_active, composing, popup);
+        let eaten = !should_ignore(vkey)
+            && (claims_key(vkey, engine_active, composing, popup)
+                || needs_transitory_commit_replay(
+                    vkey,
+                    engine_active,
+                    composing,
+                    popup,
+                    transitory,
+                ));
 
         debug!(
             "OnTestKeyDown: vkey={:?}, active={}, composing={}, eaten={}",
@@ -1976,7 +2404,7 @@ impl ITfKeyEventSink_Impl for TextService_Impl {
         Ok(BOOL(0))
     }
 
-    fn OnKeyDown(&self, pic: Ref<'_, ITfContext>, wParam: WPARAM, _lParam: LPARAM) -> Result<BOOL> {
+    fn OnKeyDown(&self, pic: Ref<'_, ITfContext>, wParam: WPARAM, lParam: LPARAM) -> Result<BOOL> {
         use buttre_core::types::Action;
 
         let vkey = wParam.0 as u16;
@@ -2038,6 +2466,26 @@ impl ITfKeyEventSink_Impl for TextService_Impl {
         // `OnTestKeyDown`, an unclaimed key never reaches this point.
         let engine_active = self.this.is_typing_active();
         let composing = self.this.composition.is_started();
+        let transitory = engine_active
+            && composing
+            && !popup
+            && matches!(vkey, VK_RETURN | VK_TAB)
+            && (*pic).as_ref().is_some_and(is_transitory_context);
+        if !should_ignore(vkey)
+            && needs_transitory_commit_replay(vkey, engine_active, composing, popup, transitory)
+        {
+            let context: ITfContext = (*pic).clone().ok_or(E_FAIL)?;
+            self.this.key_busy.set(true);
+            let _key_busy = KeyBusyGuard(&self.this.key_busy);
+            debug!(
+                "Transitory commit+replay on vkey={:#x}: committing open composition synchronously",
+                vkey
+            );
+            self.commit_open_composition_sync(&context);
+            replay_key_press(vkey, lParam);
+            return Ok(BOOL(1));
+        }
+
         if should_ignore(vkey) || !claims_key(vkey, engine_active, composing, popup) {
             if interrupts_composition(vkey) {
                 if composing {
@@ -2441,5 +2889,75 @@ mod tests {
             assert!(is_candidate_key(vkey));
             assert!(claims_key(vkey, true, true, true), "vkey {vkey:#x}");
         }
+    }
+
+    // ── Explorer / CUAS (`TF_SS_TRANSITORY` + Win32 `"Edit"`) ────────────────
+
+    #[test]
+    fn edit_class_match_accepts_only_win32_edit() {
+        let utf16 = |s: &str| s.encode_utf16().collect::<Vec<u16>>();
+        assert!(is_edit_class_utf16(&utf16("Edit")));
+        assert!(is_edit_class_utf16(&utf16("EDIT")));
+        assert!(is_edit_class_utf16(&utf16("edit")));
+
+        for non_edit in [
+            "",
+            "Edi",
+            "EditBox",
+            "RichEdit20W",
+            "RICHEDIT50W",
+            "RichEditD2DPT",
+            "Button",
+            "Static",
+        ] {
+            assert!(
+                !is_edit_class_utf16(&utf16(non_edit)),
+                "must reject non-WC_EDIT class {non_edit:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn transitory_commit_replay_claims_only_return_and_tab_mid_composition() {
+        for vkey in [VK_RETURN, VK_TAB] {
+            assert!(
+                needs_transitory_commit_replay(vkey, true, true, false, true),
+                "vkey {vkey:#x} must eat-commit-replay on transitory context while composing"
+            );
+            assert!(
+                !needs_transitory_commit_replay(vkey, true, true, false, false),
+                "native TSF contexts must never use SendInput replay"
+            );
+            assert!(
+                !needs_transitory_commit_replay(vkey, true, false, false, true),
+                "must pass straight through once composition is closed (prevents replay loop)"
+            );
+            assert!(
+                !needs_transitory_commit_replay(vkey, true, true, true, true),
+                "Nôm candidate popup owns Enter when open — must not replay Enter to Explorer"
+            );
+            assert!(
+                !needs_transitory_commit_replay(vkey, false, true, false, true),
+                "inactive engine claims nothing"
+            );
+        }
+
+        // Other keys keep their normal handling even on a transitory context.
+        for vkey in [VK_ESCAPE, VK_BACK, VK_SPACE, 0x41u16, 0x25, 0x27, 0x2E] {
+            assert!(
+                !needs_transitory_commit_replay(vkey, true, true, false, true),
+                "vkey {vkey:#x} must not trigger Enter/Tab replay"
+            );
+        }
+    }
+
+    #[test]
+    fn decode_key_lparam_preserves_scan_code_and_numpad_extended_bit() {
+        // Main Enter: scan code 0x1C, extended bit 0.
+        assert_eq!(decode_key_lparam(LPARAM(0x001C_0001)), (0x1C, false));
+        // Numpad Enter: scan code 0x1C, extended bit 24 set.
+        assert_eq!(decode_key_lparam(LPARAM(0x011C_0001)), (0x1C, true));
+        // Tab: scan code 0x0F, extended bit 0.
+        assert_eq!(decode_key_lparam(LPARAM(0x000F_0001)), (0x0F, false));
     }
 }
