@@ -7,23 +7,28 @@ import nom_rime_import
 import os
 
 # Reference data lives in the .reference/ directory adjacent to the repo root.
-# Clone the three sources there before running:
-#   .reference/rime-han-nom-data/  → https://github.com/aaabbb/rime-han-nom-data
-#   .reference/hannom-dictionaries/ → internal / shared drive
-#   .reference/weasel-hannom-keyboard/ → https://github.com/aaabbb/weasel-hannom-keyboard
-#   .reference/rime-nom-viet/ → https://github.com/nomnaviet/rime-nom-viet (MIT, Nôm Na Việt)
+# Clone/download the open-source inputs there before running:
+#   .reference/rime-han-nom-data/      → https://github.com/miketvo/rime-ime-han-nom-data (MIT)
+#   .reference/hannom-dictionaries/    → WinVNKey Hán-Nôm databases (GPLv2, http://winvnkey.sf.net)
+#   .reference/weasel-hannom-keyboard/ → https://github.com/Liu2k5/Weasel_HanNom_Keyboard
+#   .reference/rime-nom-viet/          → https://github.com/nomnaviet/rime-nom-viet (MIT, Nôm Na Việt)
+#   .reference/unihan/                 → https://www.unicode.org/Public/UCD/latest/ucd/Unihan.zip (Unicode-3.0)
 import os as _os, sys as _sys
 _SCRIPT_DIR = _os.path.dirname(_os.path.abspath(__file__))
 _REPO_ROOT = _os.path.abspath(_os.path.join(_SCRIPT_DIR, ".."))
 _REF = _os.path.join(_REPO_ROOT, ".reference")
 
-STANDARD_CSV_PATH = _os.path.join(_REF, "rime-han-nom-data", "raw-data", "standard-list.csv")
-COMBINED_CSV_PATH = _os.path.join(_REF, "rime-han-nom-data", "raw-data", "combined-list.csv")
-DICT_PATH         = _os.path.join(_REF, "hannom-dictionaries", "All-Nom-Viet.txt")
-COMPOUND_TXT_PATH = _os.path.join(_REF, "hannom-dictionaries", "TuPhuc-HanQNgu-LST.txt")
-RIME_YAML_PATH    = _os.path.join(_REF, "weasel-hannom-keyboard", "newhannom.dict.yaml")
-NOM_NA_VIET_DIR   = _os.path.join(_REF, "rime-nom-viet")
-DB_PATH           = _sys.argv[1] if len(_sys.argv) > 1 else _os.path.join(_REPO_ROOT, "buttre_nom.db")
+STANDARD_CSV_PATH  = _os.path.join(_REF, "rime-han-nom-data", "raw-data", "standard-list.csv")
+COMBINED_CSV_PATH  = _os.path.join(_REF, "rime-han-nom-data", "raw-data", "combined-list.csv")
+HANNOM_TELEX_PATH  = _os.path.join(_REF, "rime-han-nom-data", "hannom-telex.dict.yaml")
+DICT_PATH          = _os.path.join(_REF, "hannom-dictionaries", "All-Nom-Viet.txt")
+HAN_DICT_PATH      = _os.path.join(_REF, "hannom-dictionaries", "All-Han-Viet.txt")
+COMPOUND_TXT_PATH  = _os.path.join(_REF, "hannom-dictionaries", "TuPhuc-HanQNgu-LST.txt")
+COMPOUND_DTK_PATH  = _os.path.join(_REF, "hannom-dictionaries", "TuPhuc-HanViet-DTK.txt")
+RIME_YAML_PATH     = _os.path.join(_REF, "weasel-hannom-keyboard", "newhannom.dict.yaml")
+NOM_NA_VIET_DIR    = _os.path.join(_REF, "rime-nom-viet")
+UNIHAN_READINGS    = _os.path.join(_REF, "unihan", "Unihan_Readings.txt")
+DB_PATH            = _sys.argv[1] if len(_sys.argv) > 1 else _os.path.join(_REPO_ROOT, "buttre_nom.db")
 
 _CLOSED_OA_OE_TONE_FIX = {
     'ó': ('o', 'á', 'é'),
@@ -48,18 +53,24 @@ def load_nom_dictionary_strict(path):
     try:
         with open(path, 'r', encoding='utf-16', errors='replace') as f:
             for line in f:
-                line = line.strip()
+                line = line.replace('\ufeff', '').strip()
                 if not line or line.startswith('#'): continue
+                if '#' in line:
+                    line = line.split('#', 1)[0].strip()
                 parts = line.split()
                 if len(parts) < 2: continue
                 code_str = parts[0]
                 reading = _fix_closed_oa_oe_tone(
                     unicodedata.normalize('NFC', " ".join(parts[1:]).strip().lower())
                 )
+                if not reading or re.search(r'[^a-zà-ỹđ]', reading, re.I) or any(ord(c) > 0x1EF9 for c in reading):
+                    continue
                 if code_str.startswith('U+'):
                     try:
                         code_point = int(code_str[2:], 16)
                         char = unicodedata.normalize('NFC', chr(code_point))
+                        if not nom_rime_import.is_usable_text(char):
+                            continue
                         if char not in nom_map: nom_map[char] = []
                         if reading not in nom_map[char]:
                             nom_map[char].append(reading)
@@ -246,6 +257,38 @@ def insert_entry(c, char, meaning, freq, metadata_type="imported"):
     existing_chars.add(char)
     return True
 
+def insert_multi_reading_entry(c, char, readings, freq, metadata_type="imported"):
+    """Insert a character/compound not yet in `existing_chars` with one or more readings."""
+    char = unicodedata.normalize('NFC', char)
+    if char in existing_chars or not nom_rime_import.is_usable_text(char) or not readings:
+        return False
+
+    clean = []
+    for r in readings:
+        r = _fix_closed_oa_oe_tone(unicodedata.normalize('NFC', r.strip().lower()))
+        if not r or r in clean:
+            continue
+        clean.append(r)
+    if not clean:
+        return False
+
+    primary = clean[0]
+    kw_tokens = []
+    for r in clean:
+        kw_tokens.append(r)
+        kw_tokens.append(remove_tone_marks(r))
+    keywords = " ".join(dict.fromkeys(" ".join(kw_tokens).split()))
+    u_hex = get_unicode_hex_string(char)
+    meta = {"u": u_hex, "type": metadata_type}
+    if len(clean) > 1:
+        meta["alt"] = clean[1:]
+    metadata = json.dumps(meta, ensure_ascii=False)
+
+    c.execute("INSERT INTO nom_data (char, keywords, meaning, freq, metadata) VALUES (?, ?, ?, ?, ?)",
+              (char, keywords, primary, freq, metadata))
+    existing_chars.add(char)
+    return True
+
 def process_csv(csv_path, nom_map, conn, base_freq_single=20000, base_freq_compound=5000):
     print(f"Processing CSV from {csv_path}...")
     c = conn.cursor()
@@ -407,6 +450,135 @@ def process_rime_yaml(yaml_path, conn, base_freq=4000):
         print(f"Error processing Rime YAML: {e}")
 
 
+def process_hannom_telex_yaml(yaml_path, conn, base_freq_single=4500, base_freq_compound=1100):
+    """Import missing rare singles/IVS/compounds from rime-han-nom-data's hannom-telex.dict.yaml (MIT)."""
+    print(f"Processing hannom-telex YAML from {yaml_path}...")
+    grouped = {}
+    body = False
+    with open(yaml_path, 'r', encoding='utf-8') as f:
+        for line in f:
+            if not body:
+                if line.startswith('...'):
+                    body = True
+                continue
+            if not line.strip() or line.startswith('#'):
+                continue
+            cols = line.rstrip('\r\n').split('\t')
+            if len(cols) < 2:
+                continue
+            ch = unicodedata.normalize('NFC', cols[0].strip())
+            if not nom_rime_import.is_usable_text(ch) or ch in existing_chars:
+                continue
+            viet = simple_telex_to_vietnamese(cols[1].strip())
+            if not viet or re.search(r'[^a-zà-ỹđ\s\-]', viet, re.I) or any(ord(c) > 0x1EF9 for c in viet):
+                continue
+            if len(viet.split()) != nom_rime_import.han_count(ch):
+                continue
+            grouped.setdefault(ch, [])
+            if viet not in grouped[ch]:
+                grouped[ch].append(viet)
+
+    c = conn.cursor()
+    added = 0
+    for ch, readings in grouped.items():
+        n_han = nom_rime_import.han_count(ch)
+        freq = base_freq_single if n_han == 1 else base_freq_compound
+        kind = "hannom_telex_rare" if n_han == 1 else "hannom_telex_compound"
+        if insert_multi_reading_entry(c, ch, readings, freq, kind):
+            added += 1
+    conn.commit()
+    print(f"  Finished hannom-telex YAML: +{added} new entries.")
+
+def process_uplus_rare_singles(nom_map, conn, freq, metadata_type, label):
+    """Insert valid single characters from a WinVNKey U+ dictionary that are not yet in the DB."""
+    print(f"Importing missing rare singles from {label}...")
+    c = conn.cursor()
+    added = 0
+    for ch, readings in nom_map.items():
+        if ch in existing_chars or nom_rime_import.han_count(ch) != 1:
+            continue
+        if insert_multi_reading_entry(c, ch, readings, freq, metadata_type):
+            added += 1
+    conn.commit()
+    print(f"  Finished {label}: +{added} rare singles.")
+
+def process_unihan_vietnamese(unihan_path, conn, freq=4000):
+    """Import missing characters with official Unicode Unihan kVietnamese readings (Unicode-3.0)."""
+    print(f"Processing Unicode Unihan kVietnamese from {unihan_path}...")
+    c = conn.cursor()
+    added = 0
+    with open(unihan_path, 'r', encoding='utf-8') as f:
+        for line in f:
+            if line.startswith('#'):
+                continue
+            parts = line.rstrip('\n').split('\t')
+            if len(parts) < 3 or parts[1] != 'kVietnamese':
+                continue
+            try:
+                ch = unicodedata.normalize('NFC', chr(int(parts[0][2:], 16)))
+            except ValueError:
+                continue
+            if ch in existing_chars or not nom_rime_import.is_usable_text(ch):
+                continue
+            readings = []
+            for r in parts[2].split():
+                r = _fix_closed_oa_oe_tone(unicodedata.normalize('NFC', r.lower()))
+                if not r or re.search(r'[^a-zà-ỹđ]', r, re.I) or any(ord(x) > 0x1EF9 for x in r):
+                    continue
+                if r not in readings:
+                    readings.append(r)
+            if insert_multi_reading_entry(c, ch, readings, freq, "unihan_kvietnamese"):
+                added += 1
+    conn.commit()
+    print(f"  Finished Unihan kVietnamese: +{added} entries.")
+
+def process_dtk_compounds(txt_path, conn, base_freq=1100):
+    """Import missing Hán-Việt compounds from WinVNKey TuPhuc-HanViet-DTK.txt (multi-reading CSV-in-col2)."""
+    print(f"Processing DTK Han-Viet compounds from {txt_path}...")
+    c = conn.cursor()
+    added = 0
+    skipped = 0
+    try:
+        with open(txt_path, 'r', encoding='utf-16', errors='replace') as f:
+            for line in f:
+                line = line.replace('\ufeff', '').strip()
+                if not line or line.startswith('#'):
+                    continue
+                if '#' in line:
+                    line = line.split('#', 1)[0].strip()
+                parts = line.split(None, 1)
+                if len(parts) < 2:
+                    continue
+                ch = unicodedata.normalize('NFC', parts[0])
+                if ch in existing_chars or not nom_rime_import.is_usable_text(ch):
+                    continue
+                n_han = nom_rime_import.han_count(ch)
+                if n_han < 2:
+                    continue
+                raw_r = re.sub(r'\([^)]*\)', '', parts[1].replace('"', ''))
+                readings = []
+                for r in raw_r.split(','):
+                    r = _fix_closed_oa_oe_tone(
+                        unicodedata.normalize('NFC', re.sub(r'\s+', ' ', r.strip().lower()))
+                    ).strip('.,;!?')
+                    if not r or re.search(r'[^a-zà-ỹđ\s\-]', r, re.I) or any(ord(x) > 0x1EF9 for x in r):
+                        continue
+                    sylls = [s for s in re.split(r'[\s\-]+', r) if s]
+                    if len(sylls) != n_han:
+                        continue
+                    if r not in readings:
+                        readings.append(r)
+                if not readings:
+                    skipped += 1
+                    continue
+                if insert_multi_reading_entry(c, ch, readings, base_freq, "han_compound_dtk"):
+                    added += 1
+        conn.commit()
+        print(f"  Finished DTK Han-Viet compounds: +{added} compounds. Skipped {skipped}.")
+    except Exception as e:
+        print(f"Error processing DTK compound list: {e}")
+
+
 def main():
     if not os.path.exists(DICT_PATH):
         print(f"Dictionary file not found at {DICT_PATH}")
@@ -432,6 +604,28 @@ def main():
     # 5. Nôm Na Việt (rime-nom-viet) -> new chars/compounds below every curated tier,
     #    extra readings for the curated ones.
     merge_nom_na_viet(conn)
+
+    # Refresh global dedup tracker with entries inserted by merge_nom_na_viet.
+    existing_chars.update(r[0] for r in conn.execute("SELECT char FROM nom_data"))
+
+    # 6. Open-source rare character & compound extensions (strictly below Nôm Na Việt singles
+    #    [5000..9900] and curated compounds [3000+] so existing rankings stay untouched).
+    if os.path.exists(HANNOM_TELEX_PATH):
+        process_hannom_telex_yaml(HANNOM_TELEX_PATH, conn, base_freq_single=4500, base_freq_compound=1100)
+
+    process_uplus_rare_singles(nom_map, conn, freq=4200, metadata_type="winvnkey_nom_rare", label="All-Nom-Viet.txt")
+
+    if os.path.exists(UNIHAN_READINGS):
+        process_unihan_vietnamese(UNIHAN_READINGS, conn, freq=4000)
+    else:
+        print(f"Skipping Unicode Unihan: {UNIHAN_READINGS} not found")
+
+    if os.path.exists(HAN_DICT_PATH):
+        han_map = load_nom_dictionary_strict(HAN_DICT_PATH)
+        process_uplus_rare_singles(han_map, conn, freq=3600, metadata_type="winvnkey_han_rare", label="All-Han-Viet.txt")
+
+    if os.path.exists(COMPOUND_DTK_PATH):
+        process_dtk_compounds(COMPOUND_DTK_PATH, conn, base_freq=1100)
 
     nom_rime_import.add_joined_keywords(conn, remove_tone_marks)
     # Next-word suggestions look up compounds by their leading characters.
