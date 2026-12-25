@@ -96,13 +96,37 @@ thêm input source trong System Settings → Keyboard → Input Sources. Xem
 
 ### Linux
 
+**Khuyên dùng — cài qua kho APT / RPM đã ký GPG** (tự nhận bản cập nhật qua `apt upgrade` / `dnf upgrade`):
+
+```bash
+# Debian, Ubuntu, Linux Mint, Pop!_OS (APT)
+curl -fsSL https://dxsl-org.github.io/buttre/buttre-archive-keyring.gpg \
+  | sudo tee /usr/share/keyrings/buttre-archive-keyring.gpg >/dev/null
+echo "deb [arch=amd64 signed-by=/usr/share/keyrings/buttre-archive-keyring.gpg] https://dxsl-org.github.io/buttre/apt stable main" \
+  | sudo tee /etc/apt/sources.list.d/buttre.list >/dev/null
+sudo apt update && sudo apt install buttre
+# Tùy chọn: sudo apt install fcitx5-buttre buttre-fonts-nomnatong
+
+# Fedora / RHEL (DNF)
+sudo curl -fsSL https://dxsl-org.github.io/buttre/rpm/buttre.repo -o /etc/yum.repos.d/buttre.repo
+sudo dnf install buttre
+# Tùy chọn: sudo dnf install buttre-fonts-nomnatong
+
+# openSUSE (Zypper)
+sudo zypper addrepo -f https://dxsl-org.github.io/buttre/rpm/buttre.repo
+sudo zypper --gpg-auto-import-keys refresh && sudo zypper install buttre
+```
+
+Hoặc tải gói `.deb` / `.rpm` trực tiếp từ trang [Releases](https://github.com/dxsl-org/buttre/releases):
+
 ```bash
 sudo apt install ./buttre-*-linux-x86_64.deb     # Debian, Ubuntu, Linux Mint, Pop!_OS
 sudo dnf install ./buttre-*-linux-x86_64.rpm     # Fedora
-sudo zypper install --allow-unsigned-rpm ./buttre-*-linux-x86_64.rpm   # openSUSE Tumbleweed
+sudo zypper install ./buttre-*-linux-x86_64.rpm  # openSUSE (đã ký GPG)
 ```
 
-Phông chữ Nôm (tùy chọn) là gói riêng trong trang Releases:
+Phông chữ Nôm (tùy chọn) có sẵn trong kho (`buttre-fonts-nomnatong`, `buttre-fonts-jigmo`) hoặc
+tải gói riêng trong trang Releases:
 `sudo apt install ./buttre-fonts-nomnatong_*_all.deb` (thêm `buttre-fonts-jigmo_*_all.deb` cho chữ
 hiếm); Fedora/openSUSE dùng các file `buttre-fonts-*.noarch.rpm` tương ứng.
 

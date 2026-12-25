@@ -14,6 +14,10 @@ on:
         description: 'Offer the optional Nôm fonts (Nom Na Tong, Jigmo) in the installers'
         type: boolean
         default: true
+      publish_repo:
+        description: 'Update the signed APT/RPM repository on gh-pages (tag releases always publish when GPG key is configured)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -155,15 +159,17 @@ jobs:
 
             See [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/main/CHANGELOG.md) for details.
 
-            **Verify a download**: compare with `SHA256SUMS` (`sha256sum -c SHA256SUMS --ignore-missing`), or check its build provenance: `gh attestation verify <file> --repo ${{ github.repository }}`.
+            **Verify a download**: compare with `SHA256SUMS` (`sha256sum -c SHA256SUMS --ignore-missing`), verify GPG signatures (`.asc` / `SHA256SUMS.asc` using `buttre-archive-keyring.asc`), or check its build provenance: `gh attestation verify <file> --repo ${{ github.repository }}`.
             **Windows**: Run the MSI installer ([Code signing policy](https://github.com/${{ github.repository }}/blob/main/docs/CODE_SIGNING.md)). The feature tree also offers **Phông chữ Nôm**: Nom Na Tong (ticked) and Jigmo (full CJK Ext B–J, unticked). After installing or upgrading TSF, restart open apps and Windows Explorer (Task Manager → Windows Explorer → Restart), or restart your PC so running processes load the new DLL.
-            **Linux**: `sudo dpkg -i buttre-*-linux-x86_64.deb` (Debian/Ubuntu) or `sudo dnf install buttre-*-linux-x86_64.rpm` (Fedora/RHEL). Dùng fcitx5? Cài thêm `sudo dpkg -i fcitx5-buttre-*.deb` để có menu kiểu gõ ngay trên panel fcitx5 (Fedora: build addon từ source — xem addons/fcitx5-buttre). Phông chữ Nôm (tùy chọn): `sudo apt install ./buttre-fonts-nomnatong_*_all.deb` (khuyên dùng) và/hoặc `buttre-fonts-jigmo_*_all.deb`; Fedora: `sudo dnf install buttre-fonts-*.noarch.rpm`.
+            **Linux**: Cài qua kho APT/RPM đã ký GPG tại <https://dxsl-org.github.io/buttre/> (hoặc tải trực tiếp: `sudo apt install ./buttre-*-linux-x86_64.deb` trên Debian/Ubuntu, `sudo dnf install ./buttre-*-linux-x86_64.rpm` trên Fedora/RHEL). Dùng fcitx5? Cài thêm `fcitx5-buttre` (Debian/Ubuntu; Fedora: build addon từ source — xem `addons/fcitx5-buttre`). Phông chữ Nôm (tùy chọn): `buttre-fonts-nomnatong` (khuyên dùng) và/hoặc `buttre-fonts-jigmo`.
             **macOS**: double-click `buttre-*-macos.pkg` (signed + notarized); **Customize** picks the keyboards to add — Telex, VNI, Chữ Nôm by default — and the Nôm fonts (Nom Na Tong selected, Jigmo not). Without the pkg: `buttre-*-macos-app.zip` holds the same `Buttre.app` + `install.sh` — unzip, run `./install.sh` as your user. `buttre-*-macos-universal.zip` is the bare engine dylib for developers.
 
   build-linux:
     name: Build Linux packages
     # Use ubuntu-22.04 (glibc 2.35) — ubuntu-latest is 24.04 (glibc 2.39), too new for Ubuntu 22.04 targets.
     runs-on: ubuntu-22.04
+    env:
+      LINUX_GPG_ENABLED: ${{ secrets.LINUX_GPG_PRIVATE_KEY != '' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -186,7 +192,7 @@ jobs:
             libdbus-1-dev libgtk-3-dev libayatana-appindicator3-dev \
             libxdo-dev \
             cmake extra-cmake-modules libfcitx5core-dev \
-            rpm
+            gnupg rpm
 
       - name: Install packaging tools
         run: |
@@ -204,8 +210,9 @@ jobs:
 
       - name: Clean stale cached artifacts
         run: |
-          rm -f target/debian/*.deb
-          rm -f target/generate-rpm/*.rpm
+          rm -f target/debian/*.deb target/debian/*.asc
+          rm -f target/generate-rpm/*.rpm target/generate-rpm/*.asc
+          rm -rf target/fonts-pkg
 
       # Optional, as on Windows: build_packages.sh packages whatever got staged.
       - name: Fetch Nôm fonts
@@ -230,19 +237,43 @@ jobs:
             mv target/debian/fcitx5-buttre_*.deb "target/debian/fcitx5-buttre-${V}-linux-x86_64.deb"
           fi
 
+      - name: Sign Linux packages (rpmsign + detached GPG)
+        env:
+          LINUX_GPG_PRIVATE_KEY: ${{ secrets.LINUX_GPG_PRIVATE_KEY }}
+          LINUX_GPG_PASSPHRASE: ${{ secrets.LINUX_GPG_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          if [ "${LINUX_GPG_ENABLED}" = "true" ]; then
+            chmod +x installers/linux/sign_packages.sh
+            shopt -s nullglob
+            V="${{ steps.ver.outputs.version }}"
+            PKGS=(
+              "target/debian/buttre-${V}-linux-x86_64.deb"
+              "target/generate-rpm/buttre-${V}-linux-x86_64.rpm"
+              target/debian/fcitx5-buttre-*.deb
+              target/fonts-pkg/buttre-fonts-*.deb
+              target/fonts-pkg/buttre-fonts-*.rpm
+            )
+            ./installers/linux/sign_packages.sh "${PKGS[@]}"
+          else
+            echo "::warning::Linux GPG signing is not configured (LINUX_GPG_PRIVATE_KEY) — publishing UNSIGNED Linux packages. See docs/CODE_SIGNING.md."
+          fi
+
       - name: Upload to release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event_name == 'workflow_dispatch' && format('v{0}', github.event.inputs.version) || github.ref_name }}
           name: buttre ${{ steps.ver.outputs.version }}
           draft: ${{ github.event_name == 'workflow_dispatch' }}
-          # fcitx5-buttre and the font packages are globs on purpose: absent
-          # when the optional addon build or font fetch was skipped, and the
-          # release must still publish.
+          # fcitx5-buttre, the font packages, and detached .asc signatures are
+          # globs on purpose: absent when optional builds or GPG signing are
+          # disabled, and the release must still publish.
           files: |
             target/debian/buttre-${{ steps.ver.outputs.version }}-linux-x86_64.deb
             target/generate-rpm/buttre-${{ steps.ver.outputs.version }}-linux-x86_64.rpm
             target/debian/fcitx5-buttre-*.deb
+            target/debian/*.asc
+            target/generate-rpm/*.asc
             target/fonts-pkg/buttre-fonts-*
 
       - name: Keep packages for checksums
@@ -253,7 +284,8 @@ jobs:
             target/debian/buttre-${{ steps.ver.outputs.version }}-linux-x86_64.deb
             target/generate-rpm/buttre-${{ steps.ver.outputs.version }}-linux-x86_64.rpm
             target/debian/fcitx5-buttre-*.deb
-            target/fonts-pkg/buttre-fonts-*
+            target/fonts-pkg/buttre-fonts-*.deb
+            target/fonts-pkg/buttre-fonts-*.rpm
           if-no-files-found: error
           retention-days: 7
 
@@ -476,7 +508,11 @@ jobs:
       contents: write
       id-token: write
       attestations: write
+    env:
+      LINUX_GPG_ENABLED: ${{ secrets.LINUX_GPG_PRIVATE_KEY != '' }}
     steps:
+      - uses: actions/checkout@v4
+
       - name: Resolve version
         id: ver
         run: |
@@ -508,6 +544,15 @@ jobs:
           mv ../SHA256SUMS .
           cat SHA256SUMS
 
+      - name: Sign SHA256SUMS with GPG
+        if: env.LINUX_GPG_ENABLED == 'true'
+        env:
+          LINUX_GPG_PRIVATE_KEY: ${{ secrets.LINUX_GPG_PRIVATE_KEY }}
+          LINUX_GPG_PASSPHRASE: ${{ secrets.LINUX_GPG_PASSPHRASE }}
+        run: |
+          chmod +x installers/linux/sign_packages.sh
+          ./installers/linux/sign_packages.sh dist/SHA256SUMS
+
       - name: Attest build provenance
         uses: actions/attest-build-provenance@v2
         with:
@@ -519,4 +564,106 @@ jobs:
           tag_name: ${{ github.event_name == 'workflow_dispatch' && format('v{0}', github.event.inputs.version) || github.ref_name }}
           name: buttre ${{ steps.ver.outputs.version }}
           draft: ${{ github.event_name == 'workflow_dispatch' }}
-          files: dist/SHA256SUMS
+          files: |
+            dist/SHA256SUMS
+            dist/SHA256SUMS.asc
+
+  # Updates the GPG-signed APT and RPM repositories on the gh-pages branch
+  # (https://dxsl-org.github.io/buttre, or https://buttre.dxsl.org if a CNAME
+  # is configured on gh-pages). Runs after checksums succeed so a partial
+  # release never publishes; preserves dev/bench/ and CNAME on gh-pages.
+  publish-linux-repo:
+    name: Publish APT + RPM repository
+    runs-on: ubuntu-latest
+    needs: [build-linux, checksums]
+    if: github.event_name != 'workflow_dispatch' || github.event.inputs.publish_repo == true
+    concurrency:
+      group: gh-pages
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    env:
+      LINUX_GPG_ENABLED: ${{ secrets.LINUX_GPG_PRIVATE_KEY != '' }}
+    steps:
+      - name: Skip when GPG signing key is not configured
+        if: env.LINUX_GPG_ENABLED != 'true'
+        run: |
+          echo "::warning::LINUX_GPG_PRIVATE_KEY is not configured — skipping APT/RPM repository publish. See docs/CODE_SIGNING.md."
+
+      - name: Checkout repository scripts
+        if: env.LINUX_GPG_ENABLED == 'true'
+        uses: actions/checkout@v4
+        with:
+          path: repo
+
+      - name: Checkout gh-pages
+        if: env.LINUX_GPG_ENABLED == 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: gh-pages-site
+          fetch-depth: 1
+
+      - name: Download signed Linux packages
+        if: env.LINUX_GPG_ENABLED == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: release-linux
+          path: linux-packages
+
+      - name: Install repository tools
+        if: env.LINUX_GPG_ENABLED == 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            createrepo-c dpkg-dev apt-utils gnupg rpm
+
+      - name: Resolve version
+        id: ver
+        if: env.LINUX_GPG_ENABLED == 'true'
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "version=${{ github.event.inputs.version }}" >> $GITHUB_OUTPUT
+          else
+            echo "version=${GITHUB_REF_NAME#v}" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Build signed APT and RPM repositories
+        if: env.LINUX_GPG_ENABLED == 'true'
+        env:
+          LINUX_GPG_PRIVATE_KEY: ${{ secrets.LINUX_GPG_PRIVATE_KEY }}
+          LINUX_GPG_PASSPHRASE: ${{ secrets.LINUX_GPG_PASSPHRASE }}
+          LINUX_REPO_BASE_URL: ${{ vars.LINUX_REPO_BASE_URL }}
+        run: |
+          chmod +x repo/installers/linux/build_repo.sh
+          ARGS=(
+            --site-dir gh-pages-site
+            --packages-dir linux-packages
+            --version "${{ steps.ver.outputs.version }}"
+          )
+          if [ -n "${LINUX_REPO_BASE_URL:-}" ]; then
+            ARGS+=(--base-url "$LINUX_REPO_BASE_URL")
+          fi
+          ./repo/installers/linux/build_repo.sh "${ARGS[@]}"
+
+      - name: Push updated repository to gh-pages
+        if: env.LINUX_GPG_ENABLED == 'true'
+        working-directory: gh-pages-site
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -- .nojekyll index.html buttre-archive-keyring.asc buttre-archive-keyring.gpg apt rpm
+          if git diff --cached --quiet; then
+            echo "No repository changes to publish"
+            exit 0
+          fi
+          git commit -m "chore(linux-repo): publish v${{ steps.ver.outputs.version }}"
+          for attempt in 1 2 3; do
+            if git push origin gh-pages; then
+              exit 0
+            fi
+            echo "Push raced with another gh-pages update (attempt $attempt) — rebasing..."
+            git pull --rebase origin gh-pages
+          done
+          exit 1

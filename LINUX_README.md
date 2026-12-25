@@ -54,14 +54,37 @@
 
 ## 🚀 Cài Đặt
 
+### Kho gói APT / RPM đã ký GPG (khuyên dùng)
+
+Cài từ kho chính thức để tự cập nhật cùng hệ thống (chi tiết chữ ký xem [docs/CODE_SIGNING.md](docs/CODE_SIGNING.md)):
+
+```bash
+# Debian / Ubuntu / Linux Mint / Pop!_OS
+curl -fsSL https://dxsl-org.github.io/buttre/buttre-archive-keyring.gpg \
+  | sudo tee /usr/share/keyrings/buttre-archive-keyring.gpg >/dev/null
+echo "deb [arch=amd64 signed-by=/usr/share/keyrings/buttre-archive-keyring.gpg] https://dxsl-org.github.io/buttre/apt stable main" \
+  | sudo tee /etc/apt/sources.list.d/buttre.list >/dev/null
+sudo apt update && sudo apt install buttre
+# Kubuntu / fcitx5: sudo apt install buttre fcitx5-buttre
+# Phông chữ Nôm (tùy chọn): sudo apt install buttre-fonts-nomnatong
+
+# Fedora / RHEL
+sudo curl -fsSL https://dxsl-org.github.io/buttre/rpm/buttre.repo -o /etc/yum.repos.d/buttre.repo
+sudo dnf install buttre
+
+# openSUSE
+sudo zypper addrepo -f https://dxsl-org.github.io/buttre/rpm/buttre.repo
+sudo zypper --gpg-auto-import-keys refresh && sudo zypper install buttre
+```
+
 ### Gói cài sẵn (.deb / .rpm)
 
-Tải từ [Releases](https://github.com/dxsl-org/buttre/releases):
+Hoặc tải trực tiếp từ [Releases](https://github.com/dxsl-org/buttre/releases) (có kèm chữ ký `.asc` và `SHA256SUMS.asc`):
 
 ```bash
 sudo apt install ./buttre-*-linux-x86_64.deb       # Debian/Ubuntu/Mint/Pop!_OS
 sudo dnf install ./buttre-*-linux-x86_64.rpm       # Fedora/RHEL
-sudo zypper install --allow-unsigned-rpm ./buttre-*-linux-x86_64.rpm   # openSUSE
+sudo zypper install ./buttre-*-linux-x86_64.rpm    # openSUSE (RPM đã ký GPG)
 ```
 
 Dùng fcitx5 (Kubuntu 24.04 mặc định dùng fcitx5): cài thêm gói addon, cùng lúc với gói chính:
