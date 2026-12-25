@@ -4,6 +4,11 @@ Tất cả thay đổi đáng chú ý của buttre được ghi lại tại đâ
 
 ## [Unreleased]
 
+## [0.9.16-beta] — 2026-12-25
+
+- Chữ Nôm: làm sạch toàn diện cơ sở dữ liệu `buttre_nom.db` (99.940 mục) — loại bỏ trọng số Rime, ký hiệu chú thích (`※𡨸翻音`, `；`, `⇔`, `ⓗ`) và dấu câu toàn chiều rộng dính vào chữ/nghĩa trên hơn 4.500 từ ghép; sửa quy tắc đặt dấu thanh tiếng Việt cho `qu-`/`gi-` và vần đóng `oa`/`oe`/`uy` (khắc phục 499 từ ghép như `tác giả`, `điện thoại`, `kết quả`, `giáo dục`, `hoàng đế` và hơn 180 chữ đơn như `過` quá, `者` giả, `果` quả, `外` ngoài, `解` giải); chuẩn hóa toàn bộ dữ liệu sang Unicode NFC (khôi phục tra cứu viết liền không dấu cho 209 từ Hán-Việt như `aihong` → 哀鴻 và hợp nhất 40 chữ CJK Compatibility trùng lặp); loại các mục hỏng từ nguồn (`𡄰z`, `談文話`, `遺文產`, `市場長`…), sửa 7.945 bản ghi JSON metadata không hợp lệ, phân loại đúng chữ đơn có dấu đọc `𖿱` (`女𖿱` nữa) và sửa cú pháp trigger FTS5 external-content
+- Windows (TSF): thêm lời nhắc ở màn hình hoàn tất bộ cài MSI, ghi chú phát hành và tài liệu hướng dẫn người dùng khởi động lại ứng dụng đang mở cùng Windows Explorer (hoặc khởi động lại máy) sau khi cài/nâng cấp để nạp DLL mới
+
 ## [0.9.15-beta] — 2026-12-21
 
 - windows (TSF): tạo thư mục mới hoặc đổi tên file trong File Explorer vẫn mất chữ đang gạch chân khi nhấn Enter/Tab hoặc click chuột ở bản 0.9.14-beta — ô nhập `Edit` của Explorer nằm trong control con của view (`DirectUIHWND`/`SysListView32`) nên trước đây không được bật cờ tự chốt chữ khi mất focus. Giờ bộ gõ dò cả các control con nên chữ đang gõ được giữ lại
