@@ -1,6 +1,8 @@
 import csv
+import json
 import sqlite3
 import re
+import unicodedata
 import nom_rime_import
 import os
 
@@ -23,6 +25,23 @@ RIME_YAML_PATH    = _os.path.join(_REF, "weasel-hannom-keyboard", "newhannom.dic
 NOM_NA_VIET_DIR   = _os.path.join(_REF, "rime-nom-viet")
 DB_PATH           = _sys.argv[1] if len(_sys.argv) > 1 else _os.path.join(_REPO_ROOT, "buttre_nom.db")
 
+_CLOSED_OA_OE_TONE_FIX = {
+    'ó': ('o', 'á', 'é'),
+    'ò': ('o', 'à', 'è'),
+    'ỏ': ('o', 'ả', 'ẻ'),
+    'õ': ('o', 'ã', 'ẽ'),
+    'ọ': ('o', 'ạ', 'ẹ'),
+}
+_CLOSED_OA_OE_RE = re.compile(r'([óòỏõọ])([ae])([cghimnpt])')
+
+def _fix_closed_oa_oe_tone(reading):
+    """Normalize impossible tone placement on closed oa/oe rhymes (e.g. họach → hoạch)."""
+    def _repl(m):
+        base, a_toned, e_toned = _CLOSED_OA_OE_TONE_FIX[m.group(1)]
+        second = a_toned if m.group(2) == 'a' else e_toned
+        return base + second + m.group(3)
+    return _CLOSED_OA_OE_RE.sub(_repl, reading)
+
 def load_nom_dictionary_strict(path):
     print(f"Loading dictionary from {path}...")
     nom_map = {}
@@ -34,13 +53,16 @@ def load_nom_dictionary_strict(path):
                 parts = line.split()
                 if len(parts) < 2: continue
                 code_str = parts[0]
-                reading = " ".join(parts[1:]) 
+                reading = _fix_closed_oa_oe_tone(
+                    unicodedata.normalize('NFC', " ".join(parts[1:]).strip().lower())
+                )
                 if code_str.startswith('U+'):
                     try:
                         code_point = int(code_str[2:], 16)
-                        char = chr(code_point)
+                        char = unicodedata.normalize('NFC', chr(code_point))
                         if char not in nom_map: nom_map[char] = []
-                        nom_map[char].append(reading.strip().lower())
+                        if reading not in nom_map[char]:
+                            nom_map[char].append(reading)
                     except ValueError: pass
     except Exception as e:
         print(f"Error loading dictionary: {e}")
@@ -63,54 +85,104 @@ def remove_tone_marks(text):
         'ỳ': 'y', 'ý': 'y', 'ỷ': 'y', 'ỹ': 'y', 'ỵ': 'y',
         'đ': 'd',
     }
-    result = []
-    for char in text: result.append(mapping.get(char, char))
-    return "".join(result)
+    normalized = unicodedata.normalize('NFC', text).lower()
+    return "".join(mapping.get(char, char) for char in normalized)
+
+_TONE_MAP = {'s': 0, 'f': 1, 'r': 2, 'x': 3, 'j': 4}
+_VOWEL_TONES = {
+    'a': 'áàảãạ', 'ă': 'ắằẳẵặ', 'â': 'ấầẩẫậ',
+    'e': 'éèẻẽẹ', 'ê': 'ếềểễệ',
+    'i': 'íìỉĩị',
+    'o': 'óòỏõọ', 'ô': 'ốồổỗộ', 'ơ': 'ớờởỡợ',
+    'u': 'úùủũụ', 'ư': 'ứừửữự',
+    'y': 'ýỳỷỹỵ',
+}
+_MODIFIED_VOWELS = set('ăâêôơư')
 
 def simple_telex_to_vietnamese(telex):
+    """Convert rime-han-nom-data Telex syllables to NFC Vietnamese (New tone style)."""
     words = telex.split()
     converted_words = []
     for word in words:
         s = word.lower()
+        tone = None
+        if s:
+            if s[-1] == 'z':
+                s = s[:-1]
+            elif s[-1] in _TONE_MAP:
+                tone = _TONE_MAP[s[-1]]
+                s = s[:-1]
         s = s.replace('uwow', 'ươ').replace('uow', 'ươ')
         s = s.replace('aw', 'ă').replace('aa', 'â')
         s = s.replace('dd', 'đ')
         s = s.replace('ee', 'ê').replace('oo', 'ô').replace('ow', 'ơ')
         s = s.replace('uw', 'ư')
-        tone_map = {'s': 0, 'f': 1, 'r': 2, 'x': 3, 'j': 4}
-        tone = None
-        if s:
-            if s[-1] == 'z': s = s[:-1]; tone = None 
-            elif s[-1] in tone_map: tone = tone_map[s[-1]]; s = s[:-1]
         if tone is not None:
-            vowel_tones = {
-                'a': ['á', 'à', 'ả', 'ã', 'ạ'], 'ă': ['ắ', 'ằ', 'ẳ', 'ẵ', 'ặ'], 'â': ['ấ', 'ầ', 'ẩ', 'ẫ', 'ậ'],
-                'e': ['é', 'è', 'ẻ', 'ẽ', 'ẹ'], 'ê': ['ế', 'ề', 'ể', 'ễ', 'ệ'], 'i': ['í', 'ì', 'ỉ', 'ĩ', 'ị'],
-                'o': ['ó', 'ò', 'ỏ', 'õ', 'ọ'], 'ô': ['ố', 'ồ', 'ổ', 'ỗ', 'ộ'], 'ơ': ['ớ', 'ờ', 'ở', 'ỡ', 'ợ'],
-                'u': ['ú', 'ù', 'ủ', 'ũ', 'ụ'], 'ư': ['ứ', 'ừ', 'ử', 'ữ', 'ự'], 'y': ['ý', 'ỳ', 'ỷ', 'ỹ', 'ỵ'],
-                'ươ': ['ướ', 'ườ', 'ưở', 'ưỡ', 'ượ']
-            }
             chars = list(s)
-            if 'ươ' in s: s = s.replace('ươ', vowel_tones['ươ'][tone], 1)
-            else:
-                priority_vowels = ['ơ', 'ê', 'ô', 'ă', 'â', 'ư']
-                target_vowel = None
-                for pv in priority_vowels: 
-                    if pv in s: target_vowel = pv; break
-                if target_vowel is None:
-                    for c in chars: 
-                        if c in vowel_tones: target_vowel = c; break
-                if target_vowel and target_vowel in vowel_tones:
-                    toned = vowel_tones[target_vowel][tone]
-                    s = s.replace(target_vowel, toned, 1)
-        converted_words.append(s)
+            vowel_indices = [i for i, c in enumerate(chars) if c in _VOWEL_TONES]
+            if vowel_indices:
+                # 'u' in 'qu-' and 'i' in 'gi-' belong to the onset when another vowel follows.
+                if (
+                    len(chars) >= 3
+                    and len(vowel_indices) >= 2
+                    and vowel_indices[0] == 1
+                    and ((chars[0] == 'q' and chars[1] == 'u') or (chars[0] == 'g' and chars[1] == 'i'))
+                ):
+                    vowel_indices = vowel_indices[1:]
+
+                has_coda = vowel_indices[-1] < len(chars) - 1
+                mod_idx = [i for i in vowel_indices if chars[i] in _MODIFIED_VOWELS]
+                if mod_idx:
+                    # For 'ươ' (both modified), mod_idx[-1] selects 'ơ'.
+                    target = mod_idx[-1]
+                elif len(vowel_indices) == 1:
+                    target = vowel_indices[0]
+                elif len(vowel_indices) == 2:
+                    v1, v2 = chars[vowel_indices[0]], chars[vowel_indices[1]]
+                    if has_coda or (v1, v2) in (('o', 'a'), ('o', 'e'), ('u', 'y')):
+                        target = vowel_indices[1]
+                    else:
+                        target = vowel_indices[0]
+                else:
+                    target = vowel_indices[1]
+
+                chars[target] = _VOWEL_TONES[chars[target]][tone]
+                s = "".join(chars)
+        converted_words.append(unicodedata.normalize('NFC', s))
     return " ".join(converted_words)
+
+_OLD_NEW_TONE_PAIRS = (
+    ('óa', 'oá'), ('òa', 'oà'), ('ỏa', 'oả'), ('õa', 'oã'), ('ọa', 'oạ'),
+    ('óe', 'oé'), ('òe', 'oè'), ('ỏe', 'oẻ'), ('õe', 'oẽ'), ('ọe', 'oẹ'),
+    ('úy', 'uý'), ('ùy', 'uỳ'), ('ủy', 'uỷ'), ('ũy', 'uỹ'), ('ụy', 'uỵ'),
+)
+_IY_PAIRS = (
+    ('y', 'i'), ('ý', 'í'), ('ỳ', 'ì'), ('ỷ', 'ỉ'), ('ỹ', 'ĩ'), ('ỵ', 'ị'),
+)
+
+def _orthography_variants(reading):
+    """Old/New tone placement and i/y variants for matching All-Nom-Viet.txt readings."""
+    variants = {reading}
+    for old, new in _OLD_NEW_TONE_PAIRS:
+        if old in reading: variants.add(reading.replace(old, new))
+        if new in reading: variants.add(reading.replace(new, old))
+    for y_ch, i_ch in _IY_PAIRS:
+        if reading.endswith(y_ch):
+            variants.add(reading[:-1] + i_ch)
+        elif reading.endswith(i_ch):
+            variants.add(reading[:-1] + y_ch)
+    return variants
 
 def find_primary_reading(telex, all_readings):
     if not all_readings: return None
-    telex_converted = simple_telex_to_vietnamese(telex)
+    telex_converted = simple_telex_to_vietnamese(telex).lower()
     for reading in all_readings:
-        if reading.lower() == telex_converted.lower(): return reading
+        if reading.lower() == telex_converted:
+            return reading
+    variants = _orthography_variants(telex_converted)
+    for reading in all_readings:
+        if reading.lower() in variants:
+            return reading
     return all_readings[0]
 
 def setup_database(db_path):
@@ -138,9 +210,16 @@ def setup_database(db_path):
             content_rowid='id'
         );
     """)
-    c.execute("""CREATE TRIGGER nom_ai AFTER INSERT ON nom_data BEGIN INSERT INTO nom_fts(rowid, keywords) VALUES (new.id, new.keywords); END;""")
-    c.execute("""CREATE TRIGGER nom_ad AFTER DELETE ON nom_data BEGIN DELETE FROM nom_fts WHERE rowid = old.id; END;""")
-    c.execute("""CREATE TRIGGER nom_au AFTER UPDATE ON nom_data BEGIN UPDATE nom_fts SET keywords = new.keywords WHERE rowid = new.id; END;""")
+    c.execute("""CREATE TRIGGER nom_ai AFTER INSERT ON nom_data BEGIN
+        INSERT INTO nom_fts(rowid, keywords) VALUES (new.id, new.keywords);
+    END;""")
+    c.execute("""CREATE TRIGGER nom_ad AFTER DELETE ON nom_data BEGIN
+        INSERT INTO nom_fts(nom_fts, rowid, keywords) VALUES('delete', old.id, old.keywords);
+    END;""")
+    c.execute("""CREATE TRIGGER nom_au AFTER UPDATE ON nom_data BEGIN
+        INSERT INTO nom_fts(nom_fts, rowid, keywords) VALUES('delete', old.id, old.keywords);
+        INSERT INTO nom_fts(rowid, keywords) VALUES (new.id, new.keywords);
+    END;""")
     conn.commit()
     return conn
 
@@ -152,14 +231,16 @@ def get_unicode_hex_string(text):
 existing_chars = set()
 
 def insert_entry(c, char, meaning, freq, metadata_type="imported"):
-    if char in existing_chars:
+    char = unicodedata.normalize('NFC', char)
+    meaning = unicodedata.normalize('NFC', meaning)
+    if char in existing_chars or not nom_rime_import.is_usable_text(char):
         return False
-        
+
     unsigned = remove_tone_marks(meaning)
-    keywords = f"{meaning} {unsigned}"
+    keywords = " ".join(dict.fromkeys(f"{meaning} {unsigned}".split()))
     u_hex = get_unicode_hex_string(char)
-    metadata = f'{{"u": "{u_hex}", "type": "{metadata_type}"}}'
-    
+    metadata = json.dumps({"u": u_hex, "type": metadata_type}, ensure_ascii=False)
+
     c.execute("INSERT INTO nom_data (char, keywords, meaning, freq, metadata) VALUES (?, ?, ?, ?, ?)",
                 (char, keywords, meaning, freq, metadata))
     existing_chars.add(char)
@@ -170,51 +251,64 @@ def process_csv(csv_path, nom_map, conn, base_freq_single=20000, base_freq_compo
     c = conn.cursor()
     imported = 0
     skipped = 0
-    
+
     # utf-8-sig: the upstream CSVs start with a BOM that would otherwise glue U+FEFF onto the first character.
     with open(csv_path, 'r', encoding='utf-8-sig') as f:
         reader = csv.reader(f)
         for row in reader:
             if len(row) < 3: continue
-            
-            char_text = row[0].strip()
+
+            char_text = unicodedata.normalize('NFC', row[0].strip())
             if not char_text or char_text in existing_chars: continue
-                
+            if not nom_rime_import.is_usable_text(char_text):
+                skipped += 1
+                continue
+
             telex = row[1].strip()
             rank_str = row[2].strip()
-            is_compound = len(char_text) > 1
+            n_han = nom_rime_import.han_count(char_text)
+            is_compound = n_han > 1
             try: rank = int(rank_str)
             except ValueError: rank = 9999
-            
+
             if is_compound:
-                # Compound
                 vietnamese_text = simple_telex_to_vietnamese(telex)
-                freq = max(1, base_freq_compound - rank) 
-                insert_entry(c, char_text, vietnamese_text, freq, "compound")
-                imported += 1
-            else:
-                # Single
-                if char_text not in nom_map:
+                if len(vietnamese_text.split()) != n_han:
                     skipped += 1
                     continue
-                all_readings = nom_map[char_text]
-                primary = find_primary_reading(telex, all_readings) 
-                
-                # Manual entry for single to include specialized keywords/metadata
-                kw_set = set()
-                for r in all_readings:
-                    kw_set.add(r.lower())
-                    kw_set.add(remove_tone_marks(r))
-                keywords = " ".join(kw_set)
-                u_hex = get_unicode_hex_string(char_text)
-                alt = [r for r in all_readings if r != primary]
-                metadata = f'{{"u": "{u_hex}", "alt": {alt}}}'
-                freq = max(10000, base_freq_single - rank)
-                
-                c.execute("INSERT INTO nom_data (char, keywords, meaning, freq, metadata) VALUES (?, ?, ?, ?, ?)",
-                          (char_text, keywords, primary, freq, metadata))
-                existing_chars.add(char_text)
-                imported += 1
+                freq = max(1, base_freq_compound - rank)
+                if insert_entry(c, char_text, vietnamese_text, freq, "compound"):
+                    imported += 1
+            else:
+                # Single character (including single char + reading mark U+16FF0/U+16FF1 or IVS)
+                if char_text in nom_map:
+                    all_readings = nom_map[char_text]
+                    primary = find_primary_reading(telex, all_readings)
+                    kw_tokens = []
+                    for r in all_readings:
+                        kw_tokens.append(r.lower())
+                        kw_tokens.append(remove_tone_marks(r))
+                    keywords = " ".join(dict.fromkeys(" ".join(kw_tokens).split()))
+                    u_hex = get_unicode_hex_string(char_text)
+                    alt = [r for r in all_readings if r != primary]
+                    metadata = json.dumps({"u": u_hex, "alt": alt}, ensure_ascii=False)
+                    freq = max(10000, base_freq_single - rank)
+
+                    c.execute("INSERT INTO nom_data (char, keywords, meaning, freq, metadata) VALUES (?, ?, ?, ?, ?)",
+                              (char_text, keywords, primary, freq, metadata))
+                    existing_chars.add(char_text)
+                    imported += 1
+                elif len(char_text) > 1:
+                    # Single base ideograph carrying a Nôm reading mark (e.g. 女𖿱, 乙𖿱)
+                    vietnamese_text = simple_telex_to_vietnamese(telex)
+                    if len(vietnamese_text.split()) != 1:
+                        skipped += 1
+                        continue
+                    freq = max(10000, base_freq_single - rank)
+                    if insert_entry(c, char_text, vietnamese_text, freq, "single_marked"):
+                        imported += 1
+                else:
+                    skipped += 1
 
     conn.commit()
     print(f"  Finished CSV: +{imported} entries. Skipped {skipped}.")
@@ -223,6 +317,7 @@ def process_text_compound(txt_path, conn, base_freq=3000):
     print(f"Processing Compound List from {txt_path}...")
     c = conn.cursor()
     count = 0
+    skipped = 0
     try:
         with open(txt_path, 'r', encoding='utf-16', errors='replace') as f:
             for line in f:
@@ -230,71 +325,84 @@ def process_text_compound(txt_path, conn, base_freq=3000):
                 if not line or line.startswith('#'): continue
                 parts = line.split()
                 if len(parts) < 2: continue
-                char_text = parts[0]
-                meaning = " ".join(parts[1:])
-                
+                char_text = unicodedata.normalize('NFC', parts[0])
+                meaning = unicodedata.normalize('NFC', " ".join(parts[1:]).strip(".,;!?"))
+                if not nom_rime_import.is_usable_text(char_text):
+                    skipped += 1
+                    continue
+                # Drop corrupted entries whose syllable count mismatches character count (e.g. 談文話 → đàm thoại).
+                if nom_rime_import.han_count(char_text) != len(meaning.split()):
+                    skipped += 1
+                    continue
+
                 if insert_entry(c, char_text, meaning, base_freq, "han_compound"):
                     count += 1
         conn.commit()
-        print(f"  Finished Text List: +{count} compounds.")
+        print(f"  Finished Text List: +{count} compounds. Skipped {skipped}.")
     except Exception as e:
         print(f"Error processing compound list: {e}")
+
+def _clean_rime_meaning(viet):
+    """Strip Rime annotations, parenthetical glosses, and stray punctuation."""
+    viet = re.sub(r'※.*$', '', viet)
+    viet = re.sub(r'（[^）]*）', '', viet)
+    viet = re.sub(r'\([^)]*\)', '', viet)
+    viet = re.sub(r'\s+', ' ', viet).strip()
+    viet = viet.strip('.,;!?…；。！？"\'')
+    return unicodedata.normalize('NFC', viet)
 
 def process_rime_yaml(yaml_path, conn, base_freq=4000):
     """
     Mines compound words from Rime YAML comments.
-    Format example: 𰨂      thoⓥ... nhà thờ, thờ cúng...
+    Format example: 𰨂\tthoⓥ 茹𰨂 nhà thờ, 𰨂供 thờ cúng\t12345
     """
     print(f"Mining Rime Dictionary from {yaml_path}...")
     c = conn.cursor()
     count = 0
-    
-    # Regex to capture Nôm/Viet pairs like "茹𰨂 nhà thờ" inside the description
-    # Since Nôm chars are distinct from Latin, we can regex:
-    # ([NomChars]+) \s+ ([VietChars]+)
-    # But python regex for unicode ranges is tricky.
-    # Simple heuristic: Split by comma, look for "Nom Viet" patterns.
-    
+    skipped = 0
+
     try:
         with open(yaml_path, 'r', encoding='utf-8') as f:
             for line in f:
                 if 'ⓥ' not in line: continue
-                
-                # Extract part after ⓥ
-                # Example: 𰨂      thoⓥ 茹𰨂 nhà thờ, 𰨂供 thờ cúng
-                # Note: The separators might be special spaces usually found in Rime dicts (U+2005)
-                
-                parts = line.split('ⓥ')
-                if len(parts) < 2: continue
-                desc = parts[1]
-                
-                # Split by comma or pipe
-                phrases = re.split(r'[,|]', desc)
-                
-                for phrase in phrases:
-                    phrase = phrase.strip()
-                    # Expect "NomWord VietWord"
-                    # Split by space
+
+                # Split tab-separated Rime columns first so trailing frequency weights never leak into meanings.
+                cols = line.rstrip('\r\n').split('\t')
+                if len(cols) < 2 or 'ⓥ' not in cols[1]: continue
+                desc = cols[1].split('ⓥ', 1)[1]
+                # Remove inline ※... annotations (e.g. ※𡨸翻音).
+                desc = re.sub(r'※[^\t,;；|]*', '', desc)
+
+                for phrase in re.split(r'[,|；;]', desc):
+                    phrase = re.sub(r'^[⇔ⓗⓥ\s]+', '', phrase.strip()).strip()
+                    if not phrase: continue
+
                     tokens = phrase.split()
                     if len(tokens) < 2: continue
-                    
-                    # Assume first token is Nom, Rest is Viet
-                    # Validate first token: has > 128 ord
-                    # A robust check: are all chars in token[0] "High Unicode"?
-                    
-                    nom_cand = tokens[0]
-                    viet_cand = " ".join(tokens[1:])
-                    
-                    is_nom = all(ord(ch) > 0x2E80 for ch in nom_cand) # CJK range start approx
-                    
-                    if is_nom and len(nom_cand) > 1: # Only mine COMPOUNDS (len > 1)
-                        # We found a compound!
-                        if insert_entry(c, nom_cand, viet_cand, base_freq, "mined_rime"):
-                            count += 1
-                            
+
+                    nom_cand = unicodedata.normalize('NFC', tokens[0])
+                    if not nom_rime_import.is_usable_text(nom_cand):
+                        skipped += 1
+                        continue
+                    n_han = nom_rime_import.han_count(nom_cand)
+                    if n_han <= 1:
+                        continue
+
+                    viet_cand = _clean_rime_meaning(" ".join(tokens[1:]))
+                    if not viet_cand or re.search(r'[^a-zA-ZÀ-ỹĐđ\s\-]', viet_cand):
+                        skipped += 1
+                        continue
+                    syllables = [s for s in re.split(r'[\s\-]+', viet_cand) if s]
+                    if len(syllables) != n_han:
+                        skipped += 1
+                        continue
+
+                    if insert_entry(c, nom_cand, viet_cand, base_freq, "mined_rime"):
+                        count += 1
+
         conn.commit()
-        print(f"  Mined Rime List: +{count} new compounds.")
-        
+        print(f"  Mined Rime List: +{count} new compounds. Skipped {skipped}.")
+
     except Exception as e:
         print(f"Error processing Rime YAML: {e}")
 

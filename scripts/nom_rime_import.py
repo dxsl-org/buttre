@@ -15,6 +15,7 @@ font draws them (the integrity test rejects PUA candidates).
 """
 
 import json
+import re
 import unicodedata
 
 TONE_MARKS = {"s": "\u0301", "f": "\u0300", "r": "\u0309", "x": "\u0303", "j": "\u0323"}
@@ -25,6 +26,11 @@ HORN = {"a": "ă", "o": "ơ", "u": "ư"}
 # Unicode 17 CJK Extension J — newer than most Python Unicode databases.
 EXT_J = range(0x323B0, 0x33480)
 READING_MARKS = (0x16FF0, 0x16FF1)
+# The 12 Unicode CJK Unified Ideographs located inside the Compatibility block (NFC-stable).
+COMPAT_UNIFIED = {
+    0xFA0E, 0xFA0F, 0xFA11, 0xFA13, 0xFA14, 0xFA1F,
+    0xFA21, 0xFA23, 0xFA24, 0xFA27, 0xFA28, 0xFA29,
+}
 
 
 def telex_syllable_to_qn(code):
@@ -59,23 +65,45 @@ def telex_to_qn(code):
     return None if not parts or None in parts else " ".join(parts)
 
 
-def is_usable_text(text):
-    for c in text:
-        cp = ord(c)
-        if 0xE000 <= cp <= 0xF8FF or cp >= 0xF0000:
-            return False
-        cat = unicodedata.category(c)
-        if cat == "Lo" or (cat == "Mn" and 0xE0100 <= cp <= 0xE01EF) or cp in READING_MARKS:
-            continue
-        if cat == "Cn" and cp in EXT_J:
-            continue
+def is_valid_nom_char(c):
+    """True if `c` is a valid Han/Nôm ideograph, radical, reading mark, or IVS."""
+    cp = ord(c)
+    if 0xE000 <= cp <= 0xF8FF or cp >= 0xF0000:
         return False
-    return True
+    return (
+        0x4E00 <= cp <= 0x9FFF          # CJK Unified Ideographs
+        or 0x3400 <= cp <= 0x4DBF       # CJK Extension A
+        or 0x20000 <= cp <= 0x2A6DF     # CJK Extension B
+        or 0x2A700 <= cp <= 0x2B73F     # CJK Extension C
+        or 0x2B740 <= cp <= 0x2B81F     # CJK Extension D
+        or 0x2B820 <= cp <= 0x2CEAF     # CJK Extension E
+        or 0x2CEB0 <= cp <= 0x2EBEF     # CJK Extension F
+        or 0x2EBF0 <= cp <= 0x2EE5F     # CJK Extension I
+        or 0x30000 <= cp <= 0x3134F     # CJK Extension G
+        or 0x31350 <= cp <= 0x323AF     # CJK Extension H
+        or cp in EXT_J                  # CJK Extension J
+        or 0x2E80 <= cp <= 0x2EFF       # CJK Radicals Supplement
+        or 0x2F00 <= cp <= 0x2FDF       # Kangxi Radicals
+        or cp == 0x3007                 # Ideographic Number Zero 〇
+        or cp in COMPAT_UNIFIED         # 12 NFC-stable Unified Ideographs in Compat block
+        or cp in READING_MARKS          # Vietnamese alternate reading marks (cá/nháy)
+        or 0xE0100 <= cp <= 0xE01EF     # Ideographic Variation Selectors (IVS)
+    )
+
+
+def is_usable_text(text):
+    if not text or han_count(text) == 0:
+        return False
+    return all(is_valid_nom_char(c) for c in text)
 
 
 def han_count(text):
     """Syllable-bearing characters: variation selectors and reading marks ride on a base."""
-    return sum(1 for c in text if unicodedata.category(c) not in ("Mn", "Mc"))
+    return sum(
+        1
+        for c in text
+        if unicodedata.category(c) not in ("Mn", "Mc") and ord(c) not in READING_MARKS
+    )
 
 
 def read_rows(path):
@@ -98,6 +126,9 @@ def group_readings(path, verify=None):
     grouped, stats = {}, {"rows": 0, "pua_or_symbol": 0, "bad_telex": 0}
     for text, code, weight in read_rows(path):
         stats["rows"] += 1
+        # Normalize CJK Compatibility Ideographs (e.g. 率/率 → 率, 直 → 直) to NFC
+        # so duplicate glyphs merge their readings onto the canonical character.
+        text = unicodedata.normalize("NFC", text)
         if not is_usable_text(text):
             stats["pua_or_symbol"] += 1
             continue
@@ -144,9 +175,12 @@ def merge(conn, readings, remove_tone_marks, source="nom_na_viet"):
             rid, kw, old, meaning = existing[text]
             have = set(kw.split())
             extra = [w for w in dict.fromkeys(" ".join(words).split()) if w not in have]
-            # Some mined rows carry the reading without diacritics ("an com"):
+            # Some mined rows carry the reading without diacritics ("an com", "Lao Cai"):
             # show the marked reading instead.
-            if meaning != rs[0][0] and remove_tone_marks(rs[0][0]) == meaning:
+            if (
+                meaning != rs[0][0]
+                and remove_tone_marks(rs[0][0]) == meaning.lower()
+            ):
                 meaning = rs[0][0]
             if extra or freq > old or meaning != existing[text][3]:
                 new_kw = kw + " " + " ".join(extra) if extra else kw
@@ -174,10 +208,10 @@ def add_joined_keywords(conn, remove_tone_marks):
     c = conn.cursor()
     rows = c.execute("SELECT id, char, keywords, meaning FROM nom_data").fetchall()
     for rid, text, kw, meaning in rows:
-        syllables = meaning.split()
+        syllables = [s for s in re.split(r"[\s\-]+", meaning) if s]
         if len(syllables) < 2 or len(syllables) != han_count(text):
             continue
-        joined = remove_tone_marks("".join(syllables).lower())
+        joined = remove_tone_marks("".join(syllables))
         if joined.isascii() and joined.isalpha() and joined not in kw.split():
             c.execute("UPDATE nom_data SET keywords = ? WHERE id = ?", (kw + " " + joined, rid))
     conn.commit()

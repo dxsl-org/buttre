@@ -34,10 +34,13 @@ CREATE TRIGGER IF NOT EXISTS nom_ai AFTER INSERT ON nom_data BEGIN
 END;
 
 CREATE TRIGGER IF NOT EXISTS nom_ad AFTER DELETE ON nom_data BEGIN
-    DELETE FROM nom_fts WHERE rowid = old.id;
+    INSERT INTO nom_fts(nom_fts, rowid, keywords)
+    VALUES('delete', old.id, old.keywords);
 END;
 
 CREATE TRIGGER IF NOT EXISTS nom_au AFTER UPDATE ON nom_data BEGIN
-    UPDATE nom_fts SET keywords = new.keywords 
-    WHERE rowid = new.id;
+    INSERT INTO nom_fts(nom_fts, rowid, keywords)
+    VALUES('delete', old.id, old.keywords);
+    INSERT INTO nom_fts(rowid, keywords)
+    VALUES (new.id, new.keywords);
 END;
