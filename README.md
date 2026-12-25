@@ -393,8 +393,12 @@ Bạn được dùng cho mọi mục đích — cá nhân, doanh nghiệp, cơ q
 sửa đổi và phân phối lại. Khi phân phối, bản phân phối (kể cả bản sửa đổi) phải giữ GPL-3.0
 và kèm mã nguồn.
 
-Từ điển chữ Nôm có dùng dữ liệu của [Nôm Na Việt](https://nomnaviet.com)
+Từ điển chữ Nôm tổng hợp từ các nguồn mã nguồn mở như [Nôm Na Việt](https://nomnaviet.com)
 ([rime-nom-viet](https://github.com/nomnaviet/rime-nom-viet), giấy phép MIT —
-[licenses/nom-na-viet-rime-nom-viet.MIT.txt](licenses/nom-na-viet-rime-nom-viet.MIT.txt)).
+[licenses/nom-na-viet-rime-nom-viet.MIT.txt](licenses/nom-na-viet-rime-nom-viet.MIT.txt)),
+[rime-ime-han-nom-data](https://github.com/miketvo/rime-ime-han-nom-data) (MIT),
+[WinVNKey](http://winvnkey.sf.net) (GPL-2.0) và [Unicode Unihan](https://www.unicode.org/charts/unihan.html)
+(Unicode-3.0). Xem chi tiết nguồn dữ liệu và danh mục tài nguyên mở rộng tại
+[docs/NOM_DICTIONARY_SOURCES.md](docs/NOM_DICTIONARY_SOURCES.md).
 
 © DXSL Team
