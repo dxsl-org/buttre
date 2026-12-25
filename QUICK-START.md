@@ -13,6 +13,11 @@
    - **Tắt Ctrl+Shift đổi bàn phím của Windows** chọn sẵn — để Ctrl+Shift+1…9 của buttre
      không bị Windows giành. Win+Space vẫn đổi bàn phím như cũ.
 3. Cài xong là gõ được — không có chương trình nào phải chạy thêm, không có icon tray.
+4. **Sau khi cài hoặc nâng cấp:** vì TSF nạp DLL trực tiếp vào từng ứng dụng, các ứng dụng
+   đang mở sẵn (Word, trình duyệt, VS Code…) và **Windows Explorer** vẫn giữ bản DLL cũ trong
+   bộ nhớ cho tới khi khởi động lại. Hãy **khởi động lại ứng dụng đang mở và khởi động lại
+   Explorer** (Task Manager → **Windows Explorer** → **Restart**), hoặc **khởi động lại máy**
+   để mọi tiến trình dùng bản mới.
 
 ### Từ mã nguồn (developer)
 
@@ -23,7 +28,8 @@ cargo build --release -p buttre-platform
 .\scripts\build-tsf.ps1 -Install -NoBuild
 ```
 
-Sau đó thêm bàn phím buttre trong Settings như trên (hoặc `buttre --add-keyboard telex`).
+Sau đó thêm bàn phím buttre trong Settings như trên (hoặc `buttre --add-keyboard telex`), rồi
+khởi động lại các ứng dụng đang mở và Explorer (hoặc khởi động lại máy) để nạp DLL mới.
 
 ## Sử dụng
 
@@ -60,3 +66,7 @@ tự chạy bản Hook.
 
 Báo bàn phím buttre đã đăng ký và đã thêm chưa, buttre đang chạy theo kiểu nào (TSF hay
 Hook), và hotkey Ctrl+Shift của Windows có còn bật không.
+
+Nếu vừa nâng cấp bản TSF mà một ứng dụng (hoặc ô đổi tên trong File Explorer) vẫn chạy như bản
+cũ, ứng dụng đó chưa nạp DLL mới — hãy đóng và mở lại ứng dụng, khởi động lại **Windows
+Explorer** trong Task Manager, hoặc khởi động lại máy.

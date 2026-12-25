@@ -113,6 +113,15 @@ Cài đặt [Visual C++ Redistributable](https://aka.ms/vs/17/release/vc_redist.
    Start-Process ctfmon.exe
    ```
 
+### Sau khi cập nhật DLL, ứng dụng hoặc File Explorer vẫn chạy bản cũ
+
+**Nguyên nhân:** TSF nạp `buttre_platform.dll` trực tiếp vào tiến trình của từng ứng dụng (kể cả `explorer.exe`). Các tiến trình mở sẵn trước khi cài/nâng cấp vẫn giữ DLL cũ trong bộ nhớ.
+
+**Giải pháp:**
+1. Đóng và mở lại các ứng dụng đang chạy (Notepad, Word, trình duyệt, VS Code…)
+2. Khởi động lại **Windows Explorer** (Task Manager → **Windows Explorer** → **Restart**)
+3. Hoặc khởi động lại máy tính
+
 ### TSF hoạt động nhưng vẫn bị lag
 
 **Kiểm tra:**

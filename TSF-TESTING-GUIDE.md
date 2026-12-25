@@ -46,6 +46,8 @@ Script sẽ tự động:
 - Click vào icon ngôn ngữ ở góc phải taskbar (VIE hoặc ENG)
 - Chọn **buttre Telex** / **buttre VNI** / **buttre Chữ Nôm**
 
+> **Lưu ý khi cài mới hoặc nâng cấp bản TSF:** Các ứng dụng đang mở sẵn và **Windows Explorer** vẫn giữ DLL cũ trong bộ nhớ cho đến khi khởi động lại. Hãy khởi động lại ứng dụng cần dùng và khởi động lại Explorer (Task Manager → **Windows Explorer** → **Restart**), hoặc khởi động lại máy trước khi test.
+
 ## 🧪 Test Cases
 
 ### Test 1: Telex Basic

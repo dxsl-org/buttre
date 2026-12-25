@@ -437,8 +437,9 @@ try {
     Write-Host "     $addUnder > Options > Add a keyboard" -ForegroundColor White
     Write-Host "  2. Switch to it with Win+Space" -ForegroundColor White
     Write-Host "  3. Start the tray app:  $InstallDir\buttre.exe" -ForegroundColor White
-    Write-Host "  4. RESTART the app you test in — Word, VS Code and browsers keep the" -ForegroundColor White
-    Write-Host "     old DLL mapped until they exit" -ForegroundColor White
+    Write-Host "  4. RESTART the app you test in AND Windows Explorer (Task Manager >" -ForegroundColor White
+    Write-Host "     Windows Explorer > Restart), or reboot — running apps and Explorer" -ForegroundColor White
+    Write-Host "     keep the old DLL mapped until they exit" -ForegroundColor White
     Write-Host ""
     Write-Host "  Status:    .\scripts\check-tsf-status.ps1" -ForegroundColor Gray
     Write-Host "  Remove:    .\scripts\build-tsf.ps1 -Uninstall" -ForegroundColor Gray

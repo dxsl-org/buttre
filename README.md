@@ -83,7 +83,10 @@ dxsl-org/buttre`) — xem [Code signing policy](docs/CODE_SIGNING.md).
 
 Chạy `buttre-<phiên bản>-windows-x86_64.msi`. Bước chọn bàn phím đã chọn sẵn Telex, VNI và
 Chữ Nôm (các bàn phím dân tộc tick thêm nếu cần), cùng phông chữ Nôm **Nom Na Tong** trong nhóm
-"Phông chữ Nôm" (**Jigmo** tùy chọn); cài xong là gõ được. Xem [QUICK-START.md](QUICK-START.md).
+"Phông chữ Nôm" (**Jigmo** tùy chọn); cài xong là gõ được. Khi cài mới hoặc nâng cấp bản TSF,
+các ứng dụng đang mở và Windows Explorer vẫn giữ DLL cũ trong bộ nhớ — hãy khởi động lại ứng
+dụng đó, khởi động lại Explorer, hoặc khởi động lại máy để nhận bản mới. Xem
+[QUICK-START.md](QUICK-START.md).
 
 ### macOS
 

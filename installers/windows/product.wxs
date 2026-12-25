@@ -121,6 +121,15 @@
       <?endif ?>
     </Feature>
 
+    <!--
+      Post-install reminder on ExitDialog (shown on fresh install and major
+      upgrades, hidden on uninstall via `NOT Installed`). TSF loads
+      buttre_platform.dll in-process into every client, including explorer.exe,
+      so processes already running keep the old DLL mapped until restarted.
+    -->
+    <Property Id="WIXUI_EXITDIALOGOPTIONALTEXT"
+              Value="Lưu ý: Để các ứng dụng đang mở nhận bản TSF mới (đặc biệt khi nâng cấp), hãy khởi động lại ứng dụng đó và khởi động lại Explorer (Task Manager → Windows Explorer → Restart), hoặc khởi động lại máy." />
+
     <!-- Welcome → feature tree, skipping the license page (Order 2 overrides). -->
     <UI>
       <UIRef Id="WixUI_FeatureTree" />

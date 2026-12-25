@@ -41,6 +41,8 @@ regsvr32 "$env:ProgramFiles\buttre\buttre_platform.dll"
 6. Tìm **buttre** trong danh sách
 7. Chọn **buttre** và nhấp **Add**
 
+> **Lưu ý khi cài mới hoặc cập nhật DLL:** TSF nạp `buttre_platform.dll` trực tiếp vào từng ứng dụng đang chạy (kể cả `explorer.exe`). Hãy khởi động lại các ứng dụng đang mở và khởi động lại Windows Explorer (Task Manager → **Windows Explorer** → **Restart**, hoặc `taskkill /f /im explorer.exe && start explorer.exe`), hoặc khởi động lại máy để mọi tiến trình nạp bản DLL mới.
+
 ---
 
 ## Danh Sách Kiểm Thử
