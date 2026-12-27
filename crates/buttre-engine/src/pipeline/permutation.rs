@@ -101,7 +101,7 @@ pub fn is_mark_key(ch: char, is_vni: bool) -> bool {
 pub fn is_transform_mark(ch: char, is_vni: bool) -> bool {
     if is_vni {
         // VNI: 6, 7, 8, 9 are transform marks
-        matches!(ch, '6' | '7' | '8' | '9')
+        matches!(ch, '6'..='9')
     } else {
         // Telex: w, z are transform marks
         matches!(ch, 'w' | 'W' | 'z' | 'Z')
