@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>buttre — Linux Package Repository (APT &amp; RPM)</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 820px; margin: 2rem auto; padding: 0 1.25rem; line-height: 1.6; }
+    h1, h2 { line-height: 1.25; }
+    pre { padding: 0.9rem 1rem; border-radius: 6px; overflow-x: auto; background: rgba(127,127,127,0.12); }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.92em; }
+    .meta { opacity: 0.8; font-size: 0.95rem; }
+  </style>
+</head>
+<body>
+  <h1>buttre Linux Package Repository</h1>
+  <p class="meta">
+    Latest release: <strong>v0.9.17-beta</strong> &middot; Updated 2027-01-02 03:55 UTC<br>
+    OpenPGP fingerprint: <code>054C 3169 13B7 21B3 5374 AC56 BD48 C26F A0E8 15E3</code><br>
+    Keys: <a href="./buttre-archive-keyring.gpg">buttre-archive-keyring.gpg</a> &middot;
+    <a href="./buttre-archive-keyring.asc">buttre-archive-keyring.asc</a> &middot;
+    <a href="./rpm/buttre.repo">buttre.repo</a>
+  </p>
+
+  <h2>Debian / Ubuntu / Linux Mint / Pop!_OS (APT)</h2>
+  <pre><code>curl -fsSL https://dxsl-org.github.io/buttre/buttre-archive-keyring.gpg | sudo tee /usr/share/keyrings/buttre-archive-keyring.gpg &gt;/dev/null
+echo "deb [arch=amd64 signed-by=/usr/share/keyrings/buttre-archive-keyring.gpg] https://dxsl-org.github.io/buttre/apt stable main" | sudo tee /etc/apt/sources.list.d/buttre.list &gt;/dev/null
+sudo apt update
+sudo apt install buttre
+# Optional: sudo apt install fcitx5-buttre buttre-fonts-nomnatong</code></pre>
+
+  <h2>Fedora / RHEL (DNF)</h2>
+  <pre><code>sudo curl -fsSL https://dxsl-org.github.io/buttre/rpm/buttre.repo -o /etc/yum.repos.d/buttre.repo
+sudo dnf install buttre
+# Optional: sudo dnf install buttre-fonts-nomnatong</code></pre>
+
+  <h2>openSUSE (Zypper)</h2>
+  <pre><code>sudo zypper addrepo -f https://dxsl-org.github.io/buttre/rpm/buttre.repo
+sudo zypper --gpg-auto-import-keys refresh
+sudo zypper install buttre
+# Optional: sudo zypper install buttre-fonts-nomnatong</code></pre>
+
+  <p>
+    <a href="https://github.com/dxsl-org/buttre">GitHub</a> &middot;
+    <a href="https://github.com/dxsl-org/buttre/releases">Releases</a> &middot;
+    <a href="https://github.com/dxsl-org/buttre/blob/main/docs/CODE_SIGNING.md">Code signing policy</a> &middot;
+    <a href="./dev/bench/">Benchmarks</a>
+  </p>
+</body>
+</html>
