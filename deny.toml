@@ -128,5 +128,4 @@ unknown-git = "warn"
 # Allow crates.io
 allow-registry = ["https://github.com/rust-lang/crates.io-index"]
 # Allow specific git sources if needed
-# Lipos (config window UI) until 0.3.0 is on crates.io.
-allow-git = ["https://github.com/dxsl-org/lipos"]
+allow-git = []

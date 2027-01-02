@@ -238,7 +238,7 @@ dependencies = [
  "objc2-foundation 0.3.2",
  "parking_lot",
  "percent-encoding",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
  "wl-clipboard-rs",
  "x11rb",
 ]
@@ -1322,7 +1322,7 @@ dependencies = [
  "libc",
  "option-ext",
  "redox_users 0.5.2",
- "windows-sys 0.59.0",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]
@@ -1483,7 +1483,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "39cab71617ae0d63f51a36d69f866391735b51691dbda63cf6f96d042b63efeb"
 dependencies = [
  "libc",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -2253,7 +2253,7 @@ checksum = "3640c1c38b8e4e43584d8df18be5fc6b0aa314ce6ebf51b53313d4306cca8e46"
 dependencies = [
  "hermit-abi 0.5.2",
  "libc",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -2533,9 +2533,9 @@ checksum = "df1d3c3b53da64cf5760482273a98e575c651a67eec7f77df96b5b642de8f039"
 
 [[package]]
 name = "lipos"
-version = "0.5.1"
+version = "0.5.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "08534a181b3f57c5e415a3219bad2b2c86d977d52adeb479c7d1bcdcd8e28a2d"
+checksum = "de990d049910cc1e1b689e9ab21a734095c748217ef609059948c07924b439cc"
 dependencies = [
  "libm",
  "lipos-fonts",
@@ -2547,30 +2547,30 @@ dependencies = [
 
 [[package]]
 name = "lipos-build"
-version = "0.5.1"
+version = "0.5.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4fdbd0d74e5cd3b4dc0f92b6218f4a300ebe65be3474389b1c353851973633f8"
+checksum = "a6f3428c3cf6bdb914e52c7ba217292ba598a947d03a60c3310c4f749816b866"
 dependencies = [
  "lipos-compiler",
 ]
 
 [[package]]
 name = "lipos-compiler"
-version = "0.5.1"
+version = "0.5.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cffffe840258281c454836a06c264a98fa43ef6ab2ce84c2c53073ff9dbb663d"
+checksum = "a97c0cd0b624001fbc76e64ac49c94a755ae2c7501570fa8a2f0ecf16258b5d0"
 
 [[package]]
 name = "lipos-fonts"
-version = "0.5.1"
+version = "0.5.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5ccbb44a8760a98d9b9be1bc9124fbc8cd304abab0d3d3fc84b1c803565c1a9f"
+checksum = "6848fdf23ad0e85989ae1856fd15305f79128e1095645706a15df0e2ef8d960b"
 
 [[package]]
 name = "lipos-macros"
-version = "0.5.1"
+version = "0.5.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "20eaca18d451b2b3d61d11f6ef690fcee60f9f4e77e7fce46318b8e67db7e60a"
+checksum = "d974b215994ed93e76264afb4399f4011969332973bf757e21369299b16442c1"
 dependencies = [
  "lipos-compiler",
  "syn 2.0.111",
@@ -2578,15 +2578,15 @@ dependencies = [
 
 [[package]]
 name = "lipos-raster"
-version = "0.5.1"
+version = "0.5.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "88198055f334451820221f809ea72691b27763b14fa1f3c00386f4557042ae81"
+checksum = "f8aae00aab6cd9e6797a1a9432d0b98f30deccc401fd7ceb42a7054107534456"
 
 [[package]]
 name = "lipos-text"
-version = "0.5.1"
+version = "0.5.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "43a5635bd0c552242c7693fa31e6372ff0fc323698500693a78c4881e5e7cc81"
+checksum = "eef8a1f3b117752eca0f3b647c4c6721a1c257710754562746e0b1236e9bfd79"
 dependencies = [
  "ab_glyph",
  "ab_glyph_rasterizer",
@@ -2604,9 +2604,9 @@ dependencies = [
 
 [[package]]
 name = "lipos-winit"
-version = "0.5.1"
+version = "0.5.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cbc0856dd37a040840e27ce2aedea76dd73c7f340e690ca1fd84d0e6ef9cd6e9"
+checksum = "47e8df9d1fa45ce537e7cee67ccafbf23b1c3bd9b3f6d41874a486010f05cd60"
 dependencies = [
  "accesskit",
  "accesskit_winit",
@@ -2890,7 +2890,7 @@ version = "0.50.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7957b9740744892f114936ab4a57b3f487491bbeafaf8083688b16841a4240e5"
 dependencies = [
- "windows-sys 0.59.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -2918,7 +2918,7 @@ version = "0.7.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ff32365de1b6743cb203b710788263c44a03de03802daf96092f2da4fe6ba4d7"
 dependencies = [
- "proc-macro-crate 1.3.1",
+ "proc-macro-crate 3.4.0",
  "proc-macro2",
  "quote",
  "syn 2.0.111",
@@ -3288,7 +3288,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "54a351c59c9045dfd196da7bc84279dbe6d891c2fc0bb19b988de169dd60f1c9"
 dependencies = [
  "libc",
- "windows-sys 0.45.0",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]
@@ -3949,7 +3949,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys 0.11.0",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -4247,7 +4247,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6c82ecb6d3ec0fdcb95f7888314ae961077031c05fb6977ed0f27dab5433f17b"
 dependencies = [
  "libc",
- "windows-sys 0.60.2",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -4398,7 +4398,7 @@ dependencies = [
  "getrandom 0.3.4",
  "once_cell",
  "rustix 1.1.2",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -5159,7 +5159,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.48.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

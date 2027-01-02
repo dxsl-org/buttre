@@ -22,11 +22,11 @@ toml = { workspace = true }
 single-instance = "0.3"
 # Lipos: the UI (`ui/config.lipos`) and its desktop window (winit + softbuffer,
 # CPU-rendered on every OS — no GPU, no Qt).
-lipos = { version = "0.5.1", features = ["std"] }
-lipos-winit = "0.5.1"
+lipos = { version = "0.5.4", features = ["std"] }
+lipos-winit = "0.5.4"
 buttre-core = { path = "../buttre-core" }
 buttre-engine = { path = "../buttre-engine" }
 buttre-autostart = { path = "../buttre-autostart" }
 
 [build-dependencies]
-lipos-build = "0.5.1"
+lipos-build = "0.5.4"

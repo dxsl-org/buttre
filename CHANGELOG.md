@@ -12,6 +12,7 @@ Tất cả thay đổi đáng chú ý của buttre được ghi lại tại đâ
 - Chữ Nôm: bổ sung dữ liệu chữ Hán–Nôm hiếm từ các nguồn mã nguồn mở và tài liệu hóa nguồn từ điển.
 - Mới: bộ gõ tiếng **Raglay (Khánh Hòa)** (`keyboards/raglay.toml`) theo tài liệu *Vungã Sanãq Raglai* — 7 nguyên âm (`a e i o ơ u ư`), 3 dấu đặc biệt đặt liền sau nguyên âm (`f`/`` ` `` huyền, `x`/`~` ngã, `z` hỏi), giữ nguyên `r s j w` và dấu `?` cuối câu.
 - Linux (Wayland-native: niri, COSMIC, sway, Hyprland): mở ứng dụng `buttre` hoặc `buttre --autostart` tự khởi chạy và quản lý tiến trình `buttre --ime` cùng biểu tượng trạng thái (StatusNotifierItem); bấm **Thoát** hoặc mở `fcitx5`/`IBus` tự dừng `--ime` và nhả Wayland input-method seat.
+- Cửa sổ Cấu hình (`buttre --config`): nâng Lipos lên `0.5.4` từ crates.io (sửa nhập liệu tab, window grabs và điều hướng phím Tab trên Linux X11/Wayland).
 
 ## [0.9.16-beta] — 2026-12-25
 
