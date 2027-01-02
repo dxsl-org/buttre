@@ -376,6 +376,16 @@ try {
         Invoke-ProductRegistration (Join-Path $InstallDir "buttre.exe")
     }
 
+    # Add the single `buttre Vietnamese` keyboard (and prune legacy per-method
+    # HKCU entries) — best-effort so a restricted admin token still succeeds.
+    $installedExe = Join-Path $InstallDir "buttre.exe"
+    $addProc = Start-Process -FilePath $installedExe -ArgumentList "--add-keyboard" -NoNewWindow -Wait -PassThru
+    if ($addProc.ExitCode -eq 0) {
+        Write-Host "      added 'buttre Vietnamese' to your keyboard list (stale legacy profiles pruned)" -ForegroundColor Gray
+    } else {
+        Write-Host "      note: --add-keyboard exited $($addProc.ExitCode) — add 'buttre Vietnamese' in Settings if needed" -ForegroundColor DarkYellow
+    }
+
     # Report what actually landed, rather than trusting the writes above.
     #
     # Enumerated, never assumed: the two registration paths disagree about WHICH
@@ -433,10 +443,10 @@ try {
     Write-Host ""
     Write-Host "  Installed." -ForegroundColor Green
     Write-Host ""
-    Write-Host "  1. Settings > Time & Language > Language & Region >" -ForegroundColor White
-    Write-Host "     $addUnder > Options > Add a keyboard" -ForegroundColor White
-    Write-Host "  2. Switch to it with Win+Space" -ForegroundColor White
-    Write-Host "  3. Start the tray app:  $InstallDir\buttre.exe" -ForegroundColor White
+    Write-Host "  1. Switch to 'buttre Vietnamese' with Win+Space (if missing: Settings >" -ForegroundColor White
+    Write-Host "     Time & Language > Language & Region > $addUnder > Options > Add a keyboard)" -ForegroundColor White
+    Write-Host "  2. Right-click the buttre mode icon next to ENG for Telex/VNI/Nom/customs/Hook" -ForegroundColor White
+    Write-Host "  3. For non-TSF apps/games: switch to US + run buttre.exe (or click 'Chuyen sang che do Hook')" -ForegroundColor White
     Write-Host "  4. RESTART the app you test in AND Windows Explorer (Task Manager >" -ForegroundColor White
     Write-Host "     Windows Explorer > Restart), or reboot — running apps and Explorer" -ForegroundColor White
     Write-Host "     keep the old DLL mapped until they exit" -ForegroundColor White

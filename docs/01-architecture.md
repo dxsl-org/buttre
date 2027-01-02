@@ -187,7 +187,7 @@ for action in actions {
 **Vị trí**: `crates/buttre-platform/`
 
 **Trách nhiệm**:
-- Windows: TSF (Text Services Framework) — hoạt động. Mỗi kiểu gõ là một profile TSF (bàn phím Windows riêng), OS sở hữu lựa chọn kiểu gõ, không tray ([ADR-0004](adr/0004-windows-tsf-os-owned-methods.md)); bản Hook (`buttre --hook`, hoặc chưa thêm bàn phím buttre) giữ tray
+- Windows: TSF (Text Services Framework) — hoạt động. Đăng ký 1 bàn phím Windows duy nhất (`buttre Vietnamese`), menu chọn kiểu gõ đầy đủ nằm ngay trên icon chế độ cạnh ENG (`GUID_LBI_INPUTMODE`), đồng bộ toàn phiên qua Global Compartment, hỗ trợ chuyển nhanh sang chế độ Hook và tự động thoát Hook khi quay lại bàn phím TSF ([ADR-0006](adr/0006-windows-single-tsf-profile-langbar-menu-and-hook-handover.md))
 - Linux: IBus (GNOME/X11) + Wayland-native `zwp_input_method_v2` (sway/Hyprland/KDE) — hoạt động; semantics composition dùng chung qua `shared/engine_bridge.rs`
 - macOS: FFI (`ButtreKeyResult`) sẵn sàng; IMKit host đang phát triển
 - UI system tray (Linux, Windows bản Hook)
@@ -202,19 +202,20 @@ buttre-platform/
 │   │       └── tsf/
 │   │           ├── com.rs                      # Tiện ích COM (DllMain, ref count)
 │   │           ├── factory.rs                  # COM class factory
-│   │           ├── registration.rs             # Đăng ký TSF (mọi profile, dọn GUID cũ)
-│   │           ├── profiles.rs                 # Bảng profile: kiểu gõ ⇄ GUID tất định
-│   │           ├── keyboard_setup.rs           # --add-keyboard, --disable-layout-hotkey (installer)
-│   │           ├── settings_launcher.rs        # Mở `buttre.exe --config` từ menu icon chế độ
+│   │           ├── active_profile.rs           # Kiểm tra/chuyển bàn phím Windows đang kích hoạt
+│   │           ├── registration.rs             # Đăng ký 1 profile TSF duy nhất, dọn GUID cũ
+│   │           ├── profiles.rs                 # Profile duy nhất `buttre Vietnamese` ({B7447743-…})
+│   │           ├── keyboard_setup.rs           # --add-keyboard (thêm + dọn HKCU cũ), --disable-layout-hotkey
+│   │           ├── settings_launcher.rs        # Mở `buttre.exe --config` và `--hook` từ menu icon chế độ
 │   │           ├── text_ops.rs                 # Thao tác text
 │   │           ├── ipc.rs                      # Giao tiếp liên tiến trình
 │   │           ├── logging.rs                  # Debug logging
 │   │           ├── text_service/
 │   │           │   ├── text_service_stub.rs    # ITfTextInputProcessorEx + ITfKeyEventSink
-│   │           │   ├── switching.rs            # Ctrl+Shift+1…9 / Ctrl+Shift+` + global compartment bật/tắt
+│   │           │   ├── switching.rs            # Ctrl+Shift+Space / 1…9 / F1…F3 + Global Compartments (enabled + method)
 │   │           │   ├── langbar.rs              # Icon chế độ cạnh ENG (GUID_LBI_INPUTMODE)
 │   │           │   ├── mode_icon.rs            # PNG → HICON cho icon chế độ
-│   │           │   ├── mode_menu.rs            # Menu chuột phải: Cấu hình / Bật–Tắt
+│   │           │   ├── mode_menu.rs            # Full menu chuột phải: Bật/Tắt, kiểu gõ, Chế độ Hook, Cấu hình
 │   │           │   ├── composition.rs          # State composition
 │   │           │   ├── edit_session.rs         # Xử lý edit session
 │   │           │   ├── display_attribute.rs    # Thuộc tính hiển thị
@@ -632,7 +633,7 @@ Học cá nhân hóa là một cơ chế **tự động, dựa trên hành vi ty
 
 ## Tích Hợp Platform
 
-### Mô Hình Sở Hữu Kiểu Gõ (ADR-0003, Windows: ADR-0004)
+### Mô Hình Sở Hữu Kiểu Gõ (ADR-0003, Windows: ADR-0006)
 
 **Trạng thái**: ✅ Đã cài đặt (phase-04)
 
@@ -644,8 +645,8 @@ buttre không sở hữu lựa chọn kiểu gõ ở mọi nơi — quyết đ�
 | Linux fcitx5 + addon | ✅ Panel status area | OS | ❌ Không | Settings window |
 | macOS IMKit | ✅ Input Source menu | OS | ❌ Không | Settings window |
 | Linux Wayland-native | ❌ Không có | buttre | ✅ Có | Tray + Settings |
-| Windows TSF (đã thêm bàn phím buttre) | ✅ Danh sách bàn phím (Win+Space) + icon chế độ cạnh ENG | OS | ❌ Không | Menu icon chế độ + Settings |
-| Windows Hook (chưa thêm / `--hook`) | ❌ Không có | buttre | ✅ Có | Tray + Settings |
+| Windows TSF (`buttre Vietnamese` đang chọn) | ✅ 1 bàn phím (`Win+Space`) + icon chế độ full menu cạnh ENG | TSF langbar | ❌ Không (dùng icon chế độ) | Menu icon chế độ + Settings |
+| Windows Hook (đang ở bàn phím khác như `US` / `--hook` / Portable) | ❌ Không có | buttre | ✅ Có (tự thoát khi quay lại TSF) | Tray + Settings |
 
 **Hệ quả**:
 
@@ -655,7 +656,7 @@ buttre không sở hữu lựa chọn kiểu gõ ở mọi nơi — quyết đ�
 - **IBus**: kiểu gõ suy ra từ tên engine (`buttre` = Telex, `buttre-vni`, `buttre-nom`, `buttre-<stem TOML>`); danh sách engine do `buttre --ibus-engines` sinh lúc ibus-daemon dựng cache.
 - **`--doctor`**: In owner + surface để tìm phía máy bị lệch nhau.
 
-Xem chi tiết [docs/adr/0003-per-platform-method-ownership.md](adr/0003-per-platform-method-ownership.md), cho Windows [docs/adr/0004-windows-tsf-os-owned-methods.md](adr/0004-windows-tsf-os-owned-methods.md), cho IBus [docs/adr/0005-linux-ibus-one-engine-per-method.md](adr/0005-linux-ibus-one-engine-per-method.md).
+Xem chi tiết [docs/adr/0003-per-platform-method-ownership.md](adr/0003-per-platform-method-ownership.md), cho Windows [docs/adr/0006-windows-single-tsf-profile-langbar-menu-and-hook-handover.md](adr/0006-windows-single-tsf-profile-langbar-menu-and-hook-handover.md), cho IBus [docs/adr/0005-linux-ibus-one-engine-per-method.md](adr/0005-linux-ibus-one-engine-per-method.md).
 
 ---
 

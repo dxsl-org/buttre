@@ -1,14 +1,14 @@
 //! The TSF transport claim — how the hook learns that the text service owns
-//! the foreground window, so exactly one of the two ever processes a key.
+//! the foreground window, and when TSF becomes active again (`ADR-0006`).
 //!
 //! Windows runs two delivery paths with different coverage: TSF reaches
 //! cooperating apps (including elevated windows, where UIPI blocks the hook's
-//! `SendInput`), the hook reaches nearly everything else. Running both per
-//! session is the only way to cover the union — but both acting on the SAME
-//! keystroke writes it twice and corrupts the user's text. This module is the
-//! arbitration: the DLL PUBLISHES "process N hosts my text service" when
-//! Windows activates it, and the hook STANDS DOWN whenever the foreground
-//! window belongs to that process.
+//! `SendInput`), the hook reaches nearly everything else. Both acting on the
+//! SAME keystroke writes it twice and corrupts the user's text. This module is
+//! the arbitration: the DLL PUBLISHES "process N hosts my text service" when
+//! Windows activates or focuses it, and the hook STANDS DOWN whenever the
+//! foreground window (or its focused child, e.g. UWP under
+//! `ApplicationFrameHost.exe`) belongs to that process.
 //!
 //! Failure asymmetry drives every default here (ADR-0003 invariant 4): "no
 //! layer runs" is a visible nuisance the user retypes; "both run" is garbled
@@ -18,35 +18,26 @@
 //!
 //! ## Shape
 //!
-//! One named file mapping (`Local\buttre_tsf_claim`) holding a single `u32`:
-//! the PROCESS id currently hosting an ACTIVE buttre text service, or 0 for
-//! none. `Local\` scopes it to the user's session — input state must not
-//! cross sessions, and `Global\` would need privileges anyway.
+//! One named file mapping (`Local\buttre_tsf_claim_v2`) holding two `AtomicU32`
+//! words (8 bytes):
+//! - `claimed_pid`: the PROCESS id currently hosting an ACTIVE buttre text
+//!   service, or `0` for none.
+//! - `activation_epoch`: monotonic counter incremented every time ANY process
+//!   runs `TextService::Activate` or `OnActivated(ours, true)` — lets a running
+//!   Hook tray detect immediately when the user switches `Win+Space` back to
+//!   `buttre Vietnamese` and exit cleanly (`TakeoverTracker`).
 //!
-//! Process id, NOT thread id — a lesson from the field. The first cut claimed
-//! the thread that ran `Activate`, which matched the foreground thread in
-//! single-process apps (Word) and almost nowhere else: in Chromium the TSF
-//! thread is not the foreground window's thread, in Qt apps the system's
-//! IMM32-to-TSF bridge activates the TIP on its own thread, and Windows 11's
-//! Notepad is multi-threaded per tab. Everywhere the ids disagreed the hook
-//! believed no one had claimed the window and typed over the live text
-//! service — garbled text in every browser. Process granularity is coarser
-//! (the hook stands down for a whole app while its text service is live) but
-//! coarse errs toward "one layer", which is the recoverable direction.
-//!
-//! Writers: only the DLL (inside the host app). Reader: the hook (tray
-//! process), once per keystroke — a mapped atomic load, ~nanoseconds, and
-//! deliberately NEVER value-cached: a cache is where stale state would live,
-//! and stale state here is the double-typing bug.
+//! Versioned (`_v2`) on purpose: an already-running process from an older
+//! install may still hold the legacy 4-byte `Local\buttre_tsf_claim` section
+//! open until Explorer restarts, and requesting an 8-byte view on a 4-byte
+//! section fails `MapViewOfFile`.
 //!
 //! ## Self-healing
 //!
 //! A host app that crashes never clears its claim. The reader therefore
 //! verifies the claimed process still exists before honouring it —
 //! `OpenProcess` + `GetExitCodeProcess`, on the READER side, because a dead
-//! writer by definition cannot clean up after itself. The check runs only
-//! when the claim matches the foreground process (the stand-down path), so it
-//! adds nothing to the hook's composing path.
+//! writer by definition cannot clean up after itself.
 
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::OnceLock;
@@ -60,71 +51,91 @@ use windows::Win32::System::Threading::{
     GetExitCodeProcess, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION,
 };
 
-/// The one shared `u32` — see the module doc. `None` when the mapping could
-/// not be created/mapped: publishing degrades to a no-op and reading to "no
-/// claim", i.e. the pre-phase behaviour on each side.
-fn claim_cell() -> Option<&'static AtomicU32> {
-    static CELL: OnceLock<Option<&'static AtomicU32>> = OnceLock::new();
+/// Shared cross-process cell backed by `Local\buttre_tsf_claim_v2`.
+#[repr(C)]
+struct ClaimCell {
+    claimed_pid: AtomicU32,
+    activation_epoch: AtomicU32,
+}
+
+/// The shared cell — see module docs. `None` when the mapping could not be
+/// created/mapped: publishing degrades to a no-op and reading to "no claim".
+fn claim_cell() -> Option<&'static ClaimCell> {
+    static CELL: OnceLock<Option<&'static ClaimCell>> = OnceLock::new();
     *CELL.get_or_init(|| {
+        const SIZE: usize = std::mem::size_of::<ClaimCell>();
         // SAFETY: CreateFileMappingW with INVALID_HANDLE_VALUE creates (or
         // opens, if another process got there first — ERROR_ALREADY_EXISTS is
-        // success with the existing object) a pagefile-backed mapping of 4
+        // success with the existing object) a pagefile-backed mapping of 8
         // bytes, zero-initialised by the kernel on first creation. The view is
-        // never unmapped: it must live as long as any code might read it, and
-        // the process teardown reclaims it. The pointer is 4-byte-aligned
-        // (views are page-aligned) and points at read-write memory, so casting
-        // to &'static AtomicU32 is sound; cross-process atomicity of aligned
-        // u32 loads/stores is architectural on x86_64/aarch64.
+        // never unmapped: it lives for the process lifetime and OS teardown
+        // reclaims it. Page-aligned read-write memory satisfies ClaimCell's
+        // 4-byte alignment and size; cross-process aligned u32 atomics are
+        // architectural on x86/x86_64/aarch64.
         unsafe {
             let mapping = CreateFileMappingW(
                 HANDLE(usize::MAX as *mut _), // INVALID_HANDLE_VALUE: pagefile-backed
                 None,
                 PAGE_READWRITE,
                 0,
-                4,
-                w!("Local\\buttre_tsf_claim"),
+                SIZE as u32,
+                w!("Local\\buttre_tsf_claim_v2"),
             )
             .ok()?;
-            let view = MapViewOfFile(mapping, FILE_MAP_ALL_ACCESS, 0, 0, 4);
+            let view = MapViewOfFile(mapping, FILE_MAP_ALL_ACCESS, 0, 0, SIZE);
             if view.Value.is_null() {
-                // Mapping handle leaks here; acceptable for a once-per-process
-                // failure path, and closing it would not help the null view.
+                let _ = CloseHandle(mapping);
                 return None;
             }
-            Some(&*(view.Value as *const AtomicU32))
+            Some(&*(view.Value as *const ClaimCell))
         }
     })
 }
 
 /// DLL side: claim the foreground for this host process's text service.
 ///
-/// Called from `Activate` and every focus event. Idempotent and racy-by-design:
-/// focus changes happen on app switches, not keystrokes, and the reader
-/// tolerates a stale value for the instant between switch and republish.
+/// Called on focus gain (`OnSetFocus`, `OnSetThreadFocus`). Does not bump
+/// `activation_epoch` because focus changes within already-active TSF sessions
+/// are distinct from newly activating `buttre Vietnamese`.
 pub fn publish(process_id: u32) {
     if let Some(cell) = claim_cell() {
-        cell.store(process_id, Ordering::Release);
+        cell.claimed_pid.store(process_id, Ordering::Release);
+    }
+}
+
+/// DLL side: announce that `buttre Vietnamese` was activated in `process_id`.
+///
+/// Publishes `process_id` AND bumps `activation_epoch` so a running Hook tray
+/// sees the switch back to TSF and exits cleanly.
+pub fn notify_activated(process_id: u32) {
+    if let Some(cell) = claim_cell() {
+        cell.claimed_pid.store(process_id, Ordering::Release);
+        cell.activation_epoch.fetch_add(1, Ordering::AcqRel);
     }
 }
 
 /// DLL side: release the claim, but only if this process still owns it.
 ///
-/// A plain publish-zero in `Deactivate` had a cross-app race: app A tearing
-/// down could wipe the claim app B's activation had just published, leaving
-/// B's live text service unguarded against the hook. Compare-exchange scopes
-/// the release to our own claim.
+/// Compare-exchange prevents app A tearing down from wiping app B's live claim.
 pub fn release(process_id: u32) {
     if let Some(cell) = claim_cell() {
-        let _ = cell.compare_exchange(process_id, 0, Ordering::AcqRel, Ordering::Relaxed);
+        let _ =
+            cell.claimed_pid
+                .compare_exchange(process_id, 0, Ordering::AcqRel, Ordering::Relaxed);
     }
 }
 
-/// Hook side: must the hook stand down for this foreground process?
+/// Clear any active claim unconditionally (used when explicitly switching
+/// Windows away from `buttre Vietnamese` to start Hook mode).
+pub fn clear_claim() {
+    if let Some(cell) = claim_cell() {
+        cell.claimed_pid.store(0, Ordering::Release);
+    }
+}
+
+/// Hook side: must the hook stand down for `foreground_process`?
 ///
-/// True iff a live text service has claimed exactly `foreground_process`.
-/// Reads the shared value fresh every call (never cached — module doc) and
-/// treats a claim from a dead process as no claim, so a crashed host app
-/// costs at most the keystrokes typed before its window left the foreground.
+/// True iff a live text service has claimed `foreground_process`.
 pub fn is_claimed_by(foreground_process: u32) -> bool {
     if foreground_process == 0 {
         return false;
@@ -132,20 +143,67 @@ pub fn is_claimed_by(foreground_process: u32) -> bool {
     let Some(cell) = claim_cell() else {
         return false;
     };
-    if cell.load(Ordering::Acquire) != foreground_process {
+    if cell.claimed_pid.load(Ordering::Acquire) != foreground_process {
         return false;
     }
-    // Only reached when the claim matches — i.e. we are about to stand down —
-    // so this syscall never taxes the hook's composing path.
     process_is_alive(foreground_process)
 }
 
-/// Is the process still running? `false` on any failure: an unverifiable
-/// claim must not silence the hook (the "no layer" failure is the recoverable
-/// one, but an eternally-silenced hook after a host crash is not).
+/// True when any live process currently holds a TSF claim.
+pub fn has_live_claim() -> bool {
+    let Some(cell) = claim_cell() else {
+        return false;
+    };
+    let pid = cell.claimed_pid.load(Ordering::Acquire);
+    pid != 0 && process_is_alive(pid)
+}
+
+/// Current TSF activation epoch (0 when the shared cell is unavailable or
+/// before any activation in this session).
+pub fn activation_epoch() -> u32 {
+    claim_cell().map_or(0, |cell| cell.activation_epoch.load(Ordering::Acquire))
+}
+
+/// State machine used by the Windows Hook tray (`tray_app.rs`) to exit
+/// completely when the user switches `Win+Space` back to `buttre Vietnamese`.
+///
+/// Arms only AFTER observing TSF inactive (`!profile_active && !live_claim`)
+/// at least once:
+/// - tolerates a brief settling window right after `"Chuyển sang chế độ Hook"`
+///   switches the Windows layout to US;
+/// - never suicide-exits on an exotic single-keyboard machine where switching
+///   away from `buttre Vietnamese` was impossible (in that case `transport_claim`
+///   still prevents double-typing in TSF windows).
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct TakeoverTracker {
+    armed_epoch: Option<u32>,
+}
+
+impl TakeoverTracker {
+    pub fn new() -> Self {
+        Self { armed_epoch: None }
+    }
+
+    /// Feed a fresh observation. Returns `true` once TSF has taken over and
+    /// the Hook tray should unhook and exit.
+    pub fn observe(&mut self, profile_active: bool, live_claim: bool, epoch: u32) -> bool {
+        match self.armed_epoch {
+            None => {
+                if !profile_active && !live_claim {
+                    self.armed_epoch = Some(epoch);
+                }
+                false
+            }
+            Some(baseline) => epoch != baseline || profile_active || live_claim,
+        }
+    }
+}
+
+/// Is `process_id` still running? `false` on any failure so a crashed host app
+/// cannot silence the hook forever.
 fn process_is_alive(process_id: u32) -> bool {
-    // SAFETY: OpenProcess with a limited-information access right returns a
-    // handle we own and close; GetExitCodeProcess writes to a valid local.
+    // SAFETY: OpenProcess with limited-information access returns a handle we
+    // own and close; GetExitCodeProcess writes to a valid local.
     unsafe {
         let Ok(handle) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, process_id) else {
             return false;
@@ -162,19 +220,16 @@ mod tests {
     use super::*;
     use windows::Win32::System::Threading::GetCurrentProcessId;
 
-    // These run in ONE process, but the mapping is the real named kernel
-    // object — the same code path both processes use in production. It is
-    // SHARED mutable state, and the test harness runs tests in parallel, so
-    // every test must hold this lock or they race each other's publishes.
     static SERIAL: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
     #[test]
     fn no_claim_means_the_hook_runs() {
         let _guard = SERIAL.lock().unwrap();
-        publish(0);
+        clear_claim();
         // SAFETY: GetCurrentProcessId has no preconditions.
         let me = unsafe { GetCurrentProcessId() };
         assert!(!is_claimed_by(me));
+        assert!(!has_live_claim());
         assert!(!is_claimed_by(0), "pid 0 is never a valid claim");
     }
 
@@ -184,16 +239,25 @@ mod tests {
         // SAFETY: GetCurrentProcessId has no preconditions.
         let me = unsafe { GetCurrentProcessId() };
         publish(me);
-        assert!(
-            is_claimed_by(me),
-            "own (live) process must satisfy the check"
-        );
-        assert!(
-            !is_claimed_by(me.wrapping_add(1)),
-            "a different foreground process must not"
-        );
+        assert!(is_claimed_by(me));
+        assert!(has_live_claim());
+        assert!(!is_claimed_by(me.wrapping_add(1)));
         release(me);
-        assert!(!is_claimed_by(me), "release must lift the stand-down");
+        assert!(!is_claimed_by(me));
+        assert!(!has_live_claim());
+    }
+
+    #[test]
+    fn notify_activated_publishes_pid_and_bumps_epoch() {
+        let _guard = SERIAL.lock().unwrap();
+        // SAFETY: GetCurrentProcessId has no preconditions.
+        let me = unsafe { GetCurrentProcessId() };
+        let before = activation_epoch();
+        notify_activated(me);
+        assert!(is_claimed_by(me));
+        assert_eq!(activation_epoch(), before.wrapping_add(1));
+        clear_claim();
+        assert!(!has_live_claim());
     }
 
     #[test]
@@ -202,13 +266,8 @@ mod tests {
         // SAFETY: GetCurrentProcessId has no preconditions.
         let me = unsafe { GetCurrentProcessId() };
         publish(me);
-        // Another process's stale release (the cross-app teardown race) must
-        // not wipe a claim it does not own.
         release(me.wrapping_add(7));
-        assert!(
-            is_claimed_by(me),
-            "foreign release must not clear our claim"
-        );
+        assert!(is_claimed_by(me));
         release(me);
         assert!(!is_claimed_by(me));
     }
@@ -216,8 +275,6 @@ mod tests {
     #[test]
     fn a_dead_processes_claim_is_ignored() {
         let _guard = SERIAL.lock().unwrap();
-        // A process that has already exited: spawn a short-lived child and
-        // wait for it, then use its pid.
         let child = std::process::Command::new("cmd")
             .args(["/C", "exit 0"])
             .spawn()
@@ -226,10 +283,33 @@ mod tests {
         child.wait_with_output().expect("child exits");
 
         publish(dead_pid);
-        assert!(
-            !is_claimed_by(dead_pid),
-            "a claim left by a dead process (crashed host) must not silence the hook"
-        );
+        assert!(!is_claimed_by(dead_pid));
+        assert!(!has_live_claim());
         release(dead_pid);
+    }
+
+    #[test]
+    fn takeover_tracker_arms_only_after_tsf_inactive_then_triggers_on_any_signal() {
+        let mut tracker = TakeoverTracker::new();
+        // Still settling right after `--hook` launch: never triggers before arming.
+        assert!(!tracker.observe(true, true, 5));
+        assert!(!tracker.observe(false, true, 5));
+        assert!(!tracker.observe(true, false, 5));
+        // Settled on US keyboard: arms with baseline epoch 5.
+        assert!(!tracker.observe(false, false, 5));
+        // Stays quiet while US remains active.
+        assert!(!tracker.observe(false, false, 5));
+        // Triggers on epoch bump.
+        assert!(tracker.observe(false, false, 6));
+
+        // Triggers on profile_active becoming true.
+        let mut t2 = TakeoverTracker::new();
+        assert!(!t2.observe(false, false, 10));
+        assert!(t2.observe(true, false, 10));
+
+        // Triggers on live_claim becoming true.
+        let mut t3 = TakeoverTracker::new();
+        assert!(!t3.observe(false, false, 10));
+        assert!(t3.observe(false, true, 10));
     }
 }

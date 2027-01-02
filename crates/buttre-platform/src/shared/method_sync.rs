@@ -185,6 +185,47 @@ pub fn read_enabled() -> bool {
         .unwrap_or(true)
 }
 
+/// `~/.config/buttre/wayland-ime.stop` — monotonic stop counter written by the
+/// Linux tray on `"Thoát"` so any running standalone `buttre --ime` process
+/// (even one started externally from a compositor config or terminal) exits
+/// cleanly and releases the exclusive `zwp_input_method_v2` seat.
+pub fn wayland_stop_file_path() -> Option<PathBuf> {
+    dirs::config_dir().map(|p| p.join("buttre/wayland-ime.stop"))
+}
+
+fn read_stop_token_from(path: &Path) -> u64 {
+    std::fs::read_to_string(path)
+        .ok()
+        .and_then(|s| s.trim().parse::<u64>().ok())
+        .unwrap_or(0)
+}
+
+fn write_stop_token_to(path: &Path) -> Result<u64> {
+    let next = read_stop_token_from(path).wrapping_add(1).max(1);
+    let dir = path
+        .parent()
+        .ok_or_else(|| anyhow!("wayland stop path has no parent"))?;
+    std::fs::create_dir_all(dir)?;
+    let tmp = dir.join(".wayland-ime.stop.tmp");
+    std::fs::write(&tmp, next.to_string())?;
+    std::fs::rename(&tmp, path)?;
+    Ok(next)
+}
+
+/// Read the current Wayland IME stop counter (`0` when absent).
+pub fn read_wayland_ime_stop_token() -> u64 {
+    wayland_stop_file_path()
+        .map(|p| read_stop_token_from(&p))
+        .unwrap_or(0)
+}
+
+/// Atomically bump the Wayland IME stop counter so standalone `buttre --ime`
+/// processes release the Wayland seat and exit.
+pub fn request_wayland_ime_stop() -> Result<u64> {
+    let path = wayland_stop_file_path().ok_or_else(|| anyhow!("no XDG config directory"))?;
+    write_stop_token_to(&path)
+}
+
 /// Current method + change generation, shared between the watcher thread,
 /// the factory (new engines), and live engine objects (lazy rebuild).
 pub struct MethodState {
@@ -391,5 +432,17 @@ mod tests {
         assert_eq!(state.method(), "vni");
         state.set("vni".into());
         assert_eq!(state.generation(), 1);
+    }
+
+    #[test]
+    fn stop_token_defaults_to_zero_and_increments_atomically() {
+        let dir = std::env::temp_dir().join("buttre-method-sync-stop-token");
+        let _ = std::fs::remove_dir_all(&dir);
+        let path = dir.join("wayland-ime.stop");
+        assert_eq!(read_stop_token_from(&path), 0);
+        assert_eq!(write_stop_token_to(&path).unwrap(), 1);
+        assert_eq!(read_stop_token_from(&path), 1);
+        assert_eq!(write_stop_token_to(&path).unwrap(), 2);
+        assert_eq!(read_stop_token_from(&path), 2);
     }
 }

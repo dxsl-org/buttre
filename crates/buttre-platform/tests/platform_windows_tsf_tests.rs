@@ -1348,4 +1348,25 @@ mod explorer_edit_cuas_tests {
             let _ = dm_prev.Pop(0);
         }
     }
+
+    #[test]
+    fn global_method_compartment_round_trips_vt_i4_on_live_thread_mgr() {
+        use buttre_platform::platforms::windows::tsf::text_service::switching;
+
+        let _com = ComStaGuard::init();
+        let tsf = ThreadMgrGuard::activate();
+        let original = switching::read_method(&tsf.tm);
+
+        switching::write_method(&tsf.tm, tsf.client_id, "vni")
+            .expect("global method compartment must accept VT_I4");
+        assert_eq!(switching::read_method(&tsf.tm).as_deref(), Some("vni"));
+
+        switching::write_method(&tsf.tm, tsf.client_id, "nom")
+            .expect("global method compartment must update VT_I4");
+        assert_eq!(switching::read_method(&tsf.tm).as_deref(), Some("nom"));
+
+        // Restore previous session state so the test does not disturb the desktop.
+        let restore = original.as_deref().unwrap_or("telex");
+        let _ = switching::write_method(&tsf.tm, tsf.client_id, restore);
+    }
 }

@@ -27,12 +27,14 @@ pub enum MethodOwner {
 /// biên dịch trên Linux nên không thể là đầu vào của bảng.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SurfacePath {
-    /// Windows with a buttre keyboard added: every input method is its own
-    /// Windows keyboard (TSF profile), switched with Win+Space or buttre's
-    /// Ctrl+Shift+0…9 inside the text service — no tray (ADR-0004).
+    /// Windows with the single `buttre Vietnamese` TSF keyboard currently active
+    /// (or `--autostart` when TSF is installed and added): TSF owns typing via
+    /// the taskbar mode button (`GUID_LBI_INPUTMODE`) — no separate Hook tray
+    /// (`ADR-0006`).
     WindowsTsf,
-    /// Windows without a buttre keyboard added, or `buttre --hook`: the
-    /// global keyboard hook, which only buttre can steer — tray.
+    /// Windows without `buttre Vietnamese` added, when the user switched to
+    /// another keyboard (such as US) and launched `buttre`, or `buttre --hook`:
+    /// runs the global keyboard hook with its own tray icon.
     WindowsHook,
     /// macOS IMKit: menu input-source của OS — mỗi kiểu gõ (Telex, VNI, Nôm,
     /// từng keyboard đóng gói) là một input mode riêng trong Info.plist.
@@ -110,15 +112,28 @@ pub fn settled_surface(wait: std::time::Duration) -> SurfacePath {
 pub fn current_surface() -> SurfacePath {
     #[cfg(platform_windows)]
     {
-        use crate::platforms::windows::tsf::{lang_check, registration};
-        // `--hook` runs the hook app deliberately, whatever is installed. The
-        // TSF text service keeps publishing its transport claim, so in apps
-        // where a buttre keyboard is active the hook still stands down.
-        let forced_hook = std::env::args().any(|arg| arg == "--hook");
-        if !forced_hook
-            && registration::is_tsf_registered()
-            && lang_check::is_buttre_text_service_enabled()
-        {
+        use crate::platforms::windows::tsf::{active_profile, lang_check, registration};
+        let args: Vec<String> = std::env::args().collect();
+        // `--hook` explicitly requests the Hook tray app (main.rs switches the
+        // session keyboard away from `buttre Vietnamese` before starting it).
+        if args.iter().any(|arg| arg == "--hook") {
+            return SurfacePath::WindowsHook;
+        }
+        let tsf_available =
+            registration::is_tsf_registered() && lang_check::is_buttre_text_service_enabled();
+        if !tsf_available {
+            return SurfacePath::WindowsHook;
+        }
+        // Login launch (`--autostart`): with TSF installed & added, Windows
+        // owns the keyboard lifecycle — even if the boot keyboard is US, login
+        // must not auto-spawn the Hook tray.
+        if args.iter().any(|arg| arg == "--autostart") {
+            return SurfacePath::WindowsTsf;
+        }
+        // Manual launch: if `buttre Vietnamese` is active right now, TSF owns
+        // typing (open Settings); if the user switched Win+Space to another
+        // keyboard (e.g. US), allow launching the Hook tray (ADR-0006).
+        if active_profile::is_buttre_profile_active() {
             SurfacePath::WindowsTsf
         } else {
             SurfacePath::WindowsHook

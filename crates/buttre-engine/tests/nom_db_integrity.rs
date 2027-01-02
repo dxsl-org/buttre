@@ -263,3 +263,26 @@ fn toneless_phrase_finds_compound() {
     assert_eq!(top_for(&db, "việt* AND nam*"), "越南");
     assert_eq!(top_for(&db, "aihong*"), "哀鴻");
 }
+
+/// Rare characters from open-source extensions (hannom-telex, WinVNKey, Unihan kVietnamese)
+/// are present and searchable without displacing curated top-1 entries.
+#[test]
+fn rare_open_source_extensions_are_present() {
+    let db = open_db();
+    let expected = [
+        ("㒰", "toàn"),       // WinVNKey All-Nom-Viet.txt (Ext A)
+        ("〇", "linh"),       // WinVNKey All-Han-Viet.txt
+        ("𫜶", "trôn"),       // Unicode Unihan kVietnamese (Ext C)
+        ("𱵭", "thiêng"),     // rime-han-nom-data hannom-telex.dict.yaml (Ext H)
+        ("𱻀", "là"),         // rime-han-nom-data hannom-telex.dict.yaml (Ext H)
+        ("係統", "hệ thống"), // WinVNKey TuPhuc-HanViet-DTK.txt
+    ];
+    for (ch, reading) in expected {
+        let actual: String = db
+            .query_row("SELECT meaning FROM nom_data WHERE char = ?1", [ch], |r| {
+                r.get(0)
+            })
+            .unwrap_or_else(|e| panic!("lookup rare entry {ch}: {e}"));
+        assert_eq!(actual, reading, "wrong meaning for rare entry {ch}");
+    }
+}

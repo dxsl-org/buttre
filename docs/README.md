@@ -29,6 +29,7 @@ docs/
 ├── PIPELINE_ARCHITECTURE.md       # Tài liệu chi tiết pipeline 7 giai đoạn
 ├── VIETNAMESE_ACCENT.md           # Đặc tả chính tả tiếng Việt
 ├── MANUAL_TESTING_GUIDE.md        # Hướng dẫn kiểm thử thủ công TSF DLL
+├── NOM_DICTIONARY_SOURCES.md      # Nguồn dữ liệu chữ Nôm & nguồn ngoài/bản quyền
 ├── FFI_SAFETY_GUIDE.md            # Các pattern FFI an toàn (macOS/Linux)
 ├── linux-coverage-test-matrix.md  # Linux: độ phủ gói cài theo distro, ma trận máy ảo test
 └── journals/                      # Nhật ký phát triển
@@ -155,6 +156,22 @@ docs/
 - Khi làm việc trên logic nhập liệu tiếng Việt
 - Khi sửa lỗi vị trí dấu thanh
 - Khi kiểm tra quy tắc chính tả
+
+---
+
+### [NOM_DICTIONARY_SOURCES.md](NOM_DICTIONARY_SOURCES.md)
+
+**Nội dung**: Nguồn dữ liệu từ điển chữ Nôm (`buttre_nom.db`), giấy phép và tài nguyên bên ngoài
+
+**Bao gồm**:
+- Thống kê độ phủ chữ Nôm theo khối Unicode (tới CJK Ext J)
+- Các nguồn mã nguồn mở đã tích hợp và cách biên dịch lại `buttre_nom.db`
+- Danh mục các nguồn có bản quyền / phi thương mại / PUA / `kIRG_VSource` để người dùng tự tra cứu và mở rộng cục bộ
+- Hướng dẫn tự chèn mục vào SQLite cục bộ và font hiển thị chữ Nôm hiếm
+
+**Khi nào nên đọc**:
+- Khi tìm hiểu dữ liệu chữ Nôm hoặc muốn bổ sung chữ Nôm cổ/chuyên ngành cho mục đích cá nhân
+- Khi bảo trì `scripts/build_nom_db.py`
 
 ---
 
@@ -285,6 +302,7 @@ docs/
 | Tôi muốn đóng góp tính năng | [ROADMAP.md](ROADMAP.md) |
 | Tôi đang làm việc trên engine | [PIPELINE_ARCHITECTURE.md](PIPELINE_ARCHITECTURE.md) |
 | Tôi đang sửa lỗi vị trí dấu thanh | [VIETNAMESE_ACCENT.md](VIETNAMESE_ACCENT.md) |
+| Tôi muốn tra nguồn dữ liệu chữ Nôm hoặc mở rộng từ điển | [NOM_DICTIONARY_SOURCES.md](NOM_DICTIONARY_SOURCES.md) |
 | Tôi đang kiểm thử Windows TSF | [MANUAL_TESTING_GUIDE.md](MANUAL_TESTING_GUIDE.md) |
 | Tôi đang thêm hỗ trợ macOS/Linux | [FFI_SAFETY_GUIDE.md](FFI_SAFETY_GUIDE.md) |
 

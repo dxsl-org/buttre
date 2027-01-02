@@ -20,7 +20,7 @@
 
 use super::{
     segment::{AppliedMark, TransformMark},
-    ComposeOpts,
+    ComposeOpts, Validator,
 };
 use crate::vowel::cluster::normalize_vowel;
 
@@ -108,8 +108,14 @@ fn apply_one_transform(
     let search_end = base_len_at_typing.min(chars.len());
 
     // ── UO compound rule ──────────────────────────────────────────────────────
-    // Only within the base slice that was present when this mark was typed.
-    let triggers_compound = is_compound_trigger(mark, opts);
+    // Vietnamese phonotactic shorthand: in Vietnamese, "uơ" with a following
+    // coda is invalid, so one `w`/`7` after "uo" horns both vowels ("tuowng" →
+    // "tương"). Non-Vietnamese keyboards (`validate_syllables = false`,
+    // `Validator::None`) distinguish `uơ` + coda (e.g. Raglay `Huơiq`,
+    // `Tupuơl`, `Vuơl`) from `ươ` + coda (`Luwowt` → `Lươt`), so keep single-
+    // vowel transforms there.
+    let triggers_compound =
+        opts.validator == Validator::Vietnamese && is_compound_trigger(mark, opts);
     let has_later_compound = remaining
         .iter()
         .any(|t| t.key.to_ascii_lowercase() == mark_lc && is_compound_trigger(t.key, opts));
@@ -463,5 +469,28 @@ mod tests {
         let opts = telex_opts();
         let result = apply_transforms("huu", &[tm('w', 3)], &opts);
         assert_eq!(result, "hưu", "huuw must produce hưu, not huư");
+    }
+
+    #[test]
+    fn validator_none_preserves_u_ohorn_with_coda() {
+        use crate::pipeline::config::ValidationSettings;
+        let mut cfg = PipelineConfig::new("raglay");
+        cfg.add_transform("ow", "ơ");
+        cfg.add_transform("uw", "ư");
+        cfg.validation = Some(ValidationSettings {
+            syllable_structure: "none".to_string(),
+            ..Default::default()
+        });
+        let opts = ComposeOpts::from_config(&cfg);
+        assert_eq!(
+            apply_transforms("huoiq", &[tm('w', 3)], &opts),
+            "huơiq",
+            "Validator::None must not turn uơ + coda into ươ"
+        );
+        assert_eq!(
+            apply_transforms("luot", &[tm('w', 2), tm('w', 3)], &opts),
+            "lươt",
+            "explicit uw + ow still produces ươ"
+        );
     }
 }

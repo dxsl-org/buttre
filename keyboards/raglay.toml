@@ -1,0 +1,88 @@
+# Bộ gõ tiếng Raglay (Raglai Khánh Hòa)
+# Dựa trên tài liệu "Vungã Sanãq Raglai" (phương ngữ Raglai Bắc / Khánh Hòa).
+# Bộ chữ gồm 38 con chữ:
+#   - 19 phụ âm đơn: b, c, d, đ, g, h, j, k, l, m, n, p, q, r, s, t, v, w, y
+#   - 12 phụ âm ghép: ch, dj, dh, gh, jh, kh, ng, nh, chh, ph, th, vh
+#   - 7 nguyên âm: a, e, i, o, ơ, u, ư
+#   - 3 dấu đặc biệt trên nguyên âm:
+#       * Dấu huyền (`): phát âm dài hơn bình thường (Đờq, Jàq, Àq, Pìq, Bòq, Sùq...)
+#       * Dấu ngã (~):   giọng mũi ngắn (Amã, Angĩn, Nãu, Vhỡn, Ghỡng, Nhũ...)
+#       * Dấu hỏi (?):   giọng mũi dài (Anảq, Dahnỏq, Langhỉq, Mỏq, Annẻh...)
+#
+# Cách gõ (chữ hoa: gõ Shift như bình thường):
+#   dd đ   ow ơ   uw (hoặc uu) ư
+#   Dấu huyền: phím f hoặc ` ngay sau nguyên âm  (af / a` → à, owf / ow` → ờ, ...)
+#   Dấu ngã:   phím x hoặc ~ ngay sau nguyên âm  (ax / a~ → ã, owx / ow~ → ỡ, ...)
+#   Dấu hỏi:   phím z ngay sau nguyên âm         (az → ả, oz → ỏ, iz → ỉ, ...)
+#
+# Lưu ý thiết kế:
+#   - Không dùng r cho dấu hỏi vì r là phụ âm đầu & cuối rất phổ biến (sara, Cra, Jhar, Pơr).
+#   - Không dùng ? cho dấu hỏi để dấu chấm hỏi cuối câu không bị nuốt (ai?, Hayơ?, Hadu?).
+#   - Không đặt quy tắc aw → ă để các từ bản ngữ có aw giữ nguyên (Awơi, yawa, lawa).
+#   - Dấu chỉ ăn khi gõ liền sau nguyên âm nó sửa (hỗ trợ từ đa âm tiết như Dahnỏq, Samatãh).
+
+[metadata]
+id = "raglay"
+name = "Raglay (Khánh Hòa)"
+language = "raglay"
+description = "Bộ gõ tiếng Raglay (Raglai Khánh Hòa) - 7 nguyên âm, dấu ngã/hỏi/huyền"
+version = "1.0.0"
+
+[transformations]
+# Chữ cái đặc biệt
+"dd" = "đ"
+"ow" = "ơ"
+"uw" = "ư"
+"uu" = "ư"
+
+# Dấu huyền (nguyên âm dài): phím f hoặc `
+"af" = "à"
+"ef" = "è"
+"if" = "ì"
+"of" = "ò"
+"ơf" = "ờ"
+"uf" = "ù"
+"ưf" = "ừ"
+
+"a`" = "à"
+"e`" = "è"
+"i`" = "ì"
+"o`" = "ò"
+"ơ`" = "ờ"
+"u`" = "ù"
+"ư`" = "ừ"
+
+# Dấu ngã (giọng mũi ngắn): phím x hoặc ~
+"ax" = "ã"
+"ex" = "ẽ"
+"ix" = "ĩ"
+"ox" = "õ"
+"ơx" = "ỡ"
+"ux" = "ũ"
+"ưx" = "ữ"
+
+"a~" = "ã"
+"e~" = "ẽ"
+"i~" = "ĩ"
+"o~" = "õ"
+"ơ~" = "ỡ"
+"u~" = "ũ"
+"ư~" = "ữ"
+
+# Dấu hỏi (giọng mũi dài): phím z
+"az" = "ả"
+"ez" = "ẻ"
+"iz" = "ỉ"
+"oz" = "ỏ"
+"ơz" = "ở"
+"uz" = "ủ"
+"ưz" = "ử"
+
+[tones]
+# Để trống: tiếng Raglay có nhiều từ đa âm tiết liền nhau (Dahnỏq, Langhỉq,
+# Samatãh) nên dấu được đặt trực tiếp sau nguyên âm qua [transformations].
+
+[rules]
+tone_position = "modern"
+validate_syllables = false
+unicode_form = "nfc"

@@ -1,4 +1,4 @@
-# Check buttre TSF status
+﻿# Check buttre TSF status
 Write-Host "=== buttre TSF Status Check ===" -ForegroundColor Cyan
 Write-Host ""
 
@@ -81,15 +81,16 @@ if (-not $buttreExe) {
         Write-Host "  ?   $buttreExe is too old for --tsf-status." -ForegroundColor DarkYellow
         Write-Host "      Reinstall (.\scripts\build-tsf.ps1 -Install) to get this check." -ForegroundColor Gray
     } elseif ($exitCode -eq 0) {
-        Write-Host "  OK  TSF keyboards - no tray; Win+Space or Ctrl+Shift+1-9, Ctrl+Shift+`` = off." -ForegroundColor Green
+        Write-Host "  OK  Single TSF keyboard 'buttre Vietnamese' installed — right-click icon next to ENG for full menu." -ForegroundColor Green
+        Write-Host "      Switch to US + run buttre.exe (or 'buttre --hook') for non-TSF apps/games." -ForegroundColor Gray
     } else {
         Write-Host ""
-        Write-Host "  buttre runs as the HOOK app (tray): no buttre keyboard is added," -ForegroundColor Yellow
+        Write-Host "  buttre runs as the HOOK app (tray): 'buttre Vietnamese' is not added," -ForegroundColor Yellow
         Write-Host "  so TSF-only features (the Nom candidate window) never appear." -ForegroundColor Gray
         Write-Host ""
         Write-Host "  Fix: Settings > Time and language > Language and region >" -ForegroundColor Cyan
-        Write-Host "       (a language) > Options > Add a keyboard > buttre Telex / VNI / ..." -ForegroundColor Cyan
-        Write-Host "       Then quit the tray; buttre needs no process of its own." -ForegroundColor Cyan
+        Write-Host "       (a language) > Options > Add a keyboard > buttre Vietnamese" -ForegroundColor Cyan
+        Write-Host "       (or run: buttre.exe --add-keyboard)" -ForegroundColor Cyan
     }
 }
 

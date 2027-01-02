@@ -3,7 +3,7 @@
 **Bộ gõ tiếng Việt mã nguồn mở, viết bằng Rust, chạy trên Windows, macOS và Linux.**
 
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-brightgreen.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.9.16--beta-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.9.17--beta-blue.svg)](CHANGELOG.md)
 [![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg)](#nền-tảng-hỗ-trợ)
 
 buttre gõ Telex, VNI, Chữ Nôm và chữ của nhiều dân tộc thiểu số Việt Nam. Bộ gõ tích hợp
@@ -38,7 +38,7 @@ phím toàn hệ thống và hoạt động như một bàn phím có sẵn củ
 - **Chữ Nôm** — gõ âm Quốc ngữ, chọn chữ Hán Nôm trong cửa sổ ứng viên (Space/Enter chọn chữ
   đang sáng, 1–9 chọn theo số, mũi tên và PgUp/PgDn để chuyển trang).
 - **Bàn phím dân tộc** đi kèm: Chăm (Latinh), Chăm Akhar Thrah, Hmông (RPA), Hmông Việt, Khmer,
-  La Hủ, Mường/Tày/Nùng, Tây Nguyên, Thái (Latinh), Thái Việt (chữ Thái) — xem
+  La Hủ, Mường/Tày/Nùng, Raglay, Tây Nguyên, Thái (Latinh), Thái Việt (chữ Thái) — xem
   [Bộ gõ dân tộc](#bộ-gõ-dân-tộc).
 - **Bàn phím tự định nghĩa** bằng file TOML ([`keyboards/`](keyboards/)) — thả file vào thư
   mục bàn phím là có thêm một kiểu gõ.
@@ -63,7 +63,7 @@ phím toàn hệ thống và hoạt động như một bàn phím có sẵn củ
 
 | Hệ điều hành | Cách tích hợp | Gói cài | Hướng dẫn |
 |---|---|---|---|
-| **Windows** (x86_64) | Text Services Framework — mỗi kiểu gõ là một bàn phím Windows. Bản *Hook* (`buttre --hook`) cho ứng dụng không hỗ trợ TSF | `.msi`, `.zip` (Hook) | [QUICK-START.md](QUICK-START.md) |
+| **Windows** (x86_64) | 1 bàn phím Windows TSF duy nhất (`buttre Vietnamese`) với full menu chọn kiểu gõ ngay trên icon cạnh ENG, kèm chuyển nhanh sang chế độ *Hook* cho ứng dụng cũ/game | `.msi` (đầy đủ), `.zip` (Portable Hook) | [QUICK-START.md](QUICK-START.md) |
 | **macOS** (Apple Silicon và Intel) | Input Method Kit — mỗi kiểu gõ là một input source | `.pkg` (đã ký và notarize) | [MACOS_README.md](MACOS_README.md) |
 | **Linux** | IBus, fcitx5 (addon), hoặc Wayland-native `zwp_input_method_v2` (KDE Plasma, sway, Hyprland). buttre tự nhận diện môi trường | `.deb`, `.rpm`, mã nguồn | [LINUX_README.md](LINUX_README.md) |
 
@@ -81,12 +81,14 @@ dxsl-org/buttre`) — xem [Code signing policy](docs/CODE_SIGNING.md).
 
 ### Windows
 
-Chạy `buttre-<phiên bản>-windows-x86_64.msi`. Bước chọn bàn phím đã chọn sẵn Telex, VNI và
-Chữ Nôm (các bàn phím dân tộc tick thêm nếu cần), cùng phông chữ Nôm **Nom Na Tong** trong nhóm
-"Phông chữ Nôm" (**Jigmo** tùy chọn); cài xong là gõ được. Khi cài mới hoặc nâng cấp bản TSF,
-các ứng dụng đang mở và Windows Explorer vẫn giữ DLL cũ trong bộ nhớ — hãy khởi động lại ứng
-dụng đó, khởi động lại Explorer, hoặc khởi động lại máy để nhận bản mới. Xem
-[QUICK-START.md](QUICK-START.md).
+Chạy `buttre-<phiên bản>-windows-x86_64.msi` để cài bản đầy đủ: tự đăng ký và thêm **1 bàn phím
+Windows duy nhất (`buttre Vietnamese`)** cùng chế độ Hook dự phòng và phông chữ Nôm **Nom Na
+Tong** (**Jigmo** tùy chọn). Chọn `buttre Vietnamese` bằng `Win+Space`, rồi bấm phải vào icon
+buttre cạnh chữ **ENG** để đổi Telex / VNI / Chữ Nôm / bàn phím dân tộc hoặc chuyển nhanh sang
+chế độ Hook. Khi cài mới hoặc nâng cấp bản TSF, hãy khởi động lại ứng dụng đang mở và Windows
+Explorer (Task Manager → Windows Explorer → Restart), hoặc khởi động lại máy để nạp DLL mới.
+Máy không có quyền Admin có thể dùng bản Portable `buttre-<phiên bản>-windows-x86_64-hook.zip`.
+Xem [QUICK-START.md](QUICK-START.md).
 
 ### macOS
 
@@ -156,11 +158,12 @@ Distro khác (Arch, Void, NixOS, Alpine…) và fcitx5 trên Fedora/openSUSE:
 | `đường` | `dduowngf` | `d9uong72` |
 | `hòa` | `hoaf` | `hoa2` |
 
-- **Chọn kiểu gõ:** phím đổi bàn phím của hệ điều hành (Win+Space, Super+Space…). Trên Windows
-  và Linux Wayland-native còn có `Ctrl+Shift+1` Telex, `Ctrl+Shift+2` VNI, `Ctrl+Shift+3` Chữ Nôm,
-  `Ctrl+Shift+4…9` các bàn phím khác; dưới IBus/fcitx5 thì chọn trong menu bộ gõ của hệ thống.
-- **Bật/tắt nhanh:** `` Ctrl+Shift+` `` trên Windows, `Ctrl+Shift+Space` trên Linux
-  (Wayland-native).
+- **Chọn kiểu gõ:** trên Windows bấm phải icon buttre cạnh **ENG** hoặc `Ctrl+Shift+1` Telex,
+  `Ctrl+Shift+2` VNI, `Ctrl+Shift+3` Chữ Nôm, `Ctrl+Shift+4…9` các bàn phím dân tộc/tùy chỉnh
+  (`Win+Space` chỉ để đảo gọn `US ↔ buttre Vietnamese`). Trên macOS / Linux dùng phím đổi bàn
+  phím của hệ điều hành (Ctrl+Space, Super+Space…) hoặc menu bộ gõ hệ thống.
+- **Bật/tắt nhanh:** `Ctrl+Shift+Space` (hoặc `` Ctrl+Shift+` `` trên Windows) / bấm trái icon
+  buttre.
 - **Cấu hình:** mở ứng dụng **buttre** từ menu ứng dụng, hoặc menu chuột phải của icon buttre.
 
 Phím tắt chi tiết theo từng hệ điều hành có trong hướng dẫn của nền tảng đó.
@@ -187,10 +190,10 @@ SHA-256, không lưu trong git; build tay chạy `python3 installers/fonts/fetch
 
 ### Bộ gõ dân tộc
 
-Mỗi bộ gõ dân tộc là một bàn phím riêng: chọn khi cài (Windows: bước chọn bàn phím; macOS:
-nút **Customize**; Linux: thêm "buttre …" trong danh sách bộ gõ của desktop), rồi chuyển qua
-lại như Telex/VNI. Chữ hoa gõ bằng Shift như bình thường, trừ các bộ gõ chữ bản địa (Khmer,
-Chăm Akhar Thrah, Thái Việt) — ở đó Shift chọn lớp ký tự thứ hai.
+Mỗi bộ gõ dân tộc có sẵn ngay trong danh sách kiểu gõ: trên Windows bấm phải icon buttre cạnh
+**ENG** (hoặc `Ctrl+Shift+4…9`); trên macOS chọn ở nút **Customize**; trên Linux thêm "buttre …"
+trong danh sách bộ gõ của desktop. Chữ hoa gõ bằng Shift như bình thường, trừ các bộ gõ chữ bản
+địa (Khmer, Chăm Akhar Thrah, Thái Việt) — ở đó Shift chọn lớp ký tự thứ hai.
 
 Các bộ gõ chữ Latinh không kiểm tra chính tả tiếng Việt, và dấu chỉ ăn khi gõ **liền sau**
 chữ nó sửa: `ana` giữ nguyên, `aan` ra `ân`.
@@ -290,6 +293,17 @@ Chữ cái Latinh gõ bình thường; dấu thanh là ký tự đứng sau âm 
 
 Dấu câu bị chiếm chỗ gõ bằng phím khác: `\` ra `?`, Shift+\ ra `:`; AltGr (Option trên macOS) + `'`
 `;` `/` `\` ra `|` `;` `/` `\`. Ví dụ: `La:hu/` → Laˇhuˍ.
+
+**Raglay (Khánh Hòa)** — theo tài liệu *Vungã Sanãq Raglai* (38 chữ cái, 7 nguyên âm `a e i o ơ u ư`,
+3 dấu đặc biệt `~`, `?`, `` ` `` đặt liền sau nguyên âm để hỗ trợ từ đa âm tiết). Các phụ âm `r s j w` và
+dấu `?` cuối câu luôn được giữ nguyên (`Awơi`, `sara`, `Jhar`, `ai?`).
+
+| Gõ | Ra | Gõ | Ra | Gõ | Ra |
+|---|---|---|---|---|---|
+| `dd` | đ | `ow` | ơ | `uw` (hoặc `uu`) | ư |
+| `f` hoặc `` ` `` | dấu huyền (`à è ì ò ờ ù ừ`) | `x` hoặc `~` | dấu ngã (`ã ẽ ĩ õ ỡ ũ ữ`) | `z` | dấu hỏi (`ả ẻ ỉ ỏ ở ủ ử`) |
+
+Ví dụ: `Ddowfq` → Đờq, `Dahnozq` → Dahnỏq, `Vhowxn` → Vhỡn, `Huowiq` → Huơiq, `Luwowt` → Lươt.
 
 Chữ Chăm và chữ Thái Việt cần font hỗ trợ, ví dụ **Noto Sans Cham** và **Noto Sans Tai Viet**
 (hoặc Tai Heritage Pro của SIL); thiếu font thì chữ hiện thành ô vuông. Có thể sửa hoặc tạo bộ
@@ -393,8 +407,12 @@ Bạn được dùng cho mọi mục đích — cá nhân, doanh nghiệp, cơ q
 sửa đổi và phân phối lại. Khi phân phối, bản phân phối (kể cả bản sửa đổi) phải giữ GPL-3.0
 và kèm mã nguồn.
 
-Từ điển chữ Nôm có dùng dữ liệu của [Nôm Na Việt](https://nomnaviet.com)
+Từ điển chữ Nôm tổng hợp từ các nguồn mã nguồn mở như [Nôm Na Việt](https://nomnaviet.com)
 ([rime-nom-viet](https://github.com/nomnaviet/rime-nom-viet), giấy phép MIT —
-[licenses/nom-na-viet-rime-nom-viet.MIT.txt](licenses/nom-na-viet-rime-nom-viet.MIT.txt)).
+[licenses/nom-na-viet-rime-nom-viet.MIT.txt](licenses/nom-na-viet-rime-nom-viet.MIT.txt)),
+[rime-ime-han-nom-data](https://github.com/miketvo/rime-ime-han-nom-data) (MIT),
+[WinVNKey](http://winvnkey.sf.net) (GPL-2.0) và [Unicode Unihan](https://www.unicode.org/charts/unihan.html)
+(Unicode-3.0). Xem chi tiết nguồn dữ liệu và danh mục tài nguyên mở rộng tại
+[docs/NOM_DICTIONARY_SOURCES.md](docs/NOM_DICTIONARY_SOURCES.md).
 
 © DXSL Team

@@ -60,6 +60,24 @@ fn vni_d9_reaches_the_same_leniency() {
 }
 
 #[test]
+fn vni_uppercase_and_free_order_d9t_stay_composed() {
+    // Issue #11 regression: VNI "D9T" -> "ĐT", "D9t" -> "Đt", and free-order
+    // "dt9" / "DT9" must compose and survive the closed word-boundary check.
+    let config = vni_config();
+    assert_eq!(type_word("D9T", &config), "ĐT");
+    assert_eq!(type_word("D9t", &config), "Đt");
+    assert_eq!(type_word("dt9", &config), "đt");
+    assert_eq!(type_word("DT9", &config), "ĐT");
+
+    let opts = ComposeOpts::from_config(&config);
+    for (raw, expected) in [("d9t", "đt"), ("dt9", "đt")] {
+        let closed = compose_closed(&chars(raw), &opts);
+        assert_eq!(closed.text, expected, "closed VNI {raw}");
+        assert!(!closed.temp_english, "closed VNI {raw} must not latch EN");
+    }
+}
+
+#[test]
 fn strict_mode_restores_the_raw_revert() {
     let config = strict_telex_config();
     assert_eq!(

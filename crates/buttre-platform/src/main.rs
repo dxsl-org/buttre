@@ -69,22 +69,18 @@ fn run_tsf_registration(_unregister: bool) -> Result<()> {
     anyhow::bail!("--register-tsf is Windows-only")
 }
 
-/// `buttre --add-keyboard <id>` / `--disable-layout-hotkey`: the installer's
+/// `buttre --add-keyboard [id]` / `--disable-layout-hotkey`: the installer's
 /// per-user steps (impersonated MSI actions), see `tsf::keyboard_setup`.
+/// Any legacy trailing `<id>` (e.g. `telex` from older scripts) is accepted
+/// and ignored because Windows now registers a single `buttre Vietnamese`
+/// keyboard (`ADR-0006`).
 #[cfg(platform_windows)]
 fn run_keyboard_setup(args: &[String]) -> Result<()> {
     use buttre_platform::platforms::windows::tsf::keyboard_setup;
     if args.iter().any(|a| a == "--disable-layout-hotkey") {
         return keyboard_setup::disable_layout_hotkey();
     }
-    let id = args
-        .iter()
-        .skip_while(|a| *a != "--add-keyboard")
-        .nth(1)
-        .ok_or_else(|| {
-            anyhow::anyhow!("--add-keyboard needs a keyboard id (telex, vni, nom, ...)")
-        })?;
-    keyboard_setup::add_keyboard(id)
+    keyboard_setup::add_keyboard()
 }
 
 #[cfg(not(platform_windows))]
@@ -194,11 +190,12 @@ fn attach_parent_console(_args: &[String]) {}
 /// branch without parsing text.
 #[cfg(platform_windows)]
 fn run_tsf_status() -> Result<()> {
-    use buttre_platform::platforms::windows::tsf::{lang_check, registration};
+    use buttre_platform::platforms::windows::tsf::{active_profile, lang_check, registration};
 
     let registered = registration::is_tsf_registered();
     let langids = lang_check::enabled_langids();
     let enabled = !langids.is_empty();
+    let active_now = registered && enabled && active_profile::is_buttre_profile_active();
     let under = if enabled {
         langids
             .iter()
@@ -206,15 +203,20 @@ fn run_tsf_status() -> Result<()> {
             .collect::<Vec<_>>()
             .join(", ")
     } else {
-        "(none — add it in Windows keyboard settings)".to_string()
+        "(none — add 'buttre Vietnamese' in Windows keyboard settings)".to_string()
     };
 
     println!("registered (HKLM, available):   {registered}");
     println!("added by you (HKCU, languages): {under}");
+    println!("active right now (Win+Space):   {active_now}");
     println!(
         "buttre runs as:                 {}",
         if registered && enabled {
-            "TSF keyboards (no tray; Win+Space, Ctrl+Shift+1-9, Ctrl+Shift+` = off)"
+            if active_now {
+                "TSF keyboard 'buttre Vietnamese' (active; full menu on taskbar icon next to ENG)"
+            } else {
+                "TSF installed (inactive — on another keyboard; launching buttre starts Hook)"
+            }
         } else {
             "Hook (tray)"
         }
@@ -408,8 +410,9 @@ fn main() -> Result<()> {
              --detect    Print the detected typing path as one token (Linux installers)\n  \
              --register-tsf    Register the Windows TSF text service (needs Administrator)\n  \
              --unregister-tsf  Remove that registration (needs Administrator)\n  \
-             --tsf-status      Report whether buttre runs as TSF keyboards or the hook tray\n  \
-             --add-keyboard <id>       Add a buttre keyboard to your Windows list (telex, vni, nom, ...)\n  \
+             --tsf-status      Report whether buttre runs as the TSF keyboard or the Hook tray\n  \
+             --hook            Force Hook mode on Windows (switches away from TSF keyboard)\n  \
+             --add-keyboard    Add 'buttre Vietnamese' to your Windows list and prune old profiles\n  \
              --disable-layout-hotkey   Turn off Windows' Ctrl+Shift keyboard switching\n  \
              --version   Print version and exit\n  \
              --help      Print this help and exit",
@@ -476,9 +479,17 @@ fn main() -> Result<()> {
     // see `buttre-config`'s crate doc for why the two winit versions can
     // never coexist.
     if std::env::args().any(|arg| arg == "--config") {
-        // Checkbox autostart chỉ hiện nơi tray tồn tại — trên nền tảng
-        // OS-sở-hữu nó không điều khiển được gì (xem nhánh Os bên dưới).
-        return buttre_config::run(method_owner::decide() == MethodOwner::Buttre);
+        // Checkbox autostart chỉ hiện nơi tray chạy thường trú lúc đăng nhập:
+        // trên Windows đã cài & thêm bàn phím TSF thì OS tự quản lý lúc boot
+        // (bản Portable ZIP chưa cài TSF mới hiện checkbox autostart).
+        #[cfg(platform_windows)]
+        let show_autostart = {
+            use buttre_platform::platforms::windows::tsf::{lang_check, registration};
+            !(registration::is_tsf_registered() && lang_check::is_buttre_text_service_enabled())
+        };
+        #[cfg(not(platform_windows))]
+        let show_autostart = method_owner::decide() == MethodOwner::Buttre;
+        return buttre_config::run(show_autostart);
     }
 
     // Ai sở hữu lựa chọn kiểu gõ trên máy này (ADR-0003). Trên
@@ -518,7 +529,25 @@ fn main() -> Result<()> {
         return buttre_config::run(false);
     }
 
-    // The tray (Windows Hook/TSF, Wayland-native). Never on macOS: the OS
+    // Explicit `--hook` on Windows (from the TSF taskbar menu "Chuyển sang chế
+    // độ Hook", Start Menu shortcut, or CLI): switch the Windows session away
+    // from `buttre Vietnamese` cleanly OUTSIDE any host app's TSF COM callback
+    // stack so the TSF taskbar mode icon disappears before the Hook tray starts.
+    #[cfg(platform_windows)]
+    if args.iter().any(|a| a == "--hook") {
+        use buttre_platform::platforms::windows::tsf::active_profile;
+        let switched = if args.iter().any(|a| a == "--from-tsf") {
+            active_profile::switch_from_tsf_menu()
+        } else {
+            active_profile::switch_to_non_buttre_keyboard()
+        };
+        if !switched {
+            tracing::warn!("Keyboard handover failed; not starting Hook alongside TSF");
+            anyhow::bail!("Could not switch keyboard before starting Hook");
+        }
+    }
+
+    // The tray (Windows Hook, Wayland-native). Never on macOS: the OS
     // input menu owns method choice there, so the Os branch above always
     // returns and this binary is only the settings helper — which is also
     // why winit (tray-only) is not a macOS dependency.

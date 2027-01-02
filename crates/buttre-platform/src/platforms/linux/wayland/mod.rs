@@ -402,6 +402,7 @@ fn run_engine_v2(conn: Connection) -> Result<()> {
     macro_sync::spawn_watcher(macros, strict, use_preedit, enabled, raw_backspace);
     learning_sync::spawn_writer(learning_rx);
     learning_sync::spawn_watcher(&learning);
+    super::spawn_wayland_lifecycle_monitors();
 
     tracing::info!("Wayland input method registered; waiting for text-input activation");
     loop {

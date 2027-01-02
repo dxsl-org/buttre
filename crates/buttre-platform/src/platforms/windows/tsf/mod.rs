@@ -45,6 +45,7 @@ use windows::core::{ComObjectInner, IUnknown, Interface, BOOL, GUID, HRESULT};
 use windows::Win32::Foundation::{E_FAIL, S_FALSE, S_OK};
 // use windows::Win32::System::Com::*;
 
+pub mod active_profile; // Query/switch active Windows keyboard profile
 pub mod com;
 pub mod factory; // Public for COM exports
 pub mod ipc;

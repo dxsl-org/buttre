@@ -152,12 +152,15 @@ Cinnamon quản input source giống GNOME (không dùng `ibus-setup`):
 
 ### sway / Hyprland / KDE / COSMIC — Wayland-native (không cần IBus)
 
-Trên các compositor hỗ trợ `zwp_input_method_v2`, chạy buttre trực tiếp làm input method — không cần ibus-daemon:
+Trên các compositor hỗ trợ `zwp_input_method_v2` (sway, Hyprland, niri, COSMIC, labwc), mở ứng
+dụng **buttre** (`buttre.desktop`) hoặc chạy `buttre --autostart` sẽ **tự động khởi chạy kèm
+tiến trình `buttre --ime` cùng biểu tượng trạng thái (StatusNotifierItem)** trên thanh bar — không
+cần chạy tay 2 lệnh riêng hay dùng `ibus-daemon`. Khi bấm **Thoát** trên menu khay (hoặc khi bạn
+khởi động `fcitx5` / `ibus-daemon`), buttre tự dừng `buttre --ime` và nhả Wayland input-method
+seat ngay lập tức.
 
 ```bash
-# Thêm vào config compositor để tự khởi động, ví dụ sway (~/.config/sway/config):
-exec /usr/bin/buttre --ime
-# Tray (đổi kiểu gõ, bật/tắt) — sway/Hyprland không chạy XDG autostart:
+# sway (~/.config/sway/config) — sway không chạy XDG autostart:
 exec /usr/bin/buttre --autostart
 ```
 
@@ -165,22 +168,23 @@ Hyprland bản mới (đã kiểm 0.57) đọc `~/.config/hypr/hyprland.lua` (c�
 
 ```lua
 hl.on("hyprland.start", function ()
-  hl.exec_cmd("/usr/bin/buttre --ime")
   hl.exec_cmd("/usr/bin/buttre --autostart")
 end)
 ```
 
-Hyprland bản cũ (`hyprland.conf`): `exec-once = /usr/bin/buttre --ime` và
-`exec-once = /usr/bin/buttre --autostart`. Tray hiện trên waybar (module `tray`).
+Hyprland bản cũ (`hyprland.conf`): `exec-once = /usr/bin/buttre --autostart`. Tray hiện trên
+waybar (module `tray`).
 
-niri (`~/.config/niri/config.kdl`) — tray chạy theo autostart của gói nếu niri được mở qua
-`niri-session` (systemd chạy XDG autostart); nếu không thì thêm dòng thứ hai. Tray hiện trên bar có
-StatusNotifierItem (waybar module `tray`, Noctalia widget `tray`):
+niri (`~/.config/niri/config.kdl`): nếu niri được mở qua `niri-session` (systemd chạy XDG
+autostart), gói cài sẵn đã tự khởi động `buttre --autostart` (gồm cả tray và `--ime`). Nếu không
+dùng XDG autostart, chỉ cần thêm 1 dòng:
 
 ```kdl
-spawn-at-startup "/usr/bin/buttre" "--ime"
 spawn-at-startup "/usr/bin/buttre" "--autostart"
 ```
+
+(Nếu cấu hình cũ có thêm `spawn-at-startup "/usr/bin/buttre" "--ime"` thì vẫn tương thích bình
+thường.) Tray hiện trên bar có StatusNotifierItem (waybar module `tray`, Noctalia widget `tray`).
 
 Phiên niri mở từ GDM trên Ubuntu 26.04 không đặt biến IM và không chạy ibus-daemon, nên buttre tự
 nhận Wayland-native. Nếu `buttre --doctor` báo `env IM=Some(Ibus)` thì chạy `im-config -n none` như
@@ -191,8 +195,9 @@ tray không bắt phím toàn cục được; phím tắt Ctrl+Shift+… vẫn c
 lý do. Lúc đăng nhập tray chờ tối đa 30 giây nếu phiên được cấu hình IBus/fcitx5 mà daemon chưa lên.
 
 `--ime` tự dò: dùng Wayland-native nếu compositor hỗ trợ, tự fallback sang IBus nếu không (hoặc nếu một IME khác đã giữ seat).
-Nếu phiên đang dùng IBus hoặc fcitx5 (vd. Hyprland có `exec-once = fcitx5 -d`), `--ime` tự thoát
-để không giành input method với fcitx5 — gõ qua addon fcitx5-buttre, đổi kiểu gõ ở menu fcitx5.
+Nếu phiên đang dùng IBus hoặc fcitx5 (vd. Hyprland có `exec-once = fcitx5 -d`), cả tray lẫn `--ime`
+tự thoát để không giành input method với fcitx5 — gõ qua addon fcitx5-buttre, đổi kiểu gõ ở menu
+fcitx5.
 
 **KDE Plasma:** KWin tự chạy `buttre --ime` theo `~/.config/kwinrc` (System Settings → Keyboard →
 Virtual Keyboard → "buttre (Wayland IME)"). "Thoát" trên tray tắt gõ tiếng Việt (`Settings::enabled`
@@ -208,16 +213,14 @@ không gõ dấu. Mở lại tray rồi bấm "Bật bộ gõ" (hoặc Ctrl+Shif
 
 **COSMIC (Pop!_OS 24.04):** dùng Wayland-native. Pop!_OS đặt sẵn `GTK_IM_MODULE=ibus` nhưng
 ibus-daemon không tự chạy trong phiên COSMIC, và app riêng của COSMIC (cosmic-edit…) không nhận
-IBus. Bỏ cấu hình IBus của im-config và cho phiên tự chạy `buttre --ime`, rồi đăng nhập lại:
+IBus. Bỏ cấu hình IBus của im-config rồi đăng nhập lại — autostart của gói (`buttre --autostart`)
+tự chạy cả tray lẫn `buttre --ime`:
 
 ```bash
 im-config -n none
-mkdir -p ~/.config/autostart
-printf '[Desktop Entry]\nType=Application\nName=buttre IME\nTryExec=/usr/bin/buttre\nExec=/usr/bin/buttre --ime\nNoDisplay=true\n' \
-  > ~/.config/autostart/buttre-ime.desktop
 ```
 
-Tray do autostart của gói chạy. Phím tắt Ctrl+Shift+… hoạt động khi đang gõ trong một ô nhập.
+Phím tắt Ctrl+Shift+… hoạt động khi đang gõ trong một ô nhập.
 
 App riêng của COSMIC (cosmic-edit, cosmic-term) không vẽ chữ đang gõ dở (gạch chân) — chữ chỉ
 hiện khi bấm Space. Bật **"Gõ thẳng không gạch chân"** trong cửa sổ Cấu hình: buttre gõ thẳng vào
