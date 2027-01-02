@@ -261,9 +261,7 @@ impl EngineBridge {
     }
 
     /// Fallible counterpart of [`Self::new_with_macros`] for FFI callers
-    /// (macOS host ctor plumbing) — not yet wired into any caller, kept here
-    /// so the store-holding path compiles and is ready for that host to
-    /// adopt without another `EngineBridge` change.
+    /// (`platforms/macos/ffi.rs` and `buttre-ffi`).
     pub fn try_new_with_macros(method: &str, macros: Arc<Mutex<MacroStore>>) -> Option<Self> {
         let mut keyboard = build_keyboard(method, true)?;
         keyboard.set_macros(macros.clone());
@@ -538,6 +536,18 @@ impl EngineBridge {
         }
         self.sync_strict_spelling();
         let dismissed = self.dismiss_suggestions_op();
+        if !self.composes() && ch == '\n' {
+            let action = self.keyboard.finish_multiword_line();
+            let mut outcome = self.map_direct_actions(ch, vec![action]);
+            // Return itself was not appended to the replacement text: the host
+            // must forward the original Return key after applying any in-place
+            // word repair or macro expansion.
+            outcome.handled = false;
+            if let Some(op) = dismissed {
+                outcome.ops.insert(0, op);
+            }
+            return outcome;
+        }
         let actions = match self.keyboard.process(ch) {
             Ok(actions) => actions,
             Err(e) => {

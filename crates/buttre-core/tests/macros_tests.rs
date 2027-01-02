@@ -155,3 +155,19 @@ fn macro_expansion_survives_window_scroll_out() {
         kb.buffer()
     );
 }
+
+#[test]
+fn finish_multiword_line_expands_open_trigger_without_newline_and_resets() {
+    let mut kb = keyboard_with_macros();
+    type_str(&mut kb, "vn");
+    let action = kb.finish_multiword_line();
+    assert_eq!(
+        action,
+        buttre_core::Action::Replace {
+            backspace_count: 2,
+            text: "Việt Nam".to_string(),
+        },
+        "Enter in multiword mode must replace only the open trigger (no literal newline)"
+    );
+    assert_eq!(kb.buffer(), "", "window must reset after line termination");
+}

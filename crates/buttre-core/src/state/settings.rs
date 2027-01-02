@@ -47,7 +47,15 @@ pub struct Settings {
     /// Enable auto-correction features
     pub auto_correct: bool,
 
-    /// Enable shorthand/macro expansion
+    /// Enable shorthand/macro expansion. Defaults to `true` (`serde(default)`
+    /// and `Settings::default()`): when `macros.toml` is absent or empty,
+    /// `MacroStore::load_gated(true)` returns an empty store whose lookup is
+    /// an O(1) no-op (proven byte-identical to shorthand being off in
+    /// `macros_stability_guard.rs`), so fresh installs (including OS-owned
+    /// Linux/Windows TSF/macOS surfaces without an initial `settings.toml`)
+    /// work as soon as the user defines a macro. An explicit `shorthand = false`
+    /// in `settings.toml` still disables all macro expansion globally.
+    #[serde(default = "default_shorthand")]
     pub shorthand: bool,
 
     /// Launch buttre on system startup. Default `true`: a fresh install (no
@@ -137,6 +145,11 @@ fn default_enabled() -> bool {
     true
 }
 
+/// `serde(default)` value for `Settings::shorthand`.
+fn default_shorthand() -> bool {
+    true
+}
+
 /// `serde(default)` value for `Settings::use_preedit` — preedit ON, matching
 /// the behavior every prior release shipped so an old `settings.toml` (and a
 /// fresh install) keeps the known-good underline model until the user opts out.
@@ -154,7 +167,7 @@ impl Default for Settings {
             input_method: "telex".to_string(),
             enabled: false,
             auto_correct: false,
-            shorthand: false,
+            shorthand: default_shorthand(),
             startup: true,
             backspace_mode: default_backspace_mode(),
             learning_enabled: default_learning_enabled(),
@@ -537,6 +550,32 @@ mod tests {
             "an explicit false must survive the round trip"
         );
         assert_eq!(restored.input_method, "nom");
+    }
+
+    #[test]
+    fn shorthand_defaults_true_when_absent_from_toml_and_round_trips_false() {
+        assert!(Settings::default().shorthand);
+
+        let toml_str = r#"
+            input_method = "telex"
+            auto_correct = false
+            startup = false
+        "#;
+        let settings: Settings =
+            toml::from_str(toml_str).expect("must deserialize without shorthand present");
+        assert!(settings.shorthand);
+
+        let disabled = Settings {
+            shorthand: false,
+            ..Settings::default()
+        };
+        let restored: Settings =
+            toml::from_str(&toml::to_string_pretty(&disabled).expect("serialize"))
+                .expect("deserialize");
+        assert!(
+            !restored.shorthand,
+            "an explicit shorthand = false must survive the round trip"
+        );
     }
 
     #[test]

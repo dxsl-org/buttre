@@ -18,7 +18,7 @@ component ConfigWindow {
     pub property <bool> raw_backspace;
     pub property <bool> strict_spelling;
     pub property <bool> learning_enabled: true;
-    pub property <bool> shorthand_enabled;
+    pub property <bool> shorthand_enabled: true;
     // ON = gõ thẳng = `Settings.use_preedit == false` (đảo ở rìa UI).
     pub property <bool> use_preedit_off;
     // Windows (Hook lẫn TSF) bỏ qua `use_preedit`: ẩn checkbox ở đó.
@@ -152,6 +152,17 @@ component ConfigWindow {
                 FlexColumn {
                     padding: 8px;
                     gap: 6px;
+                    FlexRow {
+                        gap: 8px;
+                        align_items: center;
+                        Checkbox {
+                            label: "Bật chức năng gõ tắt";
+                            checked @= shorthand_enabled;
+                            grow: 1;
+                            toggled(on) => { save_settings(); }
+                        }
+                        Button { text: "Mở tệp gốc"; clicked => { open_macros_file(); } }
+                    }
                     ScrollArea {
                         grow: 1;
                         Column {
@@ -162,8 +173,8 @@ component ConfigWindow {
                                 FlexRow {
                                     gap: 8px;
                                     align_items: center;
-                                    Text { text: row.trigger; grow: 1; opacity: row.enabled ? 1.0 : 0.45; }
-                                    Text { text: row.expand; grow: 2; overflow: elide; opacity: row.enabled ? 1.0 : 0.45; }
+                                    Text { text: row.trigger; grow: 1; opacity: (shorthand_enabled && row.enabled) ? 1.0 : 0.45; }
+                                    Text { text: row.expand; grow: 2; overflow: elide; opacity: (shorthand_enabled && row.enabled) ? 1.0 : 0.45; }
                                     if !row.enabled { Text { text: "tắt"; color: #808080; } }
                                     // "Sửa" thay "✎": font Inter đi kèm không có glyph ✎.
                                     Button {

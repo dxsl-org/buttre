@@ -1149,6 +1149,10 @@ impl Keyboard {
     /// word reverts it to literal raw with zero special-casing in
     /// `toggle_last_word` — the toggle entry it writes simply wins here.
     fn compose_window(&mut self, raw: &[char]) -> String {
+        self.compose_window_inner(raw, false)
+    }
+
+    fn compose_window_inner(&mut self, raw: &[char], close_trailing: bool) -> String {
         let runs = self.word_runs(raw);
         let mut out = String::new();
         let mut cursor = 0;
@@ -1166,7 +1170,7 @@ impl Keyboard {
                 Some(false) => self.executor.compose_word_forced_composed(word, true),
                 None => match self.macro_map.get(&end) {
                     Some(expansion) => expansion.clone(),
-                    None => self.compose_one_word(word, end < raw.len()),
+                    None => self.compose_one_word(word, close_trailing || end < raw.len()),
                 },
             };
             out.push_str(&rendered);
@@ -1201,12 +1205,16 @@ impl Keyboard {
     /// one" model exactly; it is not a bug, just worth knowing if a macro
     /// ever seems to fire "without a space".
     fn expand_macros(&mut self, raw: &[char]) {
+        self.expand_macros_inner(raw, false);
+    }
+
+    fn expand_macros_inner(&mut self, raw: &[char], close_trailing: bool) {
         let Some(handle) = self.macros.clone() else {
             return;
         };
         let mut hits = Vec::new();
         for (start, end) in self.word_runs(raw) {
-            if end >= raw.len() {
+            if !close_trailing && end >= raw.len() {
                 continue; // still open — the user may still be typing it
             }
             if self.toggle_map.contains_key(&end) || self.macro_map.contains_key(&end) {
@@ -1221,6 +1229,31 @@ impl Keyboard {
         for (end, expansion) in hits {
             self.macro_map.insert(end, expansion);
         }
+    }
+
+    /// Close the live multiword window at an out-of-band line terminator
+    /// (`Enter` in commit-as-you-go / no-preedit mode), returning the in-place
+    /// screen diff (`Action::Replace` / `Action::DoNothing`) without appending
+    /// the terminator itself, collecting personal learning for the window's
+    /// word runs, and resetting the rolling window so later deletions never
+    /// cross the line/submission boundary.
+    pub fn finish_multiword_line(&mut self) -> Action {
+        if !self.multiword || self.raw.is_empty() {
+            self.reset();
+            return Action::DoNothing;
+        }
+        let old = self.buffer.clone();
+        let raw = self.raw.clone();
+        self.expand_macros_inner(&raw, true);
+        let window = self.compose_window_inner(&raw, true);
+        let new = format!("{}{}", self.committed, window);
+        let action = diff_to_action(&old, &new);
+        for (start, end) in self.word_runs(&raw) {
+            let word_raw: Vec<char> = raw[start..end].to_vec();
+            self.collect_and_refresh_learning(&word_raw);
+        }
+        self.reset();
+        action
     }
 
     /// Composition-mode counterpart of the multiword `macro_map` consult:

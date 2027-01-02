@@ -73,8 +73,9 @@ fn the_macro_form_clears_only_when_the_save_succeeds() {
     window.tab.set(2);
     let mut h = Harness::new(window.clone(), SIZE);
 
-    // No rows: titles, trigger field, expansion field, "Bật", "Thêm".
-    tab(&mut h, 2);
+    // No rows: titles, "Bật chức năng gõ tắt", "Mở tệp gốc", trigger field,
+    // expansion field, "Bật", "Thêm".
+    tab(&mut h, 4);
     h.type_text("vn");
     tab(&mut h, 1);
     h.type_text("Việt Nam");
@@ -115,8 +116,8 @@ fn editing_a_row_fills_the_form_with_it() {
     }]));
     window.tab.set(2);
     let mut h = Harness::new(window.clone(), SIZE);
-    // Titles, then the row's "Sửa".
-    tab(&mut h, 2);
+    // Titles, "Bật chức năng gõ tắt", "Mở tệp gốc", then the row's "Sửa".
+    tab(&mut h, 4);
     h.press(KeyCode::Enter);
     // "Sửa", "×", trigger, expansion, "Bật", "Lưu".
     tab(&mut h, 5);
@@ -130,6 +131,54 @@ fn editing_a_row_fills_the_form_with_it() {
             false
         )]
     );
+}
+
+#[test]
+fn macro_tab_header_toggles_shorthand_and_opens_macros_file() {
+    let window = ConfigWindow::new();
+    let (saves, on_save) = counter();
+    let (opens, on_open) = counter();
+    window.on_save_settings(on_save);
+    window.on_open_macros_file(on_open);
+    window.tab.set(2);
+    let mut h = Harness::new(window.clone(), SIZE);
+
+    assert!(window.shorthand_enabled.value());
+    // Titles, then "Bật chức năng gõ tắt".
+    tab(&mut h, 2);
+    h.press(KeyCode::Enter);
+    assert!(
+        !window.shorthand_enabled.value(),
+        "Enter toggled the master shorthand checkbox on the Gõ tắt tab"
+    );
+    assert_eq!(*saves.borrow(), 1);
+
+    // Next focusable control: "Mở tệp gốc".
+    tab(&mut h, 1);
+    h.press(KeyCode::Enter);
+    assert_eq!(*opens.borrow(), 1);
+}
+
+#[test]
+fn saving_enabled_macro_auto_enables_shorthand_only_when_needed() {
+    let shorthand = Signal::new(false);
+    assert!(
+        !super::auto_enable_shorthand_on_macro_save(&shorthand, false),
+        "saving a disabled macro must not flip global shorthand on"
+    );
+    assert!(!shorthand.value());
+
+    assert!(
+        super::auto_enable_shorthand_on_macro_save(&shorthand, true),
+        "saving an enabled macro while global shorthand is off must flip it on"
+    );
+    assert!(shorthand.value());
+
+    assert!(
+        !super::auto_enable_shorthand_on_macro_save(&shorthand, true),
+        "already-enabled global shorthand needs no extra save"
+    );
+    assert!(shorthand.value());
 }
 
 #[test]

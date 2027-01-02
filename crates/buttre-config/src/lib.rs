@@ -175,6 +175,22 @@ fn instance_lock_name() -> anyhow::Result<String> {
     }
 }
 
+/// If an enabled macro was just saved while the global shorthand switch was
+/// off, flip `shorthand_enabled` on and return `true` so the caller persists
+/// `settings.toml` — preventing the "added a macro in the Gõ tắt tab, still
+/// silent because Tab 1's switch was off" trap.
+fn auto_enable_shorthand_on_macro_save(
+    shorthand_enabled: &Signal<bool>,
+    macro_enabled: bool,
+) -> bool {
+    if macro_enabled && !shorthand_enabled.value() {
+        shorthand_enabled.set(true);
+        true
+    } else {
+        false
+    }
+}
+
 /// Builds the window and connects every callback to the stores. Separate
 /// from [`run`] so tests can drive the same window headless
 /// (`lipos::testing::Harness`). `close` is what "Đóng" calls.
@@ -196,38 +212,53 @@ fn build_window(show_autostart: bool, close: impl Fn() + 'static) -> ConfigWindo
     window.on_open_url(|url| open_url(&url));
     window.on_close_window(close);
 
-    let save_fields = fields.clone();
-    window.on_save_settings(move || {
-        // Fields this window does NOT own — kiểu gõ, on/off (tray/menu OS,
-        // ADR-0003), the transport kill switch, auto_correct — must carry the
-        // CURRENT store value, not the open-time snapshot: the tray or the
-        // IBus panel may have changed them while this window was open, and
-        // re-saving a stale copy would silently revert that change.
-        //
-        // Strict read, not `load()`: a settings.toml that exists but does
-        // not parse must REFUSE the save — merging widgets over the
-        // defaults `load()` degrades to would rewrite the user's whole
-        // file over one typo.
-        let base = match Settings::read_strict() {
-            Ok(Some(s)) => s,
-            Ok(None) => Settings::default(),
-            Err(e) => {
-                eprintln!("không lưu cấu hình: {e:?}");
-                return;
+    let last = Rc::new(RefCell::new(settings));
+    let persist_settings: Rc<dyn Fn()> = {
+        let save_fields = fields.clone();
+        let last_for_save = Rc::clone(&last);
+        Rc::new(move || {
+            // Fields this window does NOT own — kiểu gõ, on/off (tray/menu OS,
+            // ADR-0003), the transport kill switch, auto_correct — must carry the
+            // CURRENT store value, not the open-time snapshot: the tray or the
+            // IBus panel may have changed them while this window was open, and
+            // re-saving a stale copy would silently revert that change.
+            //
+            // Strict read, not `load()`: a settings.toml that exists but does
+            // not parse must REFUSE the save — merging widgets over the
+            // defaults `load()` degrades to would rewrite the user's whole
+            // file over one typo.
+            let (base, prev_startup) = match Settings::read_strict() {
+                Ok(Some(s)) => {
+                    let prev = Some(s.startup);
+                    (s, prev)
+                }
+                Ok(None) => (Settings::default(), None),
+                Err(e) => {
+                    eprintln!("không lưu cấu hình: {e:?}");
+                    return;
+                }
+            };
+            let new_settings = save_fields.merge_into(base);
+            // Autostart registration is a per-OS side effect, not just a
+            // settings field — apply it only when `startup` actually changed
+            // (or on first materialization) so toggling shorthand/macros does
+            // not unnecessarily touch OS autostart entries.
+            if prev_startup != Some(new_settings.startup) {
+                if let Err(e) = buttre_autostart::set_enabled(new_settings.startup) {
+                    eprintln!("autostart set_enabled failed: {e:?}");
+                }
             }
-        };
-        let new_settings = save_fields.merge_into(base);
-        // Autostart registration is a per-OS side effect, not just a
-        // settings field — apply it the same way the tray's own toggle
-        // does (`buttre-autostart`, shared by both), so the window and the
-        // tray never disagree about whether the OS actually has the entry
-        // registered.
-        if let Err(e) = buttre_autostart::set_enabled(new_settings.startup) {
-            eprintln!("autostart set_enabled failed: {e:?}");
-        }
-        if let Err(e) = new_settings.save() {
-            eprintln!("failed to save settings.toml: {e:?}");
-        }
+            match new_settings.save() {
+                Ok(()) => {
+                    *last_for_save.borrow_mut() = new_settings;
+                }
+                Err(e) => eprintln!("failed to save settings.toml: {e:?}"),
+            }
+        })
+    };
+    window.on_save_settings({
+        let persist = Rc::clone(&persist_settings);
+        move || persist()
     });
 
     // Live-refresh: while this window is open, follow external settings.toml
@@ -236,12 +267,12 @@ fn build_window(show_autostart: bool, close: impl Fn() + 'static) -> ConfigWindo
     // `.lipos` Timer raises `poll` every second on the UI thread. The PartialEq
     // guard leaves an unsaved in-progress edit untouched: until it auto-saves,
     // disk still equals the last applied snapshot.
-    let last = Rc::new(RefCell::new(settings));
+    let last_for_poll = Rc::clone(&last);
     window.on_poll(move || {
         let disk = Settings::load();
-        if disk != *last.borrow() {
+        if disk != *last_for_poll.borrow() {
             fields.apply(&disk);
-            *last.borrow_mut() = disk;
+            *last_for_poll.borrow_mut() = disk;
         }
     });
 
@@ -269,11 +300,13 @@ fn build_window(show_autostart: bool, close: impl Fn() + 'static) -> ConfigWindo
 
     // ── Gõ tắt ────────────────────────────────────────────────────────────
     refresh_macro_rows(&window.macro_rows);
-    let (rows, message, is_error) = (
+    let (rows, message, is_error, shorthand_for_macro) = (
         window.macro_rows.clone(),
         window.macro_form_message.clone(),
         window.macro_form_is_error.clone(),
+        window.shorthand_enabled.clone(),
     );
+    let persist_for_macro = Rc::clone(&persist_settings);
     window.on_save_macro(move |old_trigger, new_trigger, expand, enabled| {
         let result = if old_trigger.is_empty() {
             macro_adapter::add(&new_trigger, &expand, enabled)
@@ -285,6 +318,9 @@ fn build_window(show_autostart: bool, close: impl Fn() + 'static) -> ConfigWindo
                 is_error.set(false);
                 message.set(warning.map(|w| w.0).unwrap_or_default());
                 refresh_macro_rows(&rows);
+                if auto_enable_shorthand_on_macro_save(&shorthand_for_macro, enabled) {
+                    persist_for_macro();
+                }
                 true
             }
             Err(e) => {

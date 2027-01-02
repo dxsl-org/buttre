@@ -110,7 +110,7 @@ fn test_default_settings() {
     assert_eq!(settings.input_method, "telex");
     assert!(!settings.enabled);
     assert!(!settings.auto_correct);
-    assert!(!settings.shorthand);
+    assert!(settings.shorthand);
     // Autostart defaults ON for a fresh install — an input method is expected
     // to come back after every login. Existing users keep their saved choice.
     assert!(settings.startup);

@@ -272,6 +272,80 @@ fn direct_mode_separator_passes_through() {
 }
 
 #[test]
+fn direct_mode_shorthand_expands_on_space_and_punctuation() {
+    let mut bridge = EngineBridge::new_with_macros("telex", vn_store());
+    bridge.set_use_composition(false);
+
+    assert!(!bridge.process_char('v').handled);
+    assert!(!bridge.process_char('n').handled);
+    let space = bridge.process_char(' ');
+    assert!(space.handled);
+    assert_eq!(
+        space.ops,
+        vec![
+            ImeOp::DeleteSurrounding(2),
+            ImeOp::Commit("Việt Nam ".to_string()),
+        ]
+    );
+
+    assert!(!bridge.process_char('v').handled);
+    assert!(!bridge.process_char('n').handled);
+    let dot = bridge.process_char('.');
+    assert!(dot.handled);
+    assert_eq!(
+        dot.ops,
+        vec![
+            ImeOp::DeleteSurrounding(2),
+            ImeOp::Commit("Việt Nam.".to_string()),
+        ]
+    );
+}
+
+#[test]
+fn direct_mode_enter_expands_shorthand_passes_return_and_resets_window() {
+    let mut bridge = EngineBridge::new_with_macros("telex", vn_store());
+    bridge.set_use_composition(false);
+
+    assert!(!bridge.process_char('v').handled);
+    assert!(!bridge.process_char('n').handled);
+    let enter = bridge.process_char('\n');
+    assert!(
+        !enter.handled,
+        "Return must reach the client instead of being swallowed"
+    );
+    assert_eq!(
+        enter.ops,
+        vec![
+            ImeOp::DeleteSurrounding(2),
+            ImeOp::Commit("Việt Nam".to_string()),
+        ],
+        "Enter must replace only the trigger without injecting a literal newline"
+    );
+    assert_eq!(
+        bridge.display(),
+        "",
+        "line terminator must reset the window"
+    );
+
+    let bs = bridge.backspace();
+    assert!(!bs.handled && bs.ops.is_empty());
+}
+
+#[test]
+fn direct_mode_enter_on_plain_word_resets_window_without_ops() {
+    let mut bridge = EngineBridge::new_with_macros("telex", vn_store());
+    bridge.set_use_composition(false);
+
+    for ch in "xin".chars() {
+        bridge.process_char(ch);
+    }
+    let enter = bridge.process_char('\n');
+    assert!(!enter.handled);
+    assert!(enter.ops.is_empty());
+    assert_eq!(bridge.display(), "");
+}
+
+#[test]
 fn mid_word_flip_to_direct_commits_pending_word() {
     // Flipping the model mid-composition must COMMIT the pending word (not drop
     // it) before switching, so no text is lost.

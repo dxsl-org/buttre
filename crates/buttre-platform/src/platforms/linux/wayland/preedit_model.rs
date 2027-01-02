@@ -115,7 +115,9 @@ impl ImeState {
         if self.applied_composition {
             return;
         }
-        if ch == '\x08' {
+        if ch == '\n' {
+            self.committed_word.clear();
+        } else if ch == '\x08' {
             self.committed_word.pop();
         } else {
             self.committed_word.push(ch);

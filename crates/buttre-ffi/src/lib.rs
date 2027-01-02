@@ -26,17 +26,19 @@
 #![allow(clippy::module_name_repetitions, clippy::must_use_candidate)]
 #![allow(unsafe_code)] // reason: this crate IS the C ABI boundary
 
+use buttre_core::state::macros::MacroStore;
 use buttre_platform::shared::engine_bridge::{
     is_break_keysym, is_modifier_keysym, is_shortcut_modifier_keysym, keysym_to_char, EngineBridge,
     ImeOp, KeyOutcome,
 };
+use buttre_platform::shared::learning_sync::LearningWiring;
 use buttre_platform::shared::us_keys::evdev_us_key;
 use std::collections::HashMap;
 use std::ffi::{CStr, CString};
 use std::os::raw::c_char;
 use std::sync::{
-    atomic::{AtomicU64, Ordering},
-    Mutex, PoisonError,
+    atomic::{AtomicBool, AtomicU64, Ordering},
+    Arc, Mutex, OnceLock, PoisonError,
 };
 
 // ============================================================================
@@ -71,12 +73,84 @@ impl BtKeyResult {
 }
 
 // ============================================================================
+// Process-wide host sync (macros, settings flags, personal learning)
+// ============================================================================
+
+/// Shared shorthand store, settings mirrors, and personal-learning wiring for
+/// out-of-tree FFI hosts (`fcitx5-buttre`), mirroring `platforms/macos/ffi.rs`
+/// and `platforms/linux/ibus_bus.rs`. Lazily initialized on the first
+/// [`bt_engine_new`] call so dylib load stays cheap and panic-free.
+struct HostSync {
+    macros: Arc<Mutex<MacroStore>>,
+    strict: Arc<AtomicBool>,
+    raw_backspace: Arc<AtomicBool>,
+    learning: LearningWiring,
+}
+
+static HOST_SYNC: OnceLock<HostSync> = OnceLock::new();
+
+fn host_sync() -> &'static HostSync {
+    HOST_SYNC.get_or_init(|| {
+        #[cfg(not(test))]
+        {
+            use buttre_platform::shared::{learning_sync, macro_sync};
+
+            let macros = macro_sync::load_initial();
+            let strict = macro_sync::load_initial_strict();
+            let raw_backspace = macro_sync::load_initial_raw_backspace();
+            let use_preedit = macro_sync::load_initial_use_preedit();
+            // fcitx5 owns active input-method selection (same as IBus): on/off
+            // is choosing another IM in the OS panel, so the watcher's enabled
+            // mirror is not consumed here.
+            macro_sync::spawn_watcher(
+                macros.clone(),
+                strict.clone(),
+                use_preedit,
+                Arc::new(AtomicBool::new(true)),
+                raw_backspace.clone(),
+            );
+
+            let (learning, learning_rx) = learning_sync::load_initial();
+            learning_sync::spawn_writer(learning_rx);
+            learning_sync::spawn_watcher(&learning);
+
+            HostSync {
+                macros,
+                strict,
+                raw_backspace,
+                learning,
+            }
+        }
+        #[cfg(test)]
+        {
+            use buttre_core::state::learning::{LearningFile, LearningStore};
+            use std::sync::mpsc;
+
+            let (save_tx, _discarded_rx) = mpsc::channel::<LearningFile>();
+            HostSync {
+                macros: Arc::new(Mutex::new(MacroStore::default())),
+                strict: Arc::new(AtomicBool::new(false)),
+                raw_backspace: Arc::new(AtomicBool::new(false)),
+                learning: LearningWiring {
+                    store: Arc::new(Mutex::new(LearningStore::default())),
+                    save_tx,
+                    enabled: Arc::new(AtomicBool::new(false)),
+                },
+            }
+        }
+    })
+}
+
+// ============================================================================
 // Global handle table
 // ============================================================================
 
 struct EngineState {
     bridge: EngineBridge,
     enabled: bool,
+    /// Shared personal-learning handles; synced lazily per keystroke so a
+    /// runtime toggle in `settings.toml` applies without restarting fcitx5.
+    learning: LearningWiring,
     /// Backing storage for the pointers handed across the FFI — replaced
     /// on every call, hence the "valid until next call" contract.
     commit_c: Option<CString>,
@@ -87,6 +161,20 @@ struct EngineState {
     /// Global cursor into `candidates` — the bridge owns candidate
     /// navigation (hosts render the highlight, never move it themselves).
     cursor: u32,
+}
+
+impl EngineState {
+    fn sync_learning(&mut self) {
+        let want = self.learning.enabled.load(Ordering::Relaxed);
+        if self.bridge.has_learning() != want {
+            if want {
+                self.bridge
+                    .set_learning(self.learning.store.clone(), self.learning.save_tx.clone());
+            } else {
+                self.bridge.clear_learning();
+            }
+        }
+    }
 }
 
 static ENGINES: Mutex<Option<HashMap<u64, EngineState>>> = Mutex::new(None);
@@ -203,6 +291,35 @@ fn method_is_known(id: &str) -> bool {
 // Public FFI surface
 // ============================================================================
 
+fn insert_engine_with_sync(method: &str, sync: &HostSync) -> u64 {
+    if !method_is_known(method) {
+        return 0;
+    }
+    let Some(mut bridge) = EngineBridge::try_new_with_macros(method, sync.macros.clone()) else {
+        return 0;
+    };
+    bridge.set_strict_flag(sync.strict.clone());
+    bridge.set_raw_backspace_flag(sync.raw_backspace.clone());
+    if sync.learning.enabled.load(Ordering::Relaxed) {
+        bridge.set_learning(sync.learning.store.clone(), sync.learning.save_tx.clone());
+    }
+    let id = NEXT_ID.fetch_add(1, Ordering::SeqCst);
+    let mut engines = ENGINES.lock().unwrap_or_else(PoisonError::into_inner);
+    engines.get_or_insert_with(HashMap::new).insert(
+        id,
+        EngineState {
+            bridge,
+            enabled: true,
+            learning: sync.learning.clone(),
+            commit_c: None,
+            preedit_c: CString::default(),
+            candidates: Vec::new(),
+            cursor: 0,
+        },
+    );
+    id
+}
+
 /// Create an engine for `method` ("telex"/"vni"/"nom"/custom keyboard id;
 /// null → telex). Returns a non-zero handle, or 0 on failure (unknown
 /// method, invalid UTF-8).
@@ -216,26 +333,7 @@ pub unsafe extern "C" fn bt_engine_new(method: *const c_char) -> u64 {
     let Some(method) = (unsafe { method_from_ptr(method) }) else {
         return 0;
     };
-    if !method_is_known(method) {
-        return 0;
-    }
-    let Some(bridge) = EngineBridge::try_new(method) else {
-        return 0;
-    };
-    let id = NEXT_ID.fetch_add(1, Ordering::SeqCst);
-    let mut engines = ENGINES.lock().unwrap_or_else(PoisonError::into_inner);
-    engines.get_or_insert_with(HashMap::new).insert(
-        id,
-        EngineState {
-            bridge,
-            enabled: true,
-            commit_c: None,
-            preedit_c: CString::default(),
-            candidates: Vec::new(),
-            cursor: 0,
-        },
-    );
-    id
+    insert_engine_with_sync(method, host_sync())
 }
 
 /// Free an engine instance. Passing 0 or an unknown id is a safe no-op.
@@ -263,6 +361,7 @@ pub extern "C" fn bt_engine_process_keysym(engine_id: u64, keysym: u32) -> BtKey
         if !state.enabled {
             return BtKeyResult::pass();
         }
+        state.sync_learning();
         if is_shortcut_modifier_keysym(keysym) {
             let outcome = state.bridge.flush_pending();
             return marshal(state, outcome, true);
@@ -305,6 +404,7 @@ pub extern "C" fn bt_engine_process_altgr(
         if !state.enabled {
             return BtKeyResult::pass();
         }
+        state.sync_learning();
         let outcome = evdev_us_key(evdev_code).and_then(|key| state.bridge.altgr_key(key, shift));
         match outcome {
             Some(outcome) => marshal(state, outcome, false),
@@ -675,6 +775,95 @@ mod tests {
         let result = bt_engine_process_keysym(id, 'a' as u32);
         assert!(!result.handled);
         assert!(result.commit.is_null());
+        bt_engine_free(id);
+    }
+
+    fn test_sync_with_vn() -> HostSync {
+        use buttre_core::state::learning::{LearningFile, LearningStore};
+        use buttre_core::state::macros::{MacroEntry, MacroFile};
+        use std::sync::mpsc;
+
+        let mut macros = HashMap::new();
+        macros.insert(
+            "vn".to_string(),
+            MacroEntry {
+                expand: "Việt Nam".to_string(),
+                enabled: true,
+            },
+        );
+        let (save_tx, _discarded_rx) = mpsc::channel::<LearningFile>();
+        HostSync {
+            macros: Arc::new(Mutex::new(MacroStore::from_file(MacroFile { macros }))),
+            strict: Arc::new(AtomicBool::new(false)),
+            raw_backspace: Arc::new(AtomicBool::new(false)),
+            learning: LearningWiring {
+                store: Arc::new(Mutex::new(LearningStore::default())),
+                save_tx,
+                enabled: Arc::new(AtomicBool::new(false)),
+            },
+        }
+    }
+
+    #[test]
+    fn shorthand_expands_on_space_punctuation_enter_tab_and_flush() {
+        let sync = test_sync_with_vn();
+        let id = insert_engine_with_sync("telex", &sync);
+        assert_ne!(id, 0);
+
+        type_str(id, "vn");
+        let space = bt_engine_process_keysym(id, ' ' as u32);
+        assert!(!space.handled, "space separator must pass through");
+        assert_eq!(cstr(space.commit), "Việt Nam");
+
+        type_str(id, "vn");
+        let dot = bt_engine_process_keysym(id, '.' as u32);
+        assert!(!dot.handled, "punctuation separator must pass through");
+        assert_eq!(cstr(dot.commit), "Việt Nam");
+
+        type_str(id, "vn");
+        let enter = bt_engine_process_keysym(id, 0xFF0D);
+        assert!(!enter.handled, "Return must pass through");
+        assert_eq!(cstr(enter.commit), "Việt Nam");
+
+        type_str(id, "vn");
+        let tab = bt_engine_process_keysym(id, 0xFF09);
+        assert!(!tab.handled, "Tab break key must pass through");
+        assert_eq!(cstr(tab.commit), "Việt Nam");
+
+        type_str(id, "vn");
+        let flush = bt_engine_flush(id);
+        assert_eq!(cstr(flush.commit), "Việt Nam");
+
+        bt_engine_free(id);
+    }
+
+    #[test]
+    fn shorthand_survives_method_switch_and_live_store_swap() {
+        let sync = test_sync_with_vn();
+        let id = insert_engine_with_sync("telex", &sync);
+        assert_ne!(id, 0);
+
+        let vni = CString::new("vni").unwrap();
+        // SAFETY: pointer from a live CString local, NUL-terminated.
+        assert!(unsafe { bt_engine_set_method(id, vni.as_ptr()) });
+        type_str(id, "vn");
+        let space = bt_engine_process_keysym(id, ' ' as u32);
+        assert_eq!(
+            cstr(space.commit),
+            "Việt Nam",
+            "shorthand store must survive bt_engine_set_method"
+        );
+
+        // Live reload disabling shorthand swaps an empty store into the same Arc.
+        *sync.macros.lock().unwrap() = MacroStore::default();
+        type_str(id, "vn");
+        let after = bt_engine_process_keysym(id, ' ' as u32);
+        assert_eq!(
+            cstr(after.commit),
+            "vn",
+            "content-swapped empty store must disable expansion live"
+        );
+
         bt_engine_free(id);
     }
 }

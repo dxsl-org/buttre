@@ -27,9 +27,10 @@ use std::sync::{Arc, Mutex};
 
 /// Build the initial store for engine-process startup, gated on
 /// `Settings::shorthand`. `Settings::load` never fails (it degrades to
-/// `Settings::default()`, i.e. `shorthand = false`), so this can't crash the
-/// daemon-spawned process even when its environment can't resolve the
-/// config directory — it just starts with shorthand off.
+/// `Settings::default()`, i.e. `shorthand = true`, and if `macros.toml` is
+/// absent or unreadable, `MacroStore::load_gated` degrades to an empty store),
+/// so this can't crash the daemon-spawned process even when its environment
+/// can't resolve the data directory.
 pub fn load_initial() -> Arc<Mutex<MacroStore>> {
     let shorthand = Settings::load().shorthand;
     tracing::info!("macro_sync: initial shorthand = {shorthand}");

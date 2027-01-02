@@ -437,7 +437,9 @@ impl ImeV1State {
             // the shadow so a later engine Replace deletes the right bytes
             // (no-preedit mode only; the shadow is idle under composition).
             if !self.applied_composition {
-                if ch == '\x08' {
+                if ch == '\n' {
+                    self.committed_word.clear();
+                } else if ch == '\x08' {
                     self.committed_word.pop();
                 } else {
                     self.committed_word.push(ch);
