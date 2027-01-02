@@ -4,6 +4,15 @@ Tất cả thay đổi đáng chú ý của buttre được ghi lại tại đâ
 
 ## [Unreleased]
 
+## [0.9.17-beta] — 2027-01-02
+
+- Windows: gộp các kiểu gõ vào một bàn phím `buttre Vietnamese`. Chọn Telex, VNI, chữ Nôm hoặc kiểu gõ tùy chỉnh từ biểu tượng TSF trên thanh tác vụ.
+- Windows: khi chọn “Chuyển sang chế độ Hook”, chỉ mở khay Hook sau khi xác nhận bàn phím US ở cửa sổ đang dùng. Hook tự thoát khi quay lại TSF bằng `Win+Space`.
+- Windows: dùng một bộ cài MSI cho TSF và Hook, giữ bản ZIP di động chỉ dùng Hook.
+- Chữ Nôm: bổ sung dữ liệu chữ Hán–Nôm hiếm từ các nguồn mã nguồn mở và tài liệu hóa nguồn từ điển.
+- Mới: bộ gõ tiếng **Raglay (Khánh Hòa)** (`keyboards/raglay.toml`) theo tài liệu *Vungã Sanãq Raglai* — 7 nguyên âm (`a e i o ơ u ư`), 3 dấu đặc biệt đặt liền sau nguyên âm (`f`/`` ` `` huyền, `x`/`~` ngã, `z` hỏi), giữ nguyên `r s j w` và dấu `?` cuối câu.
+- Linux (Wayland-native: niri, COSMIC, sway, Hyprland): mở ứng dụng `buttre` hoặc `buttre --autostart` tự khởi chạy và quản lý tiến trình `buttre --ime` cùng biểu tượng trạng thái (StatusNotifierItem); bấm **Thoát** hoặc mở `fcitx5`/`IBus` tự dừng `--ime` và nhả Wayland input-method seat.
+
 ## [0.9.16-beta] — 2026-12-25
 
 - Chữ Nôm: làm sạch toàn diện cơ sở dữ liệu `buttre_nom.db` (99.940 mục) — loại bỏ trọng số Rime, ký hiệu chú thích (`※𡨸翻音`, `；`, `⇔`, `ⓗ`) và dấu câu toàn chiều rộng dính vào chữ/nghĩa trên hơn 4.500 từ ghép; sửa quy tắc đặt dấu thanh tiếng Việt cho `qu-`/`gi-` và vần đóng `oa`/`oe`/`uy` (khắc phục 499 từ ghép như `tác giả`, `điện thoại`, `kết quả`, `giáo dục`, `hoàng đế` và hơn 180 chữ đơn như `過` quá, `者` giả, `果` quả, `外` ngoài, `解` giải); chuẩn hóa toàn bộ dữ liệu sang Unicode NFC (khôi phục tra cứu viết liền không dấu cho 209 từ Hán-Việt như `aihong` → 哀鴻 và hợp nhất 40 chữ CJK Compatibility trùng lặp); loại các mục hỏng từ nguồn (`𡄰z`, `談文話`, `遺文產`, `市場長`…), sửa 7.945 bản ghi JSON metadata không hợp lệ, phân loại đúng chữ đơn có dấu đọc `𖿱` (`女𖿱` nữa) và sửa cú pháp trigger FTS5 external-content
