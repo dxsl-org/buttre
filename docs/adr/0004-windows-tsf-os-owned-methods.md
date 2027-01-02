@@ -1,6 +1,6 @@
 # ADR-0004: Windows TSF giao lựa chọn kiểu gõ cho OS — mỗi kiểu gõ một bàn phím, không tray
 
-- **Trạng thái**: Accepted
+- **Trạng thái**: Superseded by [[ADR-0006]] (2026-12-26)
 - **Ngày**: 2026-11-21
 - **Thay thế một phần**: [[ADR-0003]] — dòng "Windows" của bảng quyết định
 - **Bối cảnh liên quan**: plan `.agents/261121-1100-tsf-per-method-profiles/`

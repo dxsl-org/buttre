@@ -15,7 +15,7 @@ use super::edit_session::{
     CommitMode, CommitText, EndComposition, QueryTextExt, SetCompositionString, TextBeforeCaret,
     PANEL_GAP,
 };
-use super::langbar::ModeButton;
+use super::langbar::{ModeAction, ModeButton};
 use super::switching::{self, SwitchCommand};
 use super::vietnamese_engine::{CandidateMotion, VietnameseEngine};
 use std::cell::{Cell, RefCell};
@@ -61,8 +61,10 @@ pub struct TextService {
     /// Mirror of buttre's session-wide on/off compartment (`switching.rs`),
     /// refreshed at `Activate` and by `OnChange`. Off = claim no key.
     buttre_enabled: Cell<bool>,
-    /// Advise cookie for that compartment's change sink.
+    /// Advise cookie for the global on/off compartment's change sink.
     enabled_cookie: Cell<u32>,
+    /// Advise cookie for the global active-method compartment's change sink.
+    method_cookie: Cell<u32>,
     /// The input-mode button next to "ENG" (`langbar.rs`), registered with the
     /// thread's language bar from `Activate` to `Deactivate`.
     mode_button: RefCell<Option<ComObject<ModeButton>>>,
@@ -158,6 +160,7 @@ impl TextService {
             keyboard_openclose_cookie: Cell::new(TF_INVALID_COOKIE),
             buttre_enabled: Cell::new(true),
             enabled_cookie: Cell::new(TF_INVALID_COOKIE),
+            method_cookie: Cell::new(TF_INVALID_COOKIE),
             mode_button: RefCell::new(None),
             key_busy: Cell::new(false),
             vietnamese_engine: Rc::new(RefCell::new(VietnameseEngine::new())),
@@ -186,6 +189,7 @@ impl TextService {
             keyboard_openclose_cookie: Cell::new(TF_INVALID_COOKIE),
             buttre_enabled: Cell::new(true),
             enabled_cookie: Cell::new(TF_INVALID_COOKIE),
+            method_cookie: Cell::new(TF_INVALID_COOKIE),
             mode_button: RefCell::new(None),
             key_busy: Cell::new(false),
             vietnamese_engine: Rc::new(RefCell::new(engine)),
@@ -830,19 +834,18 @@ impl TextService {
         true
     }
 
-    /// Switch the engine to the method `profile` stands for. Called with the
-    /// active profile at `Activate` and on every profile switch.
+    /// Switch the engine to `method`. Called at `Activate`, on compartment
+    /// `OnChange`, and on `Ctrl+Shift+1…9`.
     ///
     /// An open composition is committed first: it was composed by the
     /// previous method's keystrokes, and the next update under the new method
     /// would overwrite it with a recomposition of different keys.
-    fn adopt_profile(&self, profile: &GUID) {
-        let Some(method) = crate::platforms::windows::tsf::profiles::method_for_profile(profile)
-        else {
-            debug!("TSF profile {profile:?} is not one of ours");
+    fn apply_method(&self, method: &str) {
+        if self.vietnamese_engine.borrow().method_id() == method {
+            self.update_mode_button();
             return;
-        };
-        debug!("TSF profile {profile:?} -> method '{method}'");
+        }
+        debug!("TSF switching engine method -> '{method}'");
         if self.composition.is_started() {
             if let Some(context) = self.focused_context() {
                 let _ = self.end_composition(&context);
@@ -851,9 +854,20 @@ impl TextService {
         {
             let mut engine = self.vietnamese_engine.borrow_mut();
             engine.reset();
-            engine.select_method(&method);
+            engine.select_method(method);
         }
+        self.hide_candidates();
         self.update_mode_button();
+    }
+
+    /// Re-read the session-wide active method from the global compartment.
+    fn refresh_method(&self) {
+        let Some(tm) = self.thread_mgr.borrow().as_ref().cloned() else {
+            return;
+        };
+        if let Some(method) = switching::read_method(&tm) {
+            self.apply_method(&method);
+        }
     }
 
     /// Bring the language-bar button in line with the current method and
@@ -898,38 +912,46 @@ impl TextService {
         self.update_mode_button();
     }
 
-    /// Carry out `Ctrl+Shift+0…9` (see `switching.rs`).
+    /// Carry out `Ctrl+Shift+Space` / ``Ctrl+Shift+` `` / `Ctrl+Shift+1…9`
+    /// (see `switching.rs`).
     fn apply_switch(&self, command: SwitchCommand) {
         let Some(tm) = self.thread_mgr.borrow().as_ref().cloned() else {
             return;
         };
         let client_id = self.client_id.get();
-        let on = !matches!(command, SwitchCommand::TurnOff);
-        if let SwitchCommand::Activate(slot) = command {
-            let Some(entry) = switching::installed_profile_for_slot(slot) else {
-                debug!("Ctrl+Shift+{slot}: no buttre keyboard in that slot");
-                return;
-            };
-            if active_buttre_profile() != Some(entry.guid) {
-                // `OnActivated` adopts the method once Windows switches.
-                if let Err(e) = switching::activate_profile(&entry.guid) {
-                    debug!(
-                        "Ctrl+Shift+{slot}: could not activate '{}' (not added in Settings?): {:?}",
-                        entry.description, e
-                    );
+        match command {
+            SwitchCommand::Toggle => {
+                let next = !switching::read_enabled(&tm);
+                if let Err(e) = switching::write_enabled(&tm, client_id, next) {
+                    debug!("Could not toggle buttre: {:?}", e);
                 }
+                crate::shared::method_menu::persist_command(next, None);
+                self.refresh_enabled();
+            }
+            SwitchCommand::TurnOff => {
+                if let Err(e) = switching::write_enabled(&tm, client_id, false) {
+                    debug!("Could not switch buttre off: {:?}", e);
+                }
+                crate::shared::method_menu::persist_command(false, None);
+                self.refresh_enabled();
+            }
+            SwitchCommand::SelectSlot(slot) => {
+                let methods = switching::available_methods();
+                let Some((method_id, _)) = switching::method_for_slot_in(&methods, slot) else {
+                    debug!("Ctrl+Shift+{slot}: no buttre method in that slot");
+                    return;
+                };
+                if let Err(e) = switching::write_method(&tm, client_id, method_id) {
+                    debug!("Could not write method '{method_id}': {:?}", e);
+                }
+                if let Err(e) = switching::write_enabled(&tm, client_id, true) {
+                    debug!("Could not switch buttre on: {:?}", e);
+                }
+                crate::shared::method_menu::persist_command(true, Some(method_id));
+                self.apply_method(method_id);
+                self.refresh_enabled();
             }
         }
-        if let Err(e) = switching::write_enabled(&tm, client_id, on) {
-            debug!(
-                "Could not switch buttre {}: {:?}",
-                if on { "on" } else { "off" },
-                e
-            );
-        }
-        // The compartment notifies every sink, ours included; refreshing here
-        // too keeps this keystroke's own process right even if it does not.
-        self.refresh_enabled();
     }
 
     /// buttre is on (`Ctrl+Shift+0…9`) AND has a keyboard loaded — the
@@ -975,20 +997,22 @@ impl ITfTextInputProcessor_Impl for TextService_Impl {
         *self.this.thread_mgr.borrow_mut() = Some(tm);
         self.this.client_id.set(tid);
 
-        // The active keyboard profile IS the input method (`profiles.rs`).
-        if let Some(profile) = active_buttre_profile() {
-            self.this.adopt_profile(&profile);
+        // Single-profile TSF (ADR-0006): active method lives in the global
+        // method compartment, seeded from `settings.toml` once per session.
+        if let Some(tm) = self.this.thread_mgr.borrow().as_ref().cloned() {
+            let initial_method = switching::resolve_initial_method(&tm, tid);
+            self.this.apply_method(&initial_method);
         }
 
-        // Session-wide on/off (Ctrl+Shift+0…9): read the current value, and
-        // watch it so a switch made in another application lands here too.
+        // Session-wide on/off and active method: read current values and watch
+        // both global compartments so switches made in any app land everywhere.
         self.this.refresh_enabled();
         if let Some(tm) = self.this.thread_mgr.borrow().as_ref().cloned() {
             let sink: ITfCompartmentEventSink = {
                 let r: InterfaceRef<'_, ITfCompartmentEventSink> = self.as_interface_ref();
                 r.to_owned()
             };
-            // SAFETY: plain COM calls on the compartment of a live thread
+            // SAFETY: plain COM calls on global compartments of a live thread
             // manager; the sink is this object, unadvised in Deactivate.
             unsafe {
                 match switching::enabled_compartment(&tm)
@@ -998,22 +1022,44 @@ impl ITfTextInputProcessor_Impl for TextService_Impl {
                     Ok(cookie) => self.this.enabled_cookie.set(cookie),
                     Err(e) => debug!("Watching the on/off compartment failed: {:?}", e),
                 }
+                match switching::method_compartment(&tm)
+                    .and_then(|c| c.cast::<ITfSource>())
+                    .and_then(|source| source.AdviseSink(&ITfCompartmentEventSink::IID, &sink))
+                {
+                    Ok(cookie) => self.this.method_cookie.set(cookie),
+                    Err(e) => debug!("Watching the method compartment failed: {:?}", e),
+                }
             }
         }
 
         // The input-mode button next to "ENG": method icon while on, "E" while
-        // off; a click toggles the same session-wide switch.
+        // off; left click toggles on/off, right click opens the full menu.
         if let Some(tm) = self.this.thread_mgr.borrow().as_ref().cloned() {
-            let toggle_tm = tm.clone();
-            let toggle = Box::new(move || {
-                let on = switching::read_enabled(&toggle_tm);
-                if let Err(e) = switching::write_enabled(&toggle_tm, tid, !on) {
-                    debug!("Mode button could not toggle buttre: {:?}", e);
+            let action_tm = tm.clone();
+            let on_action = Box::new(move |action: ModeAction| match action {
+                ModeAction::Toggle => {
+                    let next = !switching::read_enabled(&action_tm);
+                    if let Err(e) = switching::write_enabled(&action_tm, tid, next) {
+                        debug!("Mode button could not toggle buttre: {:?}", e);
+                    }
+                    crate::shared::method_menu::persist_command(next, None);
+                }
+                ModeAction::SelectMethod(method_id) => {
+                    if let Err(e) = switching::write_method(&action_tm, tid, &method_id) {
+                        debug!(
+                            "Mode button could not switch method to '{method_id}': {:?}",
+                            e
+                        );
+                    }
+                    if let Err(e) = switching::write_enabled(&action_tm, tid, true) {
+                        debug!("Mode button could not enable buttre: {:?}", e);
+                    }
+                    crate::shared::method_menu::persist_command(true, Some(&method_id));
                 }
             });
             let method = self.this.vietnamese_engine.borrow().method_id().to_string();
             let button =
-                ModeButton::new(&method, self.this.buttre_enabled.get(), toggle).into_object();
+                ModeButton::new(&method, self.this.buttre_enabled.get(), on_action).into_object();
             // SAFETY: plain COM calls on the thread manager TSF gave us.
             let added = unsafe {
                 tm.cast::<ITfLangBarItemMgr>()
@@ -1025,15 +1071,14 @@ impl ITfTextInputProcessor_Impl for TextService_Impl {
             }
         }
 
-        // Transport claim (phase 03): tell the hook this PROCESS hosts a live
-        // text service. Process id, not thread id — in Chromium/Qt/Notepad the
-        // activating thread is not the foreground window's thread, and the
-        // mismatch made the hook type over the text service (garbled text).
+        // Transport claim (ADR-0006): announce that this PROCESS hosts a live
+        // text service AND bump the activation epoch so any running Hook tray
+        // detects the switch back to `buttre Vietnamese` and exits cleanly.
         //
         // SAFETY: GetCurrentProcessId has no preconditions.
         let host_pid = unsafe { windows::Win32::System::Threading::GetCurrentProcessId() };
-        crate::platforms::windows::transport_claim::publish(host_pid);
-        debug!("transport claim published for process {host_pid}");
+        crate::platforms::windows::transport_claim::notify_activated(host_pid);
+        debug!("transport claim activated for process {host_pid}");
 
         // Register Display Attributes
         // SAFETY:
@@ -1194,6 +1239,17 @@ impl ITfTextInputProcessor_Impl for TextService_Impl {
                         switching::enabled_compartment(tm).and_then(|c| c.cast::<ITfSource>())
                     {
                         let _ = source.UnadviseSink(cookie);
+                    }
+                }
+            }
+            let method_cookie = self.this.method_cookie.replace(TF_INVALID_COOKIE);
+            if method_cookie != TF_INVALID_COOKIE {
+                // SAFETY: the cookie came from AdviseSink on this compartment.
+                unsafe {
+                    if let Ok(source) =
+                        switching::method_compartment(tm).and_then(|c| c.cast::<ITfSource>())
+                    {
+                        let _ = source.UnadviseSink(method_cookie);
                     }
                 }
             }
@@ -1659,9 +1715,10 @@ impl ITfThreadMgrEventSink_Impl for TextService_Impl {
             // tracks "whose window is in front", so it is where the claim must
             // be refreshed.
             //
-            // SAFETY: GetCurrentThreadId has no preconditions.
-            let host_thread = unsafe { windows::Win32::System::Threading::GetCurrentThreadId() };
-            crate::platforms::windows::transport_claim::publish(host_thread);
+            // SAFETY: GetCurrentProcessId has no preconditions. Must publish
+            // PROCESS id (not thread id) to match `hook/callback.rs`.
+            let host_pid = unsafe { windows::Win32::System::Threading::GetCurrentProcessId() };
+            crate::platforms::windows::transport_claim::publish(host_pid);
         }
 
         if self.this.key_busy.get() {
@@ -1768,7 +1825,11 @@ impl ITfActiveLanguageProfileNotifySink_Impl for TextService_Impl {
             factivated.as_bool()
         );
         if factivated.as_bool() {
-            self.this.adopt_profile(&profile);
+            // SAFETY: GetCurrentProcessId has no preconditions.
+            let host_pid = unsafe { windows::Win32::System::Threading::GetCurrentProcessId() };
+            crate::platforms::windows::transport_claim::notify_activated(host_pid);
+            self.this.refresh_method();
+            self.this.refresh_enabled();
         }
         Ok(())
     }
@@ -1785,6 +1846,10 @@ impl ITfCompartmentEventSink_Impl for TextService_Impl {
         let changed = unsafe { (!rguid.is_null()).then(|| *rguid) };
         if changed == Some(switching::GUID_COMPARTMENT_BUTTRE_ENABLED) {
             self.this.refresh_enabled();
+            return Ok(());
+        }
+        if changed == Some(switching::GUID_COMPARTMENT_BUTTRE_METHOD) {
+            self.this.refresh_method();
             return Ok(());
         }
         if changed != Some(GUID_COMPARTMENT_KEYBOARD_OPENCLOSE) {
@@ -2106,22 +2171,6 @@ fn replay_key_press(vkey: u16, lparam: LPARAM) {
     }
 }
 
-/// The active keyboard profile, when it is one of buttre's.
-fn active_buttre_profile() -> Option<GUID> {
-    // SAFETY: CoCreateInstance on a system CLSID in a thread TSF has already
-    // initialised COM for; GetActiveProfile writes into a local POD struct.
-    unsafe {
-        let manager: ITfInputProcessorProfileMgr =
-            CoCreateInstance(&CLSID_TF_InputProcessorProfiles, None, CLSCTX_INPROC_SERVER).ok()?;
-        let mut profile = TF_INPUTPROCESSORPROFILE::default();
-        manager
-            .GetActiveProfile(&GUID_TFCAT_TIP_KEYBOARD, &mut profile)
-            .ok()?;
-        (profile.clsid == crate::platforms::windows::tsf::CLSID_BUTTRE_TEXT_SERVICE)
-            .then_some(profile.guidProfile)
-    }
-}
-
 /// Tell buttre-core that its data files sit next to THIS DLL, not next to the
 /// host application's executable.
 ///
@@ -2220,6 +2269,7 @@ fn switch_command_for(vkey: u16) -> Option<SwitchCommand> {
 }
 
 fn is_hotkey(vkey: u16) -> bool {
+    // SAFETY: GetKeyboardState fills a caller-owned 256-byte stack buffer.
     unsafe {
         use windows::Win32::UI::Input::KeyboardAndMouse::{
             GetKeyboardState, VK_CONTROL, VK_MENU, VK_SHIFT,
@@ -2229,12 +2279,10 @@ fn is_hotkey(vkey: u16) -> bool {
             let ctrl = key_state[VK_CONTROL.0 as usize] & (1 << 7) != 0;
             let shift = key_state[VK_SHIFT.0 as usize] & (1 << 7) != 0;
             let alt = key_state[VK_MENU.0 as usize] & (1 << 7) != 0;
-            // Toggle key (Ctrl+Space)
-            if vkey == 0x20 {
-                return ctrl;
-            }
             // Word toggle (Ctrl+Shift+Z) — Alt must NOT be held, so
             // Ctrl+Alt+Shift+Z stays the host app's shortcut.
+            // Plain Ctrl+Space is deliberately NOT claimed here so IDEs keep
+            // autocomplete; `Ctrl+Shift+Space` is matched via `switch_command_for`.
             if vkey == VK_WORD_TOGGLE {
                 return ctrl && shift && !alt;
             }

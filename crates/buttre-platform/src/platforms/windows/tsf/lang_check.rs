@@ -41,6 +41,7 @@ use winreg::RegKey;
 
 // The registry-string form of the CLSID, not the `GUID` constant of the same
 // name in the parent module — registry paths are built from the braced text.
+use crate::platforms::windows::tsf::profiles::{guid_string, BUTTRE_PROFILE};
 use crate::platforms::windows::tsf::registration::CLSID_BUTTRE_TEXT_SERVICE;
 
 /// True when buttre's text service is one of this user's input methods — the
@@ -78,11 +79,13 @@ pub fn enabled_langids() -> Vec<u32> {
         return Vec::new();
     };
 
+    let active_guid = guid_string(&BUTTRE_PROFILE);
     let mut langids: Vec<u32> = languages
         .enum_keys()
         .filter_map(|name| name.ok())
         .filter_map(|language| languages.open_subkey(language).ok())
         .flat_map(|language| added_profiles_in(&language))
+        .filter(|(_, profile)| is_current_profile(profile, &active_guid))
         .filter(|(langid, profile)| !explicitly_disabled(&hkcu, *langid, profile))
         .map(|(langid, _)| langid)
         .collect();
@@ -106,13 +109,19 @@ fn added_profiles_in(language: &RegKey) -> Vec<(u32, String)> {
         .collect()
 }
 
+/// True only for the single shipped `BUTTRE_PROFILE` GUID (case-insensitive):
+/// stale legacy per-method GUIDs left in `HKCU` after an upgrade must not count
+/// as a working `buttre Vietnamese` keyboard.
+fn is_current_profile(profile: &str, active_guid: &str) -> bool {
+    profile.eq_ignore_ascii_case(active_guid)
+}
+
 /// `"0409:{clsid}{profile}"` → `Some((0x0409, "{profile}"))` when the CLSID is
-/// ours. buttre registers one profile per input method, so the profile part
-/// says WHICH of them the user added.
+/// ours.
 ///
 /// Case-insensitive on the GUID: Windows has written both cases over the years,
 /// and a case-sensitive compare here would silently answer "not added".
-fn parse_tip_entry(name: &str) -> Option<(u32, String)> {
+pub(crate) fn parse_tip_entry(name: &str) -> Option<(u32, String)> {
     let (langid, service) = name.split_once(':')?;
     let service = service.to_ascii_uppercase();
     let profile = service.strip_prefix(&CLSID_BUTTRE_TEXT_SERVICE.to_ascii_uppercase())?;
@@ -178,6 +187,18 @@ mod tests {
         );
         assert_eq!(parse_tip_entry("nonsense"), None);
         assert_eq!(parse_tip_entry(""), None);
+    }
+
+    #[test]
+    fn stale_legacy_profile_guids_do_not_count_as_current() {
+        let active = guid_string(&BUTTRE_PROFILE);
+        assert!(is_current_profile(PROFILE, &active));
+        assert!(is_current_profile(&PROFILE.to_ascii_lowercase(), &active));
+        // Legacy VNI profile GUID from ADR-0004 must not satisfy the check.
+        assert!(!is_current_profile(
+            "{3457D2F5-06C7-8AE2-B2A0-4E8FC0C11DB1}",
+            &active
+        ));
     }
 
     #[test]

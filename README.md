@@ -63,7 +63,7 @@ phím toàn hệ thống và hoạt động như một bàn phím có sẵn củ
 
 | Hệ điều hành | Cách tích hợp | Gói cài | Hướng dẫn |
 |---|---|---|---|
-| **Windows** (x86_64) | Text Services Framework — mỗi kiểu gõ là một bàn phím Windows. Bản *Hook* (`buttre --hook`) cho ứng dụng không hỗ trợ TSF | `.msi`, `.zip` (Hook) | [QUICK-START.md](QUICK-START.md) |
+| **Windows** (x86_64) | 1 bàn phím Windows TSF duy nhất (`buttre Vietnamese`) với full menu chọn kiểu gõ ngay trên icon cạnh ENG, kèm chuyển nhanh sang chế độ *Hook* cho ứng dụng cũ/game | `.msi` (đầy đủ), `.zip` (Portable Hook) | [QUICK-START.md](QUICK-START.md) |
 | **macOS** (Apple Silicon và Intel) | Input Method Kit — mỗi kiểu gõ là một input source | `.pkg` (đã ký và notarize) | [MACOS_README.md](MACOS_README.md) |
 | **Linux** | IBus, fcitx5 (addon), hoặc Wayland-native `zwp_input_method_v2` (KDE Plasma, sway, Hyprland). buttre tự nhận diện môi trường | `.deb`, `.rpm`, mã nguồn | [LINUX_README.md](LINUX_README.md) |
 
@@ -81,12 +81,14 @@ dxsl-org/buttre`) — xem [Code signing policy](docs/CODE_SIGNING.md).
 
 ### Windows
 
-Chạy `buttre-<phiên bản>-windows-x86_64.msi`. Bước chọn bàn phím đã chọn sẵn Telex, VNI và
-Chữ Nôm (các bàn phím dân tộc tick thêm nếu cần), cùng phông chữ Nôm **Nom Na Tong** trong nhóm
-"Phông chữ Nôm" (**Jigmo** tùy chọn); cài xong là gõ được. Khi cài mới hoặc nâng cấp bản TSF,
-các ứng dụng đang mở và Windows Explorer vẫn giữ DLL cũ trong bộ nhớ — hãy khởi động lại ứng
-dụng đó, khởi động lại Explorer, hoặc khởi động lại máy để nhận bản mới. Xem
-[QUICK-START.md](QUICK-START.md).
+Chạy `buttre-<phiên bản>-windows-x86_64.msi` để cài bản đầy đủ: tự đăng ký và thêm **1 bàn phím
+Windows duy nhất (`buttre Vietnamese`)** cùng chế độ Hook dự phòng và phông chữ Nôm **Nom Na
+Tong** (**Jigmo** tùy chọn). Chọn `buttre Vietnamese` bằng `Win+Space`, rồi bấm phải vào icon
+buttre cạnh chữ **ENG** để đổi Telex / VNI / Chữ Nôm / bàn phím dân tộc hoặc chuyển nhanh sang
+chế độ Hook. Khi cài mới hoặc nâng cấp bản TSF, hãy khởi động lại ứng dụng đang mở và Windows
+Explorer (Task Manager → Windows Explorer → Restart), hoặc khởi động lại máy để nạp DLL mới.
+Máy không có quyền Admin có thể dùng bản Portable `buttre-<phiên bản>-windows-x86_64-hook.zip`.
+Xem [QUICK-START.md](QUICK-START.md).
 
 ### macOS
 
@@ -156,11 +158,12 @@ Distro khác (Arch, Void, NixOS, Alpine…) và fcitx5 trên Fedora/openSUSE:
 | `đường` | `dduowngf` | `d9uong72` |
 | `hòa` | `hoaf` | `hoa2` |
 
-- **Chọn kiểu gõ:** phím đổi bàn phím của hệ điều hành (Win+Space, Super+Space…). Trên Windows
-  và Linux Wayland-native còn có `Ctrl+Shift+1` Telex, `Ctrl+Shift+2` VNI, `Ctrl+Shift+3` Chữ Nôm,
-  `Ctrl+Shift+4…9` các bàn phím khác; dưới IBus/fcitx5 thì chọn trong menu bộ gõ của hệ thống.
-- **Bật/tắt nhanh:** `` Ctrl+Shift+` `` trên Windows, `Ctrl+Shift+Space` trên Linux
-  (Wayland-native).
+- **Chọn kiểu gõ:** trên Windows bấm phải icon buttre cạnh **ENG** hoặc `Ctrl+Shift+1` Telex,
+  `Ctrl+Shift+2` VNI, `Ctrl+Shift+3` Chữ Nôm, `Ctrl+Shift+4…9` các bàn phím dân tộc/tùy chỉnh
+  (`Win+Space` chỉ để đảo gọn `US ↔ buttre Vietnamese`). Trên macOS / Linux dùng phím đổi bàn
+  phím của hệ điều hành (Ctrl+Space, Super+Space…) hoặc menu bộ gõ hệ thống.
+- **Bật/tắt nhanh:** `Ctrl+Shift+Space` (hoặc `` Ctrl+Shift+` `` trên Windows) / bấm trái icon
+  buttre.
 - **Cấu hình:** mở ứng dụng **buttre** từ menu ứng dụng, hoặc menu chuột phải của icon buttre.
 
 Phím tắt chi tiết theo từng hệ điều hành có trong hướng dẫn của nền tảng đó.
@@ -187,10 +190,10 @@ SHA-256, không lưu trong git; build tay chạy `python3 installers/fonts/fetch
 
 ### Bộ gõ dân tộc
 
-Mỗi bộ gõ dân tộc là một bàn phím riêng: chọn khi cài (Windows: bước chọn bàn phím; macOS:
-nút **Customize**; Linux: thêm "buttre …" trong danh sách bộ gõ của desktop), rồi chuyển qua
-lại như Telex/VNI. Chữ hoa gõ bằng Shift như bình thường, trừ các bộ gõ chữ bản địa (Khmer,
-Chăm Akhar Thrah, Thái Việt) — ở đó Shift chọn lớp ký tự thứ hai.
+Mỗi bộ gõ dân tộc có sẵn ngay trong danh sách kiểu gõ: trên Windows bấm phải icon buttre cạnh
+**ENG** (hoặc `Ctrl+Shift+4…9`); trên macOS chọn ở nút **Customize**; trên Linux thêm "buttre …"
+trong danh sách bộ gõ của desktop. Chữ hoa gõ bằng Shift như bình thường, trừ các bộ gõ chữ bản
+địa (Khmer, Chăm Akhar Thrah, Thái Việt) — ở đó Shift chọn lớp ký tự thứ hai.
 
 Các bộ gõ chữ Latinh không kiểm tra chính tả tiếng Việt, và dấu chỉ ăn khi gõ **liền sau**
 chữ nó sửa: `ana` giữ nguyên, `aan` ra `ân`.

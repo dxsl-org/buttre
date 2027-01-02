@@ -605,12 +605,13 @@ cargo clippy --all-targets --all-features  # Linting
 ```
 
 MSI và `build-tsf.ps1 -Install` đăng ký cùng một đường: `buttre.exe
---register-tsf` (custom action deferred, chạy quyền SYSTEM) — đăng ký một profile
-TSF cho **mỗi kiểu gõ** (`tsf/profiles.rs`) và dọn GUID profile cũ. Sau đó MSI
-chạy `buttre.exe --add-keyboard <id>` dưới quyền người cài cho từng bàn phím được
-chọn, và `--disable-layout-hotkey` nếu mục đó được chọn. Cờ `-SelfRegister` đi qua
-`regsvr32` → `DllRegisterServer` (cùng code) để khoanh vùng lỗi. Mô hình chọn
-kiểu gõ trên Windows: [ADR-0004](adr/0004-windows-tsf-os-owned-methods.md).
+--register-tsf` (custom action deferred, chạy quyền SYSTEM) — đăng ký **1 profile
+TSF duy nhất** (`buttre Vietnamese`, `{B7447743-…}`, `tsf/profiles.rs`) và dọn
+các GUID profile cũ. Sau đó MSI chạy `buttre.exe --add-keyboard` dưới quyền
+người cài (thêm `buttre Vietnamese` và gỡ các entry `HKCU` cũ), và
+`--disable-layout-hotkey` nếu mục đó được chọn. Cờ `-SelfRegister` đi qua
+`regsvr32` → `DllRegisterServer` (cùng code) để khoanh vùng lỗi. Mô hình Windows
+TSF + Hook handover: [ADR-0006](adr/0006-windows-single-tsf-profile-langbar-menu-and-hook-handover.md).
 
 ---
 

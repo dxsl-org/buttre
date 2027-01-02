@@ -59,6 +59,12 @@ impl HookBackend {
     }
 }
 
+impl Drop for HookBackend {
+    fn drop(&mut self) {
+        let _ = uninstall_hook();
+    }
+}
+
 /// Start the keyboard hook backend (legacy helper)
 pub fn start_hook_backend(
     keyboard: Arc<RwLock<Option<Keyboard>>>,

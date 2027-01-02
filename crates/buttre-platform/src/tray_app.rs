@@ -137,6 +137,10 @@ fn run_tray_command(app_state: &Arc<Mutex<AppState>>, command: TrayCommand) -> b
             Err(e) => error!("Failed to resolve current_exe for config window: {:?}", e),
         },
         TrayCommand::Quit => {
+            #[cfg(platform_windows)]
+            {
+                let _ = buttre_platform::platforms::windows::hook::uninstall_hook();
+            }
             // "Thoát" must stop typing too, not just the tray: on Plasma
             // Wayland KWin owns and RESPAWNS the `--ime` engine. Plasma ≤ 6.6
             // can stop the process; ≥ 6.7 cannot (kwin_ime docs), so turn
@@ -625,6 +629,21 @@ pub(crate) fn run() -> Result<()> {
     // somewhere. With `enabled` separate, nothing overwrites the method and
     // there is nothing to restore.
 
+    // Windows Hook coexistence (ADR-0006): when `buttre Vietnamese` TSF is
+    // installed & added, poll on this GUI message-pumping thread so switching
+    // Win+Space back to `buttre Vietnamese` cleanly unhooks and exits Hook.
+    #[cfg(platform_windows)]
+    let (mut tsf_takeover, mut last_tsf_poll) = {
+        use buttre_platform::platforms::windows::transport_claim::TakeoverTracker;
+        use buttre_platform::platforms::windows::tsf::{lang_check, registration};
+        let watch_tsf =
+            registration::is_tsf_registered() && lang_check::is_buttre_text_service_enabled();
+        (
+            watch_tsf.then(TakeoverTracker::new),
+            std::time::Instant::now(),
+        )
+    };
+
     // --- Event Loop ---
     #[cfg(not(target_os = "linux"))]
     let menu_channel = muda::MenuEvent::receiver();
@@ -1028,6 +1047,27 @@ pub(crate) fn run() -> Result<()> {
                 if let Ok(surface) = os_took_over_rx.try_recv() {
                     info!("{surface:?} now owns method choice — tray exits");
                     elwt.exit();
+                }
+
+                // Windows (ADR-0006): the user switched `Win+Space` back to
+                // `buttre Vietnamese` (TSF) — unhook and exit completely so
+                // there are never two icons and `US` returns to pure English.
+                #[cfg(platform_windows)]
+                if let Some(tracker) = tsf_takeover.as_mut() {
+                    if last_tsf_poll.elapsed() >= std::time::Duration::from_millis(250) {
+                        last_tsf_poll = std::time::Instant::now();
+                        use buttre_platform::platforms::windows::transport_claim;
+                        use buttre_platform::platforms::windows::tsf::active_profile;
+                        if tracker.observe(
+                            active_profile::is_buttre_profile_active(),
+                            transport_claim::has_live_claim(),
+                            transport_claim::activation_epoch(),
+                        ) {
+                            info!("buttre TSF keyboard activated — exiting Hook tray");
+                            let _ = buttre_platform::platforms::windows::hook::uninstall_hook();
+                            elwt.exit();
+                        }
+                    }
                 }
             }
             _ => {}

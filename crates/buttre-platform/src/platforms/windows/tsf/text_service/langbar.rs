@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
-//! buttre's input-mode button next to the taskbar's "ENG" indicator.
+//! buttre's input-mode button next to the taskbar's "ENG" indicator (`ADR-0006`).
 //!
 //! Windows 11 shows only the language abbreviation for every keyboard of a
-//! language; an IME's own state appears only through a language-bar item
-//! with `GUID_LBI_INPUTMODE` — the same slot Microsoft's Chinese and Japanese
-//! IMEs use. Ours shows the active method's icon while buttre is on and the
-//! "E" icon while it is off; a left click toggles on/off, exactly like
-//! `` Ctrl+Shift+` `` / `Ctrl+Shift+1`, and a right click opens a menu with
-//! the way into buttre's settings.
+//! language; an IME's own state appears through a language-bar item with
+//! `GUID_LBI_INPUTMODE` — the same slot Microsoft's Chinese and Japanese IMEs
+//! use. Ours appears whenever `buttre Vietnamese` is selected and automatically
+//! disappears when switching to another Windows keyboard (such as US):
+//! - Left click: toggle typing on/off (`Ctrl+Shift+Space`).
+//! - Right click: full Hook-equivalent menu (`Bật bộ gõ`, `Chữ Việt ▸ Telex/VNI`,
+//!   `Chữ Nôm`, all custom TOML keyboards, quick switch to Hook mode, and
+//!   `Cấu hình…`).
 
 use std::cell::RefCell;
 
@@ -19,47 +21,63 @@ use windows::Win32::UI::WindowsAndMessaging::HICON;
 
 use super::mode_icon;
 use super::mode_menu::{self, MenuChoice};
+use super::switching;
 use crate::platforms::windows::tsf::settings_launcher;
 use crate::platforms::windows::tsf::CLSID_BUTTRE_TEXT_SERVICE;
 
 /// The only sink cookie: TSF advises one `ITfLangBarItemSink` per item.
 const SINK_COOKIE: u32 = 1;
 
+/// Action triggered by the taskbar mode button and handled by `TextService`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ModeAction {
+    Toggle,
+    SelectMethod(String),
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct ButtonState {
     method_id: String,
+    method_name: String,
     on: bool,
 }
 
-/// The language-bar button. `toggle` runs on a left click.
+/// The language-bar button. `on_action` runs on left click or method/toggle
+/// selection from the right-click menu.
 #[implement(ITfLangBarItem, ITfLangBarItemButton, ITfSource)]
 pub struct ModeButton {
     state: RefCell<ButtonState>,
     sink: RefCell<Option<ITfLangBarItemSink>>,
-    toggle: Box<dyn Fn()>,
+    on_action: Box<dyn Fn(ModeAction)>,
 }
 
 impl ModeButton {
-    pub fn new(method_id: &str, on: bool, toggle: Box<dyn Fn()>) -> Self {
+    pub fn new(method_id: &str, on: bool, on_action: Box<dyn Fn(ModeAction)>) -> Self {
         Self {
             state: RefCell::new(ButtonState {
                 method_id: method_id.to_string(),
+                method_name: switching::display_name_for(method_id),
                 on,
             }),
             sink: RefCell::new(None),
-            toggle,
+            on_action,
         }
     }
 
     /// Show `method_id` / `on`; asks Windows to redraw only when it changed.
     pub fn set_state(&self, method_id: &str, on: bool) {
-        let next = ButtonState {
-            method_id: method_id.to_string(),
-            on,
+        let unchanged = {
+            let current = self.state.borrow();
+            current.method_id == method_id && current.on == on
         };
-        if *self.state.borrow() == next {
+        if unchanged {
             return;
         }
+        let next = ButtonState {
+            method_id: method_id.to_string(),
+            method_name: switching::display_name_for(method_id),
+            on,
+        };
         *self.state.borrow_mut() = next;
         // Clone out before the call: OnUpdate re-enters GetIcon/GetText.
         let sink = self.sink.borrow().clone();
@@ -69,19 +87,14 @@ impl ModeButton {
         }
     }
 
-    /// "buttre: Telex" / "buttre: tắt" — tooltip and accessible text.
+    /// "buttre: Telex" / "buttre: tắt (Ctrl+Shift+Space để bật)" — tooltip and
+    /// accessible text.
     fn label(&self) -> String {
         let state = self.state.borrow();
         if !state.on {
-            return "buttre: tắt (Ctrl+Shift+1 để bật)".to_string();
+            return "buttre: tắt (Ctrl+Shift+Space để bật)".to_string();
         }
-        let name = match state.method_id.as_str() {
-            "telex" => "Telex",
-            "vni" => "VNI",
-            "nom" => "Chữ Nôm",
-            other => other,
-        };
-        format!("buttre: {name}")
+        format!("buttre: {}", state.method_name)
     }
 }
 
@@ -126,12 +139,22 @@ impl ITfLangBarItem_Impl for ModeButton_Impl {
 impl ITfLangBarItemButton_Impl for ModeButton_Impl {
     fn OnClick(&self, click: TfLBIClick, pt: &POINT, _prcarea: *const RECT) -> Result<()> {
         if click == TF_LBI_CLK_LEFT {
-            (self.toggle)();
+            (self.on_action)(ModeAction::Toggle);
         } else if click == TF_LBI_CLK_RIGHT {
-            let on = self.state.borrow().on;
-            match mode_menu::show(*pt, on) {
+            // Snapshot and drop the RefCell borrow BEFORE TrackPopupMenuEx:
+            // modal message pumping can re-enter GetIcon/set_state.
+            let (method_id, on) = {
+                let state = self.state.borrow();
+                (state.method_id.clone(), state.on)
+            };
+            let methods = switching::available_methods();
+            match mode_menu::show(*pt, &method_id, on, &methods) {
+                Some(MenuChoice::Toggle) => (self.on_action)(ModeAction::Toggle),
+                Some(MenuChoice::SelectMethod(id)) => {
+                    (self.on_action)(ModeAction::SelectMethod(id));
+                }
+                Some(MenuChoice::SwitchToHook) => settings_launcher::open_hook(&method_id),
                 Some(MenuChoice::Settings) => settings_launcher::open_settings(),
-                Some(MenuChoice::Toggle) => (self.toggle)(),
                 None => {}
             }
         }

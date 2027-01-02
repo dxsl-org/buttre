@@ -7,11 +7,11 @@ use std::path::{Path, PathBuf};
 use winreg::enums::*;
 use winreg::RegKey;
 
-use super::profiles::{guid_string, profiles_in, ProfileEntry};
+use super::profiles::{guid_string, profiles, ProfileEntry};
 
 // GUIDs for buttre TSF
 pub const CLSID_BUTTRE_TEXT_SERVICE: &str = "{E6B8A6C0-1234-5678-9ABC-DEF012345678}";
-// Profile GUIDs live in `profiles.rs` — one per input method.
+// Single profile GUID lives in `profiles.rs` (`BUTTRE_PROFILE`).
 
 // Language IDs
 const LANGID_VIETNAMESE: u32 = 0x042A; // Vietnamese (0x042A)
@@ -298,19 +298,11 @@ pub fn register_tsf_service(dll_path: &Path) -> Result<()> {
 
     prune_stale_language_profiles(&tip_key, &languages);
 
-    // The keyboards installed next to THIS DLL — the same folder the text
-    // service resolves profiles against at runtime (`set_resource_dir`).
-    // Never `current_exe()`: under regsvr32 that is System32.
-    let keyboards = dll_path
-        .parent()
-        .map(|dir| dir.join("keyboards"))
-        .unwrap_or_default();
-    let profiles = profiles_in(&[&keyboards]);
+    let profiles = profiles();
     for profile in &profiles {
         tracing::info!(
-            "TSF profile {} = {} ({})",
+            "TSF profile {} ({})",
             guid_string(&profile.guid),
-            profile.method_id,
             profile.description
         );
     }
