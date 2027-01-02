@@ -6,11 +6,11 @@ Section: fonts
 Maintainer: buttre project <noreply@buttre.dev>
 Installed-Size: 71528
 Filename: pool/main/buttre-fonts-jigmo_20250912_all.deb
-Size: 26015992
-MD5sum: d8fcf156196d9d8a76aa7b767fa89fcf
-SHA1: 36a37b26e017d3d80b65364fe4769ad6fa416c5e
-SHA256: 406dc2a96ccdd1889f990d79f0b640c548115414ed4f30c414a57af09e3d8fe5
-SHA512: b885106612375032c6fa358ef282feacb3001182eeda94b15f3a56da41d2bd87d49cce6d6467700cb30a3202d8c314b5078d45b04269878c80b1ea9cc4ee3ff1
+Size: 26016114
+MD5sum: 3a1e642c1f136150e6db3f502e914e01
+SHA1: b1a6d30284dc6b0ba30596be8b11bd260251218b
+SHA256: 5b2a912eb970bd56e2c8d0b677640ca0346846de7961faa44fc8fc4c6256bf63
+SHA512: 6216daf50057fcddcc13b59ebeffbcf0229619b4c82875406f451e4bd02d7746c93dd4b260a63448282eb4da021e97d37ac139e515cec2c273916d11a7817cd1
 Homepage: https://kamichikoichi.github.io/jigmo/
 Description: Jigmo font for Chu Nom (buttre)
  Jigmo, GlyphWiki's CJK font covering every CJK Extension B-J ideograph, for viewing Chu Nom typed with the buttre input method.
@@ -23,11 +23,11 @@ Section: fonts
 Maintainer: buttre project <noreply@buttre.dev>
 Installed-Size: 15896
 Filename: pool/main/buttre-fonts-nomnatong_5.20_all.deb
-Size: 8163832
-MD5sum: adac4595750206bebcba795ffa868016
-SHA1: d3962e5bea4038b5b0701dcd31c1ea644fb1bb1a
-SHA256: dced13ed0ac992259a8cc527c5f69382ec5d7ab98517df8314cfb92b685d5bce
-SHA512: 1d6a50cafd3c573acd368c3d38e78e1f98178458c80644e0d85ee5f1edae8c00a1b3886eff6719edc0a0eb465bb847592cf9a9fd8e25585084c028a08af2baed
+Size: 8162432
+MD5sum: 7b508ce354e96d1eb60467adb77c8c33
+SHA1: f8fb4c4734697a6e970f6cf9bbb82fd8982db9ee
+SHA256: cbc742d9e3794fcb0def4a345ac5467d9de4da2664dae4ee0b2b86800f297c38
+SHA512: 44962c57df50c11a0ad1256ce5001aa723b90f20596c3e413c68b5d58dd4400d1b0ce521b360e56ed600f74635da3f5c0506cb4c91647fdb213027f47a27b123
 Homepage: https://github.com/nomfoundation/font
 Description: Nom Na Tong font for Chu Nom (buttre)
  Nom Na Tong, the Vietnamese Nom Preservation Foundation's Chu Nom font, for viewing Chu Nom typed with the buttre input method.

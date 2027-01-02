@@ -1,19 +1,19 @@
 Package: buttre
 Architecture: amd64
-Version: 0.9.17-beta-1
+Version: 0.9.18-beta-1
 Priority: optional
 Section: x11
 Maintainer: buttre project <noreply@buttre.dev>
-Installed-Size: 35815
+Installed-Size: 35821
 Depends: libc6 (>= 2.31), libpangocairo-1.0-0
 Recommends: ibus (>= 1.5) | fcitx5
 Suggests: buttre-fonts-nomnatong
-Filename: pool/main/buttre-0.9.17-beta-linux-x86_64.deb
-Size: 10398404
-MD5sum: 5afb9476be6fd004e48c5364eaa19f36
-SHA1: b41224f5a5ce803e2bef45a64861a4fabc1126d0
-SHA256: 10480c34fbcd9c596772ba42771a243aec22b6547d00f2d336501ea5ffd56499
-SHA512: 878a500429c39653afe1ae3edabadc7db3be8aa465102a3d27623942c527164ca9561d70b3d6c144fb6c9c8eb9a727e777deca8dec4431bf7dd64e72c8462098
+Filename: pool/main/buttre-0.9.18-beta-linux-x86_64.deb
+Size: 10400248
+MD5sum: 8073d954fd2da3ebde417a46bf5c701e
+SHA1: d84859397667e3bd5fcdb83736468a727ae53c95
+SHA256: af27d0d2f44f7af9ae6e1cfdea971c8a0486c79e77bb472800ca7223a9eec2aa
+SHA512: 70d77bfe39f3ff328c4969665a6f7c14a5e45ce683fb2d3b313feeb1a4edf7b365676a1f5e0678dc69218bbfa67469c105df98500f788a07e961843f05875306
 Description: Buttre Platform (UI + Backends)
  buttre is a Vietnamese input method for Linux, providing Telex, VNI, and Nôm
  typing modes via the IBus framework.
@@ -26,11 +26,11 @@ Section: fonts
 Maintainer: buttre project <noreply@buttre.dev>
 Installed-Size: 71528
 Filename: pool/main/buttre-fonts-jigmo_20250912_all.deb
-Size: 26015992
-MD5sum: d8fcf156196d9d8a76aa7b767fa89fcf
-SHA1: 36a37b26e017d3d80b65364fe4769ad6fa416c5e
-SHA256: 406dc2a96ccdd1889f990d79f0b640c548115414ed4f30c414a57af09e3d8fe5
-SHA512: b885106612375032c6fa358ef282feacb3001182eeda94b15f3a56da41d2bd87d49cce6d6467700cb30a3202d8c314b5078d45b04269878c80b1ea9cc4ee3ff1
+Size: 26016114
+MD5sum: 3a1e642c1f136150e6db3f502e914e01
+SHA1: b1a6d30284dc6b0ba30596be8b11bd260251218b
+SHA256: 5b2a912eb970bd56e2c8d0b677640ca0346846de7961faa44fc8fc4c6256bf63
+SHA512: 6216daf50057fcddcc13b59ebeffbcf0229619b4c82875406f451e4bd02d7746c93dd4b260a63448282eb4da021e97d37ac139e515cec2c273916d11a7817cd1
 Homepage: https://kamichikoichi.github.io/jigmo/
 Description: Jigmo font for Chu Nom (buttre)
  Jigmo, GlyphWiki's CJK font covering every CJK Extension B-J ideograph, for viewing Chu Nom typed with the buttre input method.
@@ -43,28 +43,28 @@ Section: fonts
 Maintainer: buttre project <noreply@buttre.dev>
 Installed-Size: 15896
 Filename: pool/main/buttre-fonts-nomnatong_5.20_all.deb
-Size: 8163832
-MD5sum: adac4595750206bebcba795ffa868016
-SHA1: d3962e5bea4038b5b0701dcd31c1ea644fb1bb1a
-SHA256: dced13ed0ac992259a8cc527c5f69382ec5d7ab98517df8314cfb92b685d5bce
-SHA512: 1d6a50cafd3c573acd368c3d38e78e1f98178458c80644e0d85ee5f1edae8c00a1b3886eff6719edc0a0eb465bb847592cf9a9fd8e25585084c028a08af2baed
+Size: 8162432
+MD5sum: 7b508ce354e96d1eb60467adb77c8c33
+SHA1: f8fb4c4734697a6e970f6cf9bbb82fd8982db9ee
+SHA256: cbc742d9e3794fcb0def4a345ac5467d9de4da2664dae4ee0b2b86800f297c38
+SHA512: 44962c57df50c11a0ad1256ce5001aa723b90f20596c3e413c68b5d58dd4400d1b0ce521b360e56ed600f74635da3f5c0506cb4c91647fdb213027f47a27b123
 Homepage: https://github.com/nomfoundation/font
 Description: Nom Na Tong font for Chu Nom (buttre)
  Nom Na Tong, the Vietnamese Nom Preservation Foundation's Chu Nom font, for viewing Chu Nom typed with the buttre input method.
 
 Package: fcitx5-buttre
 Architecture: amd64
-Version: 0.9.17-beta
+Version: 0.9.18-beta
 Priority: optional
 Section: devel
 Maintainer: buttre project
-Installed-Size: 2397
+Installed-Size: 2799
 Depends: fcitx5, buttre, libc6 (>= 2.34), libfcitx5core7 (>= 5.0.14), libfcitx5utils2 (>= 5.0.14), libgcc-s1 (>= 4.2), libstdc++6 (>= 9)
-Filename: pool/main/fcitx5-buttre-0.9.17-beta-linux-x86_64.deb
-Size: 1164768
-MD5sum: 46769ab36908728c6cfd3909ddf6c21d
-SHA1: ac5e2fbbd29145566227fddd3c1b58ecd97951aa
-SHA256: 9ec3412c1c135f330e35be872995406e06977b0e0d80188474b8d664faab9097
-SHA512: db9abd5789a156fa5a8ef7218da33986d82e3438b13eb8ddb57ad58fffbcd74618a8e12e26b9ad23e733e0a6638f114b080c7890a2b3097a1d3e4cd428598226
+Filename: pool/main/fcitx5-buttre-0.9.18-beta-linux-x86_64.deb
+Size: 1317474
+MD5sum: a6e591f042b89dcb0dca4a593944d80d
+SHA1: 8b12cf6d6a8d7b0ea0b757959872817d4a74b234
+SHA256: 9d6bdbee0fe14a8a5e43ebfc03ce85d4f779fdc94edcc73c8293b572e656be66
+SHA512: e03e95b40c0bb71adfbce3aeac8cfdb9fb65ebf041433e58d69e469ef715367f251a4bfffefa43f86ea4a586c47854686f117a5433e4d918e5b6a0192f013850
 Description: Vietnamese input method engine (buttre) addon for fcitx5
 

@@ -4,35 +4,35 @@ Hash: SHA256
 Architectures: amd64 all
 Codename: stable
 Components: main
-Date: Sat, 02 Jan 2027 03:54:59 +0000
+Date: Sat, 02 Jan 2027 05:36:41 +0000
 Description: Official APT repository for the buttre Vietnamese input method
 Label: buttre
 Origin: buttre
 Suite: stable
 MD5Sum:
- 0742be0450f583bee9cc2811795b6508             1526 main/binary-all/Packages
- 3351980eced1442d6a658f86742af367              816 main/binary-all/Packages.gz
- 3b63660c6f6e2544fa65ac69bbfbced0             3062 main/binary-amd64/Packages
- 24be28eb5ce98fdf308217d9a62f2073             1501 main/binary-amd64/Packages.gz
+ dab9e558e3f165bcca0ce1dafaad1f45             1526 main/binary-all/Packages
+ 930b2746fffec586016b490d56aa9864              816 main/binary-all/Packages.gz
+ c2da1bb273801ac4eef7ff97d8221965             3062 main/binary-amd64/Packages
+ e8a36753cf6f771a7060e7dfccbb0948             1506 main/binary-amd64/Packages.gz
 SHA1:
- 7f7ccfadf68b822207f4d91e6cfdaab41a159b9d             1526 main/binary-all/Packages
- ed64e1e05f66a08e35e9bf63819eef2a3bea9169              816 main/binary-all/Packages.gz
- ba3f13406e683d65b1b7e8234598614c11b2333c             3062 main/binary-amd64/Packages
- f4284d544b49b98d0d29e7a06d30ff06d6bb742b             1501 main/binary-amd64/Packages.gz
+ 82b2716cba98e87df853bf5583f490ed7e4e62e7             1526 main/binary-all/Packages
+ 4f265b4ab3f0df677246ea2032243e5aba3e0e71              816 main/binary-all/Packages.gz
+ 235cf20fe0f8a71103cbb5d327c71bb79ea74a9c             3062 main/binary-amd64/Packages
+ 9ecc15e2b8e9e751f64741c23c775ba3553bae7b             1506 main/binary-amd64/Packages.gz
 SHA256:
- 836588ef22b4560d6eda7e9298d5fae02320b4a9cefa64206b95872a3a6b33fc             1526 main/binary-all/Packages
- e5956b6fcdefd9fd4b8fc0e267d6ff65f4e6178116c874fc672843a4f4a46157              816 main/binary-all/Packages.gz
- 3d536657d1f9437099de95b729d870089b7d261d186d9db9c0314b9af83f35b6             3062 main/binary-amd64/Packages
- e075bdb5f0d6b27aaaa0721befca2d03833b5f2acb98787f70ca054b3ae8af74             1501 main/binary-amd64/Packages.gz
+ 3052de3576d631afb9aeb33dafe5a29471769daecec6858fb81c211304ecd156             1526 main/binary-all/Packages
+ 70d897211c67d9e4430d3bed3a908eb562e5ff862faa6af3b455cfad2d07f566              816 main/binary-all/Packages.gz
+ 5e6ab67578f4129e716c8b58698b3039b89fec8118e9f6c77a35ecf0a69d9662             3062 main/binary-amd64/Packages
+ 6e10d8db085c815401e8aed0ccf2705c45d73af01032c5d82bdb1137c1c001a7             1506 main/binary-amd64/Packages.gz
 SHA512:
- 0605417f7f9706eeb927138fbd3914b04f9129b2590d68e44addd7a6f87fe0dab1117b420f9df96f31525c8a62294cdfe37e57f5032a4af2107ff2cb37e65a6f             1526 main/binary-all/Packages
- 65eb792738ebe227fc0650827c55bfb926e6133f7666b1417ddc0ae93ea3a1a9bc9d1b9e192f3f6a08446c705514df55d25f7b9ee6afbd2b82171f477f35fa4b              816 main/binary-all/Packages.gz
- 7ce3854401d95413e864650a2de5cd3ef87ccd4096ba07f5519be17763f31eda7f9c8e365792c8e3974d7f44015338c59b1370aff6d5f4e89f29ab8096b6f08c             3062 main/binary-amd64/Packages
- 28389ad985c9ee009d60e74d95a8a5186a21e9e81df086533a391e128d0b2645ec35a731ff7323712b551d9fcc45c251874a941cb932e65de15c449999681e8a             1501 main/binary-amd64/Packages.gz
+ 95074f5c58d70407678b576072898dd2ca553c3359fc9c7ff915ae99b0fb5ea776ece51d197c622a180116ee93d0cb543fa8a3b0f50376209063926a2b5f85b3             1526 main/binary-all/Packages
+ 2eb85ad886919cae2f8ad648b59963c5820ff549ce192f817ba528ec4f1a2b66e5b4a85db47e80ba05ea577a5117d58ec5d216952e4b49375ae2dd10dc92fd8c              816 main/binary-all/Packages.gz
+ a7e5b6986aad77f1c6be641756788a449d89b55c9cad4b026322ff90641bb14f673598f06023d9003bff41d4966d849acbc07e7773399c05ca40201fdcd6045b             3062 main/binary-amd64/Packages
+ a6f80b1f44deaf4a4b7ef6091661fafb09c40ca25112ce62e10a41647f21874976f0554020da89c2d987347d1e071905d524e462f2b193544daa5a4c111adfe4             1506 main/binary-amd64/Packages.gz
 -----BEGIN PGP SIGNATURE-----
 
-iHUEARYIAB0WIQRJdo8M7P1WcwXMmsPpKKNRut+EkQUCazh1FAAKCRDpKKNRut+E
-kSNdAQCw2fT+/ZD18HN6qiI0HhoyVMK7irQQQL0aT96bKIKB6wEAns2wHKCtTKyX
-wYghjERUIF827kvlaUqVomLxn4jMrgk=
-=yQIG
+iHUEARYIAB0WIQRJdo8M7P1WcwXMmsPpKKNRut+EkQUCaziM6gAKCRDpKKNRut+E
+kVZ6AQDZAvDgxnlAIcwbTHBapd7QK2LwaClsNMBcil1xIKLQhQD+KWSO/auVwVGj
+z2RGuj9CTb87WNB+wnuJkKyO21NnPw0=
+=YyAo
 -----END PGP SIGNATURE-----
