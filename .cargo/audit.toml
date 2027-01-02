@@ -1,2 +1,13 @@
 [advisories]
-ignore = ["RUSTSEC-2026-0194", "RUSTSEC-2026-0195"]
+# RUSTSEC-2026-0194/0195: quick-xml build-time codegen via wayland-scanner.
+# RUSTSEC-2026-0724/0740/0741/0752: zbus 5/6 & zvariant 5 are upgraded to
+# patched versions in Cargo.lock; remaining hits are zbus 3.15.2 / zvariant
+# 3.15.2 (local Linux user-session IBus/D-Bus only, no 3.x upstream backport).
+ignore = [
+    "RUSTSEC-2026-0194",
+    "RUSTSEC-2026-0195",
+    "RUSTSEC-2026-0724",
+    "RUSTSEC-2026-0740",
+    "RUSTSEC-2026-0741",
+    "RUSTSEC-2026-0752",
+]

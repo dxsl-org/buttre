@@ -45,6 +45,14 @@ ignore = [
     "RUSTSEC-2026-0370",
     "RUSTSEC-2026-0371",
     "RUSTSEC-2026-0372",
+    # zbus 3.15.2 / zvariant 3.15.2 (Linux local user-session IBus/D-Bus only):
+    # zbus 5/6 and zvariant 5 are updated to patched releases in Cargo.lock,
+    # while zbus 3.x has no upstream backport (and zbus 5 collides with ksni's
+    # async-io feature flag when mixed with tokio in buttre-platform).
+    "RUSTSEC-2026-0724",
+    "RUSTSEC-2026-0740",
+    "RUSTSEC-2026-0741",
+    "RUSTSEC-2026-0752",
     # pin-utils (via futures-util, glib/gio): unmaintained.
     "RUSTSEC-2026-0441",
     # humantime (via env_logger in the buttre-test dev tool): unmaintained.
