@@ -202,6 +202,9 @@
             <Component Id="Kb_MuongTayNung" Guid="*">
               <File Source="$(var.CargoTargetBinDir)\keyboards\muong_tay_nung.toml" KeyPath="yes" />
             </Component>
+            <Component Id="Kb_Raglay" Guid="*">
+              <File Source="$(var.CargoTargetBinDir)\keyboards\raglay.toml" KeyPath="yes" />
+            </Component>
             <Component Id="Kb_TayNguyen" Guid="*">
               <File Source="$(var.CargoTargetBinDir)\keyboards\taynguyen.toml" KeyPath="yes" />
             </Component>
@@ -278,6 +281,7 @@
       <ComponentRef Id="Kb_HmongViet" />
       <ComponentRef Id="Kb_Khmer" />
       <ComponentRef Id="Kb_MuongTayNung" />
+      <ComponentRef Id="Kb_Raglay" />
       <ComponentRef Id="Kb_TayNguyen" />
       <ComponentRef Id="Kb_Thai" />
       <ComponentRef Id="Kb_TaiViet" />

@@ -324,3 +324,80 @@ fn lahu_keyman_tone_keys() {
     assert_eq!(keyboard.altgr_text('/', false), Some("/"));
     assert_eq!(keyboard.altgr_text('\\', false), Some("\\"));
 }
+
+#[test]
+fn raglay_khanh_hoa_orthography() {
+    // Words from the Khánh Hòa Raglay textbook ("Vungã Sanãq Raglai", Issue #9).
+    check(
+        "raglay",
+        &[
+            // Core consonants, digraphs/trigraphs, and w-words (no aw → ă!).
+            ("Bowc", "Bơc"),
+            ("Cowu", "Cơu"),
+            ("Wa", "Wa"),
+            ("Awowi", "Awơi"),
+            ("Wano", "Wano"),
+            ("Wanaxiq", "Wanãiq"),
+            ("yawa", "yawa"),
+            ("lawa", "lawa"),
+            ("Chuwq", "Chưq"),
+            ("Chhong", "Chhong"),
+            ("Dhai", "Dhai"),
+            ("Djaq", "Djaq"),
+            // -r consonant & coda stay literal (never swallowed as hook tone).
+            ("sara", "sara"),
+            ("Cra", "Cra"),
+            ("Jhar", "Jhar"),
+            ("POWR", "PƠR"),
+            ("Amraf", "Amrà"),
+            // uơ + coda stays uơ, while ươ + coda is typed uwow / uuow.
+            ("Huowiq", "Huơiq"),
+            ("Tupuowl", "Tupuơl"),
+            ("Vuowl", "Vuơl"),
+            ("Luwowt", "Lươt"),
+            ("Luuowt", "Lươt"),
+            // Grave (long vowel): f or `.
+            ("Ddowfq", "Đờq"),
+            ("Ddow`q", "Đờq"),
+            ("Gajifq", "Gajìq"),
+            ("Jafq", "Jàq"),
+            ("Afq", "Àq"),
+            ("A`q", "Àq"),
+            ("Padbofq", "Padbòq"),
+            ("Sufq", "Sùq"),
+            ("hefq", "hèq"),
+            // Tilde (short nasal): x or ~.
+            ("Vungax", "Vungã"),
+            ("Sanaxq", "Sanãq"),
+            ("Naxu", "Nãu"),
+            ("Vhowxn", "Vhỡn"),
+            ("Ghowxng", "Ghỡng"),
+            ("Nhux", "Nhũ"),
+            ("Amax", "Amã"),
+            ("Angixn", "Angĩn"),
+            ("A~iq", "Ãiq"),
+            ("Samataxh", "Samatãh"),
+            ("Liniaxu", "Liniãu"),
+            ("manuxiq", "manũiq"),
+            ("Thow~i", "Thỡi"),
+            // Hyphenated & multi-word Raglay phrases from the textbook.
+            ("Sa-azq", "Sa-ảq"),
+            ("La-Owt", "La-Ơt"),
+            ("Amax si anazq lacowi", "Amã si anảq lacơi"),
+            // Hook (long nasal): z — polysyllabic words place mark on adjacent vowel.
+            ("Dahnozq", "Dahnỏq"),
+            ("Anazq", "Anảq"),
+            ("Langhizq", "Langhỉq"),
+            ("Mozq", "Mỏq"),
+            ("Annezh", "Annẻh"),
+            // Question mark at sentence end is never consumed.
+            ("ai?", "ai?"),
+            ("Hayow?", "Hayơ?"),
+            ("Hadu?", "Hadu?"),
+            // Doubling undoes transforms & symbol triggers.
+            ("oww", "ow"),
+            ("a``", "a`"),
+            ("a~~", "a~"),
+        ],
+    );
+}

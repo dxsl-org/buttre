@@ -240,6 +240,7 @@ language = \"cja\"
             "hmong_viet",
             "khmer",
             "muong_tay_nung",
+            "raglay",
             "taynguyen",
             "thai",
             "tai_viet",

@@ -38,7 +38,7 @@ phím toàn hệ thống và hoạt động như một bàn phím có sẵn củ
 - **Chữ Nôm** — gõ âm Quốc ngữ, chọn chữ Hán Nôm trong cửa sổ ứng viên (Space/Enter chọn chữ
   đang sáng, 1–9 chọn theo số, mũi tên và PgUp/PgDn để chuyển trang).
 - **Bàn phím dân tộc** đi kèm: Chăm (Latinh), Chăm Akhar Thrah, Hmông (RPA), Hmông Việt, Khmer,
-  La Hủ, Mường/Tày/Nùng, Tây Nguyên, Thái (Latinh), Thái Việt (chữ Thái) — xem
+  La Hủ, Mường/Tày/Nùng, Raglay, Tây Nguyên, Thái (Latinh), Thái Việt (chữ Thái) — xem
   [Bộ gõ dân tộc](#bộ-gõ-dân-tộc).
 - **Bàn phím tự định nghĩa** bằng file TOML ([`keyboards/`](keyboards/)) — thả file vào thư
   mục bàn phím là có thêm một kiểu gõ.
@@ -293,6 +293,17 @@ Chữ cái Latinh gõ bình thường; dấu thanh là ký tự đứng sau âm 
 
 Dấu câu bị chiếm chỗ gõ bằng phím khác: `\` ra `?`, Shift+\ ra `:`; AltGr (Option trên macOS) + `'`
 `;` `/` `\` ra `|` `;` `/` `\`. Ví dụ: `La:hu/` → Laˇhuˍ.
+
+**Raglay (Khánh Hòa)** — theo tài liệu *Vungã Sanãq Raglai* (38 chữ cái, 7 nguyên âm `a e i o ơ u ư`,
+3 dấu đặc biệt `~`, `?`, `` ` `` đặt liền sau nguyên âm để hỗ trợ từ đa âm tiết). Các phụ âm `r s j w` và
+dấu `?` cuối câu luôn được giữ nguyên (`Awơi`, `sara`, `Jhar`, `ai?`).
+
+| Gõ | Ra | Gõ | Ra | Gõ | Ra |
+|---|---|---|---|---|---|
+| `dd` | đ | `ow` | ơ | `uw` (hoặc `uu`) | ư |
+| `f` hoặc `` ` `` | dấu huyền (`à è ì ò ờ ù ừ`) | `x` hoặc `~` | dấu ngã (`ã ẽ ĩ õ ỡ ũ ữ`) | `z` | dấu hỏi (`ả ẻ ỉ ỏ ở ủ ử`) |
+
+Ví dụ: `Ddowfq` → Đờq, `Dahnozq` → Dahnỏq, `Vhowxn` → Vhỡn, `Huowiq` → Huơiq, `Luwowt` → Lươt.
 
 Chữ Chăm và chữ Thái Việt cần font hỗ trợ, ví dụ **Noto Sans Cham** và **Noto Sans Tai Viet**
 (hoặc Tai Heritage Pro của SIL); thiếu font thì chữ hiện thành ô vuông. Có thể sửa hoặc tạo bộ
