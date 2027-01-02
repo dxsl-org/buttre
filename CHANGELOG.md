@@ -4,6 +4,13 @@ Tất cả thay đổi đáng chú ý của buttre được ghi lại tại đâ
 
 ## [Unreleased]
 
+## [0.9.18-beta] — 2027-01-02
+
+- Gõ tắt (Linux & Windows): bật mặc định `Settings::shorthand = true` cho bản cài mới (không ảnh hưởng gõ thường khi `macros.toml` trống; đặt `shorthand = false` vẫn tắt toàn cục).
+- Cửa sổ Cấu hình (`buttre --config`): thêm công tắc `"Bật chức năng gõ tắt"` cùng nút `"Mở tệp gốc"` ngay trên tab **"Gõ tắt"**, làm mờ danh sách khi tắt tổng và tự bật `shorthand` khi người dùng thêm/lưu một mục gõ tắt đang bật.
+- Linux (`fcitx5-buttre` / `buttre-ffi`): nối `HostSync` (`macro_sync`, `strict_spelling`, `raw_backspace`, `learning_sync`) vào C ABI để gõ tắt, kiểm tra chính tả chặt, chế độ xóa phím thô và từ học cá nhân hoạt động đầy đủ kèm tự nạp lại trực tiếp trên fcitx5.
+- Linux (IBus, Wayland-native) & macOS: ở chế độ **"Gõ thẳng không gạch chân"** (`use_preedit = false`), nhấn `Enter` sau từ gõ tắt giờ bung từ tại chỗ, nhường phím `Return` cho ứng dụng và xóa sạch bộ đệm dòng.
+
 ## [0.9.17-beta] — 2027-01-02
 
 - Windows: gộp các kiểu gõ vào một bàn phím `buttre Vietnamese`. Chọn Telex, VNI, chữ Nôm hoặc kiểu gõ tùy chỉnh từ biểu tượng TSF trên thanh tác vụ.
