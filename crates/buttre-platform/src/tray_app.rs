@@ -109,7 +109,13 @@ fn select_method(app_state: &Arc<Mutex<AppState>>, method: &str) -> anyhow::Resu
 /// Run one tray click — every tray toolkit funnels here (`TrayCommand`), so
 /// the left-click, "Bật bộ gõ" and the menu rows mean the same everywhere.
 /// Returns `true` for "Thoát": the caller ends the event loop.
-fn run_tray_command(app_state: &Arc<Mutex<AppState>>, command: TrayCommand) -> bool {
+fn run_tray_command(
+    app_state: &Arc<Mutex<AppState>>,
+    backend: &Backend,
+    command: TrayCommand,
+) -> bool {
+    #[cfg(not(platform_linux))]
+    let _ = backend;
     match command {
         // Left-click, "Bật bộ gõ" and Ctrl+Shift+Space: one toggle.
         TrayCommand::Toggle => {
@@ -152,6 +158,8 @@ fn run_tray_command(app_state: &Arc<Mutex<AppState>>, command: TrayCommand) -> b
                     error!("Failed to turn the IME off on quit: {e:?}");
                 }
                 buttre_platform::platforms::linux::kwin_ime::set_kwin_ime_enabled(false);
+            } else {
+                backend.stop_wayland_ime(true);
             }
             return true;
         }
@@ -1035,7 +1043,7 @@ pub(crate) fn run() -> Result<()> {
                 let commands: Vec<TrayCommand> = tray_rx.try_iter().collect();
 
                 for command in commands {
-                    if run_tray_command(&app_state, command) {
+                    if run_tray_command(&app_state, &backend, command) {
                         elwt.exit();
                     }
                 }
@@ -1046,6 +1054,7 @@ pub(crate) fn run() -> Result<()> {
                 #[cfg(platform_linux)]
                 if let Ok(surface) = os_took_over_rx.try_recv() {
                     info!("{surface:?} now owns method choice — tray exits");
+                    backend.stop_wayland_ime(false);
                     elwt.exit();
                 }
 
